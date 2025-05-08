@@ -159,7 +159,7 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Join Room</DialogTitle>
+          <DialogTitle>Join ChillZone Room</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-4 py-2">
@@ -171,7 +171,7 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
               <Label htmlFor="inviteCode">Room Code or Invite Link</Label>
               <Input
                 id="inviteCode"
-                placeholder="E.g., ABC123 or https://chatrooms.com/r/ABC123"
+                placeholder="E.g., ABC123 or https://chillzone.com/r/ABC123"
                 {...register("inviteCode")}
                 value={inviteCode}
                 onChange={handleInputChange}

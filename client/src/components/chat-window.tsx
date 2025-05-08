@@ -102,9 +102,9 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
             </div>
-            <h3 className="text-lg font-medium mb-2">Welcome to {roomName}!</h3>
+            <h3 className="text-lg font-medium mb-2">Welcome to {roomName} on ChillZone!</h3>
             <p className="text-gray-500 dark:text-gray-400 mb-6">
-              This is the beginning of the room. Send a message to start the conversation!
+              This is the beginning of the room. Send a message, emoji, or file to start the conversation!
             </p>
           </div>
         ) : (
