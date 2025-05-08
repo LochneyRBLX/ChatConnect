@@ -389,26 +389,69 @@ export default function MessageItem({
                 <div className="relative">
                   <img 
                     src={message.attachment.fileUrl} 
-                    alt="Attached image" 
-                    className="max-w-full rounded-lg max-h-[300px] object-contain bg-gray-800/10 border border-gray-200 dark:border-gray-700"
+                    alt={message.attachment.fileName || "Attached image"} 
+                    className="message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700"
                     onLoad={(e) => {
                       console.log("Image loaded successfully:", message.attachment.fileUrl);
                       // Force scroll to bottom when image loads
                       const messagesEnd = document.getElementById('messages-end');
                       if (messagesEnd) messagesEnd.scrollIntoView({ behavior: 'smooth' });
+                      
+                      // Ensure the image is visible
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'block';
                     }}
                     onError={(e) => {
                       console.error("Error loading image:", message.attachment.fileUrl, e);
+                      
                       // Add fallback for error
                       const target = e.target as HTMLImageElement;
                       target.onerror = null; // Prevent infinite loop
                       target.style.display = 'none';
+                      
                       const parent = target.parentElement;
                       if (parent) {
+                        // Remove any existing error message first
+                        const existingError = parent.querySelector('.image-error');
+                        if (existingError) {
+                          parent.removeChild(existingError);
+                        }
+                        
+                        // Create new error message
                         const errorDiv = document.createElement('div');
-                        errorDiv.className = 'bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
-                        errorDiv.textContent = '📷 Image failed to load';
+                        errorDiv.className = 'image-error bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
+                        errorDiv.innerHTML = `
+                          <div class="flex flex-col items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                              <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                            <span>Image failed to load</span>
+                            <span class="text-xs mt-1">${message.attachment.fileName || ""}</span>
+                          </div>
+                        `;
+                        
+                        // Try loading again with absolute URL
+                        const retryImage = document.createElement('img');
+                        retryImage.className = 'message-image hidden';
+                        
+                        // Build absolute URL if needed
+                        let absoluteUrl = message.attachment.fileUrl;
+                        if (!absoluteUrl.startsWith('http')) {
+                          const baseUrl = window.location.origin;
+                          absoluteUrl = baseUrl + (absoluteUrl.startsWith('/') ? '' : '/') + absoluteUrl;
+                        }
+                        
+                        retryImage.src = absoluteUrl;
+                        retryImage.onload = () => {
+                          // It worked with the absolute URL, show it
+                          retryImage.classList.remove('hidden');
+                          errorDiv.remove();
+                        };
+                        
                         parent.appendChild(errorDiv);
+                        parent.appendChild(retryImage);
                       }
                     }}
                   />
