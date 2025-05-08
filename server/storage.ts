@@ -1,9 +1,13 @@
 import { messages, rooms, roomMembers, users, type User, type InsertUser, type Room, type InsertRoom, type RoomMember, type InsertRoomMember, type Message, type InsertMessage, type RoomWithDetails, type MessageWithUser, type ActiveRoomMember } from "@shared/schema";
-import session from "express-session";
 import { randomBytes } from "crypto";
-import createMemoryStore from "memorystore";
+import { db, pool } from "./db";
+import { eq, and, desc, asc, sql, isNull, count } from "drizzle-orm";
+import session from "express-session";
+import memorystore from "memorystore";
+import pg from "connect-pg-simple";
 
-const MemoryStore = createMemoryStore(session);
+const MemoryStore = memorystore(session);
+const PostgresSessionStore = pg(session);
 
 export interface IStorage {
   // User operations
@@ -31,7 +35,7 @@ export interface IStorage {
   generateInviteCode(): string;
 
   // Session store for authentication
-  sessionStore: session.SessionStore;
+  sessionStore: any;
 }
 
 export class MemStorage implements IStorage {
@@ -43,7 +47,7 @@ export class MemStorage implements IStorage {
   private nextRoomId: number;
   private nextRoomMemberId: number;
   private nextMessageId: number;
-  sessionStore: session.SessionStore;
+  sessionStore: any;
 
   constructor() {
     this.users = new Map();
@@ -287,4 +291,279 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  sessionStore: any;
+
+  constructor() {
+    this.sessionStore = new PostgresSessionStore({
+      pool,
+      createTableIfMissing: true
+    });
+  }
+
+  // User operations
+  async getUser(id: number): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await db.select()
+      .from(users)
+      .where(eq(users.username, username));
+    return result[0];
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const result = await db.insert(users)
+      .values(insertUser)
+      .returning();
+    return result[0];
+  }
+
+  // Room operations
+  async createRoom(insertRoom: InsertRoom): Promise<Room> {
+    const inviteCode = this.generateInviteCode();
+    const roomToInsert = {
+      ...insertRoom,
+      inviteCode
+    };
+
+    const [room] = await db.insert(rooms)
+      .values(roomToInsert)
+      .returning();
+
+    // Auto-add creator to room
+    await this.addUserToRoom({
+      roomId: room.id,
+      userId: insertRoom.createdBy,
+      isActive: true
+    });
+
+    // Add system message for room creation
+    const user = await this.getUser(insertRoom.createdBy);
+    await this.createMessage({
+      roomId: room.id,
+      userId: insertRoom.createdBy,
+      content: `Room created by ${user?.displayName || "Unknown user"}`,
+      isSystemMessage: true
+    });
+
+    return room;
+  }
+
+  async getRoomById(id: number): Promise<Room | undefined> {
+    const result = await db.select()
+      .from(rooms)
+      .where(eq(rooms.id, id));
+    return result[0];
+  }
+
+  async getRoomByInviteCode(inviteCode: string): Promise<Room | undefined> {
+    const result = await db.select()
+      .from(rooms)
+      .where(eq(rooms.inviteCode, inviteCode));
+    return result[0];
+  }
+
+  async getRoomsForUser(userId: number): Promise<RoomWithDetails[]> {
+    // Get rooms the user is a member of
+    const userRooms = await db.select({
+      room: rooms
+    })
+    .from(rooms)
+    .innerJoin(roomMembers, eq(rooms.id, roomMembers.roomId))
+    .where(eq(roomMembers.userId, userId));
+
+    // Map rooms to include details
+    return Promise.all(userRooms.map(async ({ room }) => {
+      // Count members in the room
+      const [{ memberCount }] = await db.select({
+        memberCount: count()
+      })
+      .from(roomMembers)
+      .where(eq(roomMembers.roomId, room.id));
+
+      // Get the last message
+      const lastMessageQuery = await db.select({
+        message: messages,
+        username: users.displayName
+      })
+      .from(messages)
+      .innerJoin(users, eq(messages.userId, users.id))
+      .where(eq(messages.roomId, room.id))
+      .orderBy(desc(messages.createdAt))
+      .limit(1);
+
+      let lastMessage = undefined;
+      if (lastMessageQuery.length > 0) {
+        const { message, username } = lastMessageQuery[0];
+        lastMessage = {
+          content: message.content,
+          username,
+          createdAt: message.createdAt
+        };
+      }
+
+      // For simplicity, we're not implementing read receipts in this example
+      const unreadCount = 0;
+
+      return {
+        ...room,
+        memberCount,
+        lastMessage,
+        unreadCount
+      };
+    }));
+  }
+
+  // Room member operations
+  async addUserToRoom(insertMember: InsertRoomMember): Promise<RoomMember> {
+    // Check if user is already in the room
+    const existingMember = await db.select()
+      .from(roomMembers)
+      .where(
+        and(
+          eq(roomMembers.userId, insertMember.userId),
+          eq(roomMembers.roomId, insertMember.roomId)
+        )
+      );
+
+    if (existingMember.length > 0) {
+      // Update the existing member
+      const [updated] = await db.update(roomMembers)
+        .set({
+          isActive: insertMember.isActive,
+          lastActive: new Date()
+        })
+        .where(eq(roomMembers.id, existingMember[0].id))
+        .returning();
+      return updated;
+    }
+
+    // Create new member
+    const [member] = await db.insert(roomMembers)
+      .values({
+        ...insertMember,
+        joinedAt: new Date(),
+        lastActive: new Date()
+      })
+      .returning();
+
+    // Add system message for user joining
+    const user = await this.getUser(insertMember.userId);
+    await this.createMessage({
+      roomId: insertMember.roomId,
+      userId: insertMember.userId,
+      content: `${user?.displayName || "A user"} joined the room`,
+      isSystemMessage: true
+    });
+
+    return member;
+  }
+
+  async isUserInRoom(userId: number, roomId: number): Promise<boolean> {
+    const result = await db.select()
+      .from(roomMembers)
+      .where(
+        and(
+          eq(roomMembers.userId, userId),
+          eq(roomMembers.roomId, roomId)
+        )
+      );
+    return result.length > 0;
+  }
+
+  async updateUserActiveStatus(userId: number, roomId: number, isActive: boolean): Promise<void> {
+    const memberResult = await db.select()
+      .from(roomMembers)
+      .where(
+        and(
+          eq(roomMembers.userId, userId),
+          eq(roomMembers.roomId, roomId)
+        )
+      );
+
+    if (memberResult.length > 0) {
+      await db.update(roomMembers)
+        .set({
+          isActive,
+          lastActive: new Date()
+        })
+        .where(eq(roomMembers.id, memberResult[0].id));
+
+      if (!isActive) {
+        // Add system message for user leaving
+        const user = await this.getUser(userId);
+        await this.createMessage({
+          roomId,
+          userId,
+          content: `${user?.displayName || "A user"} left the room`,
+          isSystemMessage: true
+        });
+      }
+    }
+  }
+
+  async getActiveRoomMembers(roomId: number): Promise<ActiveRoomMember[]> {
+    const result = await db.select({
+      member: roomMembers,
+      user: {
+        id: users.id,
+        username: users.username,
+        displayName: users.displayName
+      }
+    })
+    .from(roomMembers)
+    .innerJoin(users, eq(roomMembers.userId, users.id))
+    .where(
+      and(
+        eq(roomMembers.roomId, roomId),
+        eq(roomMembers.isActive, true)
+      )
+    );
+
+    return result.map(({ member, user }) => ({
+      ...member,
+      user
+    }));
+  }
+
+  // Message operations
+  async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    const [message] = await db.insert(messages)
+      .values(insertMessage)
+      .returning();
+    return message;
+  }
+
+  async getRoomMessages(roomId: number, limit: number = 50): Promise<MessageWithUser[]> {
+    const result = await db.select({
+      message: messages,
+      user: {
+        id: users.id,
+        username: users.username,
+        displayName: users.displayName
+      }
+    })
+    .from(messages)
+    .innerJoin(users, eq(messages.userId, users.id))
+    .where(eq(messages.roomId, roomId))
+    .orderBy(asc(messages.createdAt))
+    .limit(limit);
+
+    return result.map(({ message, user }) => ({
+      ...message,
+      user
+    }));
+  }
+
+  // Helper methods
+  generateInviteCode(): string {
+    // Generate a random 8-character code
+    return randomBytes(4).toString('hex').toUpperCase();
+  }
+}
+
+// Use database storage instead of memory storage
+export const storage = new DatabaseStorage();
