@@ -93,8 +93,8 @@ export default function ChatRoomPage() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Sidebar for larger screens */}
-      <div className="hidden md:block">
+      {/* Sidebar for all screens */}
+      <div className="block">
         <Sidebar 
           rooms={rooms}
           onCreateRoom={() => {}}
