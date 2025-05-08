@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
@@ -6,6 +7,10 @@ import { setupWebSockets } from "./socket";
 import { insertRoomSchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import { v4 as uuidv4 } from 'uuid';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication
@@ -284,6 +289,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to get reactions" });
     }
   });
+
+  // User status and theme endpoints
+  app.patch("/api/user/status", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user!.id;
+      const { status, statusMessage } = req.body;
+      
+      // Update user status
+      const user = await storage.updateUserStatus(userId, status, statusMessage);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating user status:", error);
+      res.status(500).json({ message: "Failed to update status" });
+    }
+  });
+
+  app.patch("/api/user/theme", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user!.id;
+      const { theme } = req.body;
+      
+      // Update user theme
+      const user = await storage.updateUserTheme(userId, theme);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating user theme:", error);
+      res.status(500).json({ message: "Failed to update theme" });
+    }
+  });
+
+  // File upload endpoints with file system storage
+  
+  // Create uploads directory if it doesn't exist
+  const uploadDir = path.join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+
+  // Configure multer storage
+  const multerStorage = multer.diskStorage({
+    destination: function (req: Express.Request, file: Express.Multer.File, cb: Function) {
+      cb(null, uploadDir);
+    },
+    filename: function (req: Express.Request, file: Express.Multer.File, cb: Function) {
+      const uniqueFilename = `${uuidv4()}-${file.originalname}`;
+      cb(null, uniqueFilename);
+    }
+  });
+
+  const upload = multer({ 
+    storage: multerStorage,
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    fileFilter: (req: Express.Request, file: Express.Multer.File, cb: Function) => {
+      // Accept images, videos, PDFs, and text files
+      const fileTypes = /jpeg|jpg|png|gif|webp|mp4|webm|pdf|txt/;
+      const mimeType = fileTypes.test(file.mimetype);
+      const extname = fileTypes.test(path.extname(file.originalname).toLowerCase());
+
+      if (mimeType && extname) {
+        return cb(null, true);
+      }
+      cb(new Error('Unsupported file format. Please upload an image, video, PDF, or text file.'));
+    }
+  });
+
+  app.post("/api/attachments", isAuthenticated, upload.single('file'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const fileUrl = `/uploads/${req.file.filename}`;
+      
+      // Save file metadata to database
+      const attachment = await storage.createAttachment({
+        fileName: req.file.originalname,
+        fileType: req.file.mimetype,
+        fileSize: req.file.size,
+        fileUrl: fileUrl,
+        createdBy: req.user!.id
+      });
+      
+      res.status(201).json(attachment);
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      res.status(500).json({ message: "Failed to upload file" });
+    }
+  });
+
+  // Serve static files from uploads directory
+  app.use('/uploads', (req, res, next) => {
+    // Check authentication for uploads
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    res.status(401).json({ message: "Unauthorized" });
+  }, express.static(uploadDir));
 
   return httpServer;
 }

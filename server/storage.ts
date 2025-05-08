@@ -1,11 +1,13 @@
 import { 
-  messages, rooms, roomMembers, messageReactions, users, 
+  messages, rooms, roomMembers, messageReactions, users, attachments,
   type User, type InsertUser, 
   type Room, type InsertRoom, 
   type RoomMember, type InsertRoomMember, 
   type Message, type InsertMessage, 
   type MessageReaction, type InsertMessageReaction, type MessageReactionWithUser,
-  type RoomWithDetails, type MessageWithUser, type ActiveRoomMember 
+  type RoomWithDetails, type MessageWithUser, type ActiveRoomMember,
+  type Attachment, type InsertAttachment,
+  USER_STATUS, type UserStatus, type ThemeOption
 } from "@shared/schema";
 import { randomBytes } from "crypto";
 import { db, pool } from "./db";
@@ -22,6 +24,8 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserStatus(userId: number, status?: UserStatus, statusMessage?: string): Promise<User>;
+  updateUserTheme(userId: number, theme: ThemeOption): Promise<User>;
   
   // Room operations
   createRoom(room: InsertRoom): Promise<Room>;
@@ -47,6 +51,10 @@ export interface IStorage {
   removeReaction(messageId: number, userId: number, emoji: string): Promise<void>;
   getMessageReactions(messageId: number): Promise<MessageReactionWithUser[]>;
   
+  // Attachment operations
+  createAttachment(attachment: InsertAttachment): Promise<Attachment>;
+  getAttachment(attachmentId: number): Promise<Attachment | undefined>;
+  
   // Other operations
   generateInviteCode(): string;
 
@@ -60,11 +68,13 @@ export class MemStorage implements IStorage {
   private roomMembers: Map<number, RoomMember>;
   private messages: Map<number, Message>;
   private messageReactions: Map<number, MessageReaction>;
+  private attachments: Map<number, Attachment>;
   private nextUserId: number;
   private nextRoomId: number;
   private nextRoomMemberId: number;
   private nextMessageId: number;
   private nextReactionId: number;
+  private nextAttachmentId: number;
   sessionStore: any;
 
   constructor() {
@@ -73,11 +83,13 @@ export class MemStorage implements IStorage {
     this.roomMembers = new Map();
     this.messages = new Map();
     this.messageReactions = new Map();
+    this.attachments = new Map();
     this.nextUserId = 1;
     this.nextRoomId = 1;
     this.nextRoomMemberId = 1;
     this.nextMessageId = 1;
     this.nextReactionId = 1;
+    this.nextAttachmentId = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // prune expired entries every 24h
     });
@@ -97,9 +109,47 @@ export class MemStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.nextUserId++;
     const createdAt = new Date();
-    const user: User = { ...insertUser, id, createdAt };
+    const user: User = { 
+      ...insertUser, 
+      id, 
+      createdAt,
+      status: insertUser.status || USER_STATUS.ONLINE,
+      statusMessage: insertUser.statusMessage || null,
+      theme: insertUser.theme || 'light'
+    };
     this.users.set(id, user);
     return user;
+  }
+  
+  async updateUserStatus(userId: number, status?: UserStatus, statusMessage?: string): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    
+    const updatedUser: User = {
+      ...user,
+      status: status || user.status,
+      statusMessage: statusMessage !== undefined ? statusMessage : user.statusMessage
+    };
+    
+    this.users.set(userId, updatedUser);
+    return updatedUser;
+  }
+  
+  async updateUserTheme(userId: number, theme: ThemeOption): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    
+    const updatedUser: User = {
+      ...user,
+      theme
+    };
+    
+    this.users.set(userId, updatedUser);
+    return updatedUser;
   }
 
   // Room operations
@@ -396,10 +446,31 @@ export class MemStorage implements IStorage {
         user: {
           id: user.id,
           username: user.username,
-          displayName: user.displayName
+          displayName: user.displayName,
+          status: user.status,
+          statusMessage: user.statusMessage
         }
       };
     });
+  }
+  
+  // Attachment operations
+  async createAttachment(attachment: InsertAttachment): Promise<Attachment> {
+    const id = this.nextAttachmentId++;
+    const createdAt = new Date();
+    
+    const newAttachment: Attachment = {
+      ...attachment,
+      id,
+      createdAt
+    };
+    
+    this.attachments.set(id, newAttachment);
+    return newAttachment;
+  }
+  
+  async getAttachment(attachmentId: number): Promise<Attachment | undefined> {
+    return this.attachments.get(attachmentId);
   }
 
   // Helper methods
@@ -437,6 +508,36 @@ export class DatabaseStorage implements IStorage {
       .values(insertUser)
       .returning();
     return result[0];
+  }
+  
+  async updateUserStatus(userId: number, status?: UserStatus, statusMessage?: string): Promise<User> {
+    const updates: any = {};
+    if (status) updates.status = status;
+    if (statusMessage !== undefined) updates.statusMessage = statusMessage;
+    
+    const [updatedUser] = await db.update(users)
+      .set(updates)
+      .where(eq(users.id, userId))
+      .returning();
+      
+    if (!updatedUser) {
+      throw new Error('User not found');
+    }
+    
+    return updatedUser;
+  }
+  
+  async updateUserTheme(userId: number, theme: ThemeOption): Promise<User> {
+    const [updatedUser] = await db.update(users)
+      .set({ theme })
+      .where(eq(users.id, userId))
+      .returning();
+      
+    if (!updatedUser) {
+      throw new Error('User not found');
+    }
+    
+    return updatedUser;
   }
 
   // Room operations
@@ -782,6 +883,23 @@ export class DatabaseStorage implements IStorage {
       ...reaction,
       user
     }));
+  }
+
+  // Attachment operations
+  async createAttachment(attachment: InsertAttachment): Promise<Attachment> {
+    const [newAttachment] = await db.insert(attachments)
+      .values(attachment)
+      .returning();
+    
+    return newAttachment;
+  }
+  
+  async getAttachment(attachmentId: number): Promise<Attachment | undefined> {
+    const [attachment] = await db.select()
+      .from(attachments)
+      .where(eq(attachments.id, attachmentId));
+    
+    return attachment;
   }
 
   // Helper methods

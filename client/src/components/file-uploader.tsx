@@ -34,8 +34,6 @@ export default function FileUploader({ onFileUploaded }: FileUploaderProps) {
       }, 100);
 
       try {
-        // The fourth parameter 'true' is causing an error as apiRequest only accepts 3 params
-        // Modify the call to match the correct signature
         const res = await apiRequest("POST", "/api/attachments", formData);
         clearInterval(progressInterval);
         setUploadProgress(100);
