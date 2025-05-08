@@ -13,6 +13,7 @@ import UserAvatar from "@/components/user-avatar";
 import MessageItem from "@/components/message-item";
 import EmojiPicker from "@/components/emoji-picker";
 import FileUploader from "@/components/file-uploader";
+import StartDmModal from "@/components/start-dm-modal";
 import { format } from "date-fns";
 
 export default function DirectMessagePage() {
@@ -25,13 +26,14 @@ export default function DirectMessagePage() {
   const [messages, setMessages] = useState<DirectMessageWithUser[]>([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showFileUploader, setShowFileUploader] = useState(false);
+  const [showStartDmModal, setShowStartDmModal] = useState(false);
   const [attachmentId, setAttachmentId] = useState<number | null>(null);
   
   // Fetch rooms for the sidebar
   const {
-    data: rooms = [],
+    data: rooms = [] as RoomWithDetails[],
     refetch: refetchRooms
-  } = useQuery({
+  } = useQuery<RoomWithDetails[]>({
     queryKey: ["/api/rooms"],
   });
   
@@ -185,8 +187,22 @@ export default function DirectMessagePage() {
     groupedMessages[date].push(message);
   });
   
+  const handleStartDmSuccess = (newUserId: number) => {
+    setShowStartDmModal(false);
+    // Navigate to the new DM chat
+    navigate(`/dm/${newUserId}`);
+  };
+
   return (
     <div className="flex h-screen overflow-hidden">
+      {/* Start DM Modal */}
+      {showStartDmModal && currentUser && (
+        <StartDmModal 
+          onClose={() => setShowStartDmModal(false)}
+          onSuccess={handleStartDmSuccess}
+        />
+      )}
+      
       {/* Sidebar for larger screens */}
       <div className="hidden md:block">
         <Sidebar
@@ -195,8 +211,8 @@ export default function DirectMessagePage() {
           onJoinRoom={() => {}}
           currentUser={currentUser!}
           onLogout={() => logoutMutation.mutate()}
-          activeDmUserId={parseInt(userId)}
-          onStartDirectMessage={() => {}}
+          activeDmUserId={userId ? parseInt(userId) : undefined}
+          onStartDirectMessage={() => setShowStartDmModal(true)}
         />
       </div>
       
