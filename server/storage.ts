@@ -708,6 +708,63 @@ export class DatabaseStorage implements IStorage {
     });
   }
   
+  async getUsers(excludeUserId?: number): Promise<User[]> {
+    let query = db.select().from(users);
+    
+    if (excludeUserId !== undefined) {
+      query = query.where(ne(users.id, excludeUserId));
+    }
+    
+    return await query;
+  }
+  
+  async updateUserProfile(userId: number, profile: {
+    displayName: string;
+    status?: UserStatus;
+    statusMessage?: string;
+    theme?: ThemeOption;
+  }): Promise<User> {
+    const updateData: Partial<User> = { displayName: profile.displayName };
+    
+    if (profile.status !== undefined) {
+      updateData.status = profile.status;
+    }
+    
+    if (profile.statusMessage !== undefined) {
+      updateData.statusMessage = profile.statusMessage;
+    }
+    
+    if (profile.theme !== undefined) {
+      updateData.theme = profile.theme;
+    }
+    
+    const [updatedUser] = await db
+      .update(users)
+      .set(updateData)
+      .where(eq(users.id, userId))
+      .returning();
+      
+    if (!updatedUser) {
+      throw new Error('User not found');
+    }
+    
+    return updatedUser;
+  }
+  
+  async updateUserAvatar(userId: number, avatarUrl: string): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ avatarUrl })
+      .where(eq(users.id, userId))
+      .returning();
+      
+    if (!updatedUser) {
+      throw new Error('User not found');
+    }
+    
+    return updatedUser;
+  }
+  
   // Direct Message operations
   async createDirectMessage(insertMessage: InsertDirectMessage): Promise<DirectMessage> {
     const [message] = await db.insert(directMessages)
