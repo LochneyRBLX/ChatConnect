@@ -12,6 +12,15 @@ export const USER_STATUS = {
 } as const;
 export type UserStatus = typeof USER_STATUS[keyof typeof USER_STATUS];
 
+// Friend request status enum
+export const FRIEND_STATUS = {
+  PENDING: 'pending',
+  ACCEPTED: 'accepted',
+  DECLINED: 'declined',
+  BLOCKED: 'blocked'
+} as const;
+export type FriendStatus = typeof FRIEND_STATUS[keyof typeof FRIEND_STATUS];
+
 // Theme options enum
 export const THEME_OPTIONS = {
   DEFAULT: 'default',
@@ -141,6 +150,25 @@ export const insertMessageReactionSchema = createInsertSchema(messageReactions).
 export type InsertMessageReaction = z.infer<typeof insertMessageReactionSchema>;
 export type MessageReaction = typeof messageReactions.$inferSelect;
 
+// Friends table
+export const friends = pgTable("friends", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  friendId: integer("friend_id").notNull(),
+  status: text("status").default(FRIEND_STATUS.PENDING).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertFriendSchema = createInsertSchema(friends).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertFriend = z.infer<typeof insertFriendSchema>;
+export type Friend = typeof friends.$inferSelect;
+
 // Direct Messages table
 export const directMessages = pgTable("direct_messages", {
   id: serial("id").primaryKey(),
@@ -206,13 +234,19 @@ export type ActiveRoomMember = RoomMember & {
   user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
 };
 
+export type FriendWithUser = Friend & {
+  friend: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage" | "avatarUrl">;
+};
+
 // Define table relationships
 export const usersRelations = relations(users, ({ many }) => ({
   messages: many(messages),
   roomMembers: many(roomMembers),
   messageReactions: many(messageReactions),
   sentDirectMessages: many(directMessages, { relationName: "sender" }),
-  receivedDirectMessages: many(directMessages, { relationName: "receiver" })
+  receivedDirectMessages: many(directMessages, { relationName: "receiver" }),
+  sentFriendRequests: many(friends, { relationName: "requester" }),
+  receivedFriendRequests: many(friends, { relationName: "recipient" })
 }));
 
 export const roomsRelations = relations(rooms, ({ many, one }) => ({
@@ -266,6 +300,19 @@ export const messageReactionsRelations = relations(messageReactions, ({ one }) =
   user: one(users, {
     fields: [messageReactions.userId],
     references: [users.id]
+  })
+}));
+
+export const friendsRelations = relations(friends, ({ one }) => ({
+  user: one(users, {
+    fields: [friends.userId],
+    references: [users.id],
+    relationName: "requester"
+  }),
+  friend: one(users, {
+    fields: [friends.friendId],
+    references: [users.id],
+    relationName: "recipient"
   })
 }));
 

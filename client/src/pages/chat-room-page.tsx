@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import UserAvatar from "@/components/user-avatar";
 import InviteModal from "@/components/invite-modal";
+import OnlineUsers from "@/components/online-users";
 import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -189,74 +190,63 @@ export default function ChatRoomPage() {
           {/* Chat window */}
           <ChatWindow roomName={room.name} currentUser={user as Omit<User, "password">} />
           
-          {/* Active members sidebar */}
-          <div className={`
-            ${showMobileMembers ? 'block' : 'hidden'} 
-            md:block bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 w-full md:w-64 overflow-y-auto
-            fixed md:relative inset-0 z-10 md:z-auto
-          `}>
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-              <h3 className="font-medium">Active Members</h3>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="md:hidden"
-                onClick={() => setShowMobileMembers(false)}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </Button>
-            </div>
-            <div className="p-4 space-y-3">
-              {activeMembers.map((member) => (
-                <div key={member.id} className="flex items-center space-x-3">
-                  <div className="relative">
-                    <UserAvatar username={member.user.displayName} />
-                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-white dark:border-gray-800"></div>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">
-                      {member.user.displayName}
-                      {member.user.id === user?.id && " (You)"}
-                    </p>
-                  </div>
-                </div>
-              ))}
-              
-              {activeMembers.length === 0 && (
-                <div className="text-center text-gray-500 dark:text-gray-400 py-4">
-                  No active members
-                </div>
-              )}
-            </div>
-            
-            <Separator />
-            
-            <div className="p-4">
-              <h3 className="font-medium mb-2">Room Info</h3>
-              <div className="space-y-2 text-sm">
-                <div>
-                  <span className="text-gray-500 dark:text-gray-400">Created by:</span>{" "}
-                  <span className="font-medium">Admin</span>
-                </div>
-                <div>
-                  <span className="text-gray-500 dark:text-gray-400">Privacy:</span>{" "}
-                  <span className="font-medium">{room.isPrivate ? "Private" : "Public"}</span>
-                </div>
-                <div className="pt-2">
+          {/* Mobile members panel (overlay) */}
+          {showMobileMembers && (
+            <div className="fixed inset-0 z-50 md:hidden bg-black bg-opacity-50 flex justify-end" onClick={() => setShowMobileMembers(false)}>
+              <div className="w-3/4 max-w-[320px] h-full bg-white dark:bg-gray-800" onClick={(e) => e.stopPropagation()}>
+                <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                  <h3 className="font-medium">Online Users</h3>
                   <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full"
-                    onClick={() => setShowInviteModal(true)}
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => setShowMobileMembers(false)}
                   >
-                    Invite Others
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
                   </Button>
+                </div>
+                <OnlineUsers 
+                  activeMembers={activeMembers} 
+                  currentUserId={user?.id || 0} 
+                />
+                
+                <Separator />
+                
+                <div className="p-4">
+                  <h3 className="font-medium mb-2">Room Info</h3>
+                  <div className="space-y-2 text-sm">
+                    <div>
+                      <span className="text-gray-500 dark:text-gray-400">Created by:</span>{" "}
+                      <span className="font-medium">Admin</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 dark:text-gray-400">Privacy:</span>{" "}
+                      <span className="font-medium">{room.isPrivate ? "Private" : "Public"}</span>
+                    </div>
+                    <div className="pt-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full"
+                        onClick={() => setShowInviteModal(true)}
+                      >
+                        Invite Others
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+          )}
+          
+          {/* Desktop online users sidebar */}
+          <div className="hidden md:block">
+            <OnlineUsers 
+              activeMembers={activeMembers} 
+              currentUserId={user?.id || 0} 
+            />
           </div>
         </div>
       </main>
