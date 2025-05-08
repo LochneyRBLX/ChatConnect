@@ -157,25 +157,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/invite/:code/join", isAuthenticated, async (req, res) => {
     try {
-      const inviteCode = req.params.code;
+      const inviteCode = decodeURIComponent(req.params.code);
+      console.log("Received join request for invite code:", inviteCode);
       
       const room = await storage.getRoomByInviteCode(inviteCode);
       if (!room) {
+        console.log("Room not found for invite code:", inviteCode);
         return res.status(404).json({ message: "Invalid invite code" });
       }
       
+      console.log("Found room:", room.id, room.name);
+      
       const isUserInRoom = await storage.isUserInRoom(req.user!.id, room.id);
       if (isUserInRoom) {
+        console.log("User already in room");
         return res.json({ message: "Already a member of this room", roomId: room.id });
       }
       
       // Add user to room
+      console.log("Adding user to room:", req.user!.id, room.id);
       await storage.addUserToRoom({
         roomId: room.id,
         userId: req.user!.id,
         isActive: true
       });
       
+      console.log("User successfully joined room");
       res.json({ message: "Successfully joined room", roomId: room.id });
     } catch (error) {
       console.error("Error joining room:", error);

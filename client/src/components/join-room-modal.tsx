@@ -78,14 +78,22 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
     
     setIsValidatingCode(true);
     try {
-      const response = await fetch(`/api/invite/${code}`, {
-        credentials: 'include'
+      console.log("Validating invite code:", code);
+      const response = await fetch(`/api/invite/${encodeURIComponent(code)}`, {
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+        }
       });
+      
+      console.log("Invite code validation response:", response.status);
       
       if (response.ok) {
         const roomData = await response.json();
+        console.log("Room preview data:", roomData);
         setRoomPreview(roomData);
       } else {
+        console.log("Failed to validate invite code:", await response.text());
         setRoomPreview(null);
       }
     } catch (error) {
@@ -98,10 +106,14 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
 
   const joinRoomMutation = useMutation({
     mutationFn: async (code: string) => {
-      const res = await apiRequest("POST", `/api/invite/${code}/join`, {});
-      return res.json();
+      console.log("Joining room with code:", code);
+      const res = await apiRequest("POST", `/api/invite/${encodeURIComponent(code)}/join`, {});
+      const data = await res.json();
+      console.log("Join room response:", data);
+      return data;
     },
     onSuccess: (data) => {
+      console.log("Successfully joined room:", data);
       queryClient.invalidateQueries({ queryKey: ["/api/rooms"] });
       toast({
         title: "Room joined",
@@ -110,6 +122,7 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
       onSuccess(data.roomId);
     },
     onError: (error: Error) => {
+      console.error("Error joining room:", error);
       toast({
         title: "Error joining room",
         description: error.message,

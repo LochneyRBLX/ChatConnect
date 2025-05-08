@@ -77,12 +77,22 @@ export default function MessageItem({
 
   // Highlight @mentions in the content
   const renderContent = (content: string) => {
-    // Regular expression to find @username mentions
-    const parts = content.split(/(@[a-zA-Z0-9_]+)/g);
+    // Regular expression to find @username mentions with word boundaries
+    // This will match @username but not something@username or @username123text
+    const parts = content.split(/(\s@[a-zA-Z0-9_]+\b|^@[a-zA-Z0-9_]+\b)/g);
     
     return parts.map((part, index) => {
-      if (part.startsWith('@')) {
-        return <span key={index} className="text-primary-500 font-medium">{part}</span>;
+      const trimmedPart = part.trim();
+      if (trimmedPart.startsWith('@')) {
+        // Return the original part (with spaces) but highlight the actual mention
+        return (
+          <span key={index}>
+            {part.startsWith(' ') ? ' ' : ''}
+            <span className="bg-primary-100 dark:bg-primary-900/50 text-primary-700 dark:text-primary-300 px-1 py-0.5 rounded font-medium">
+              {trimmedPart}
+            </span>
+          </span>
+        );
       }
       return part;
     });
