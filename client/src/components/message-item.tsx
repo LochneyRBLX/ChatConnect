@@ -10,9 +10,15 @@ import {
   Trash2, 
   Check, 
   X,
-  Smile 
+  Smile,
+  MessageSquare,
+  UserPlus,
+  User
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +52,8 @@ export default function MessageItem({
   showUserInfo
 }: MessageItemProps) {
   const { editMessage: socketEditMessage, deleteMessage: socketDeleteMessage } = useSocket();
+  const { toast } = useToast();
+  const [, navigate] = useLocation();
   
   // Handle isCurrentUser if it's not directly provided (for backward compatibility)
   const isCurrentUserMessage = isCurrentUser !== undefined 
@@ -291,28 +299,77 @@ export default function MessageItem({
               </div>
             </div>
             <div className="flex flex-col gap-1">
-              <button className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                  <polyline points="22,6 12,13 2,6" />
-                </svg>
+              <button 
+                className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2"
+                onClick={() => {
+                  // Close the menu
+                  const userElement = document.getElementById(`user-actions-${message.user.id}`);
+                  if (userElement) {
+                    userElement.classList.add('hidden');
+                  }
+                  // Navigate to direct message
+                  navigate(`/direct-message/${message.user.id}`);
+                }}
+              >
+                <MessageSquare className="w-4 h-4" />
                 Send Direct Message
               </button>
-              <button className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="8.5" cy="7" r="4" />
-                  <line x1="20" y1="8" x2="20" y2="14" />
-                  <line x1="23" y1="11" x2="17" y2="11" />
-                </svg>
+              
+              <button 
+                className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2"
+                onClick={async () => {
+                  try {
+                    // Close the menu
+                    const userElement = document.getElementById(`user-actions-${message.user.id}`);
+                    if (userElement) {
+                      userElement.classList.add('hidden');
+                    }
+                    
+                    // Add friend API call
+                    const response = await apiRequest('POST', `/api/friends`, { 
+                      friendId: message.user.id 
+                    });
+                    
+                    if (response.ok) {
+                      toast({
+                        title: "Friend request sent",
+                        description: `Friend request sent to ${message.user.displayName}`,
+                      });
+                    } else {
+                      const data = await response.json();
+                      toast({
+                        title: "Error",
+                        description: data.message || "Failed to send friend request",
+                        variant: "destructive"
+                      });
+                    }
+                  } catch (error) {
+                    console.error("Error sending friend request:", error);
+                    toast({
+                      title: "Error",
+                      description: "Failed to send friend request",
+                      variant: "destructive"
+                    });
+                  }
+                }}
+              >
+                <UserPlus className="w-4 h-4" />
                 Add Friend
               </button>
-              <button className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" />
-                  <path d="M12 16v-4" />
-                  <path d="M12 8h.01" />
-                </svg>
+              
+              <button 
+                className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2"
+                onClick={() => {
+                  // Close the menu
+                  const userElement = document.getElementById(`user-actions-${message.user.id}`);
+                  if (userElement) {
+                    userElement.classList.add('hidden');
+                  }
+                  // Navigate to profile page
+                  navigate(`/profile/${message.user.id}`);
+                }}
+              >
+                <User className="w-4 h-4" />
                 View Profile
               </button>
             </div>
