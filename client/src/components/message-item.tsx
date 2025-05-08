@@ -134,6 +134,21 @@ export default function MessageItem({
     });
   };
   
+  // Read status indicator for direct messages
+  const ReadStatus = () => {
+    if (!isDirectMessage || !isCurrentUserMessage) return null;
+    
+    return (
+      <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-right">
+        {isRead ? (
+          <span>Read</span>
+        ) : (
+          <span>Sent</span>
+        )}
+      </div>
+    );
+  };
+  
   // Message Options Dropdown for current user's messages
   const MessageOptions = () => (
     <DropdownMenu>
@@ -144,13 +159,13 @@ export default function MessageItem({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={handleEditStart} className="flex items-center gap-2">
+        <DropdownMenuItem onClick={() => handleEditStart()} className="flex items-center gap-2">
           <Pencil className="h-4 w-4" />
           <span>Edit</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={handleDeleteMessage}
+          onClick={() => handleDeleteMessage()}
           className="text-red-500 flex items-center gap-2"
         >
           <Trash2 className="h-4 w-4" />
@@ -228,6 +243,7 @@ export default function MessageItem({
                 )}
               </div>
             </div>
+            <ReadStatus />
           </div>
         </div>
         {shouldShowUserInfo && (
