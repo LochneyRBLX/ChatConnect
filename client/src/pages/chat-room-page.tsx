@@ -39,6 +39,7 @@ export default function ChatRoomPage() {
   } = useQuery<Room>({
     queryKey: [`/api/rooms/${roomId}`],
     retry: 1,
+    enabled: !isNaN(roomId),
   });
 
   // Join the room via socket when the component mounts
