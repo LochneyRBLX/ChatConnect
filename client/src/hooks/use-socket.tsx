@@ -38,6 +38,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [currentRoomId, setCurrentRoomId] = useState<number | null>(null);
   const [currentDirectChatUserId, setCurrentDirectChatUserId] = useState<number | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Connect to WebSocket when user is authenticated
   useEffect(() => {
@@ -52,169 +53,206 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     }
 
     // Create WebSocket connection
+    console.log("Attempting to connect to WebSocket...");
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws`;
-    const socket = new WebSocket(wsUrl);
-    socketRef.current = socket;
-
-    socket.onopen = () => {
-      setConnected(true);
-      // Authenticate the socket connection
-      socket.send(JSON.stringify({ type: 'auth', userId: user.id }));
-    };
-
-    socket.onclose = () => {
-      setConnected(false);
-    };
-
-    socket.onerror = (error) => {
-      console.error('WebSocket error:', error);
-      toast({
-        title: "Connection error",
-        description: "Failed to connect to chat server",
-        variant: "destructive",
-      });
-      setConnected(false);
-    };
-
-    socket.onmessage = (event) => {
+    console.log("WebSocket URL:", wsUrl);
+    
+    const connectSocket = () => {
       try {
-        const data = JSON.parse(event.data);
-        console.log("WebSocket received message:", data);
+        console.log("Creating new WebSocket connection");
+        const socket = new WebSocket(wsUrl);
+        socketRef.current = socket;
         
-        switch (data.type) {
-          case 'auth_success':
-            console.log('Authentication successful');
-            break;
+        socket.onopen = () => {
+          console.log("WebSocket connection established");
+          setConnected(true);
+          // Authenticate the socket connection
+          socket.send(JSON.stringify({ type: 'auth', userId: user.id }));
+        };
+    
+        socket.onclose = (event) => {
+          console.log("WebSocket connection closed:", event);
+          setConnected(false);
+          
+          // Attempt to reconnect after a delay
+          if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+          reconnectTimeoutRef.current = setTimeout(() => {
+            if (user) {
+              console.log("Attempting to reconnect...");
+              connectSocket();
+            }
+          }, 3000);
+        };
+    
+        socket.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          toast({
+            title: "Connection error",
+            description: "Failed to connect to chat server. Reconnecting...",
+            variant: "destructive",
+          });
+          setConnected(false);
+        };
+    
+        socket.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            console.log("WebSocket received message:", data);
             
-          case 'auth_error':
-            toast({
-              title: "Authentication error",
-              description: data.message,
-              variant: "destructive",
-            });
-            break;
-            
-          case 'room_history':
-            setRoomMessages(data.messages);
-            setIsLoading(false);
-            break;
-            
-          case 'new_message':
-            setRoomMessages(prev => [...prev, data.message]);
-            break;
-            
-          case 'message_updated':
-            setRoomMessages(prev => 
-              prev.map(msg => 
-                msg.id === data.message.id ? data.message : msg
-              )
-            );
-            break;
-            
-          case 'message_deleted':
-            setRoomMessages(prev => 
-              prev.filter(msg => msg.id !== data.messageId)
-            );
-            break;
-            
-          case 'active_members':
-            setActiveMembers(data.members);
-            break;
-            
-          // Direct message handlers
-          case 'direct_chat_history':
-            setDirectMessages(data.messages);
-            setIsLoading(false);
-            break;
-            
-          case 'direct_message':
-            setDirectMessages(prev => [...prev, data.message]);
-            break;
-            
-          case 'direct_message_updated':
-            setDirectMessages(prev => 
-              prev.map(msg => 
-                msg.id === data.message.id ? data.message : msg
-              )
-            );
-            break;
-            
-          case 'direct_message_deleted':
-            setDirectMessages(prev => 
-              prev.filter(msg => msg.id !== data.messageId)
-            );
-            break;
-            
-          case 'direct_message_read':
-            setDirectMessages(prev => 
-              prev.map(msg => 
-                msg.id === data.messageId 
-                  ? { ...msg, isRead: true } 
-                  : msg
-              )
-            );
-            break;
-            
-          case 'reaction_added':
-            setRoomMessages(prev => 
-              prev.map(msg => {
-                if (msg.id === data.messageId) {
-                  // Create a new reactions array or use existing one
-                  const currentReactions = msg.reactions || [];
-                  // Avoid duplicating reactions
-                  const reactionExists = currentReactions.some(
-                    r => r.userId === data.reaction.userId && r.emoji === data.reaction.emoji
-                  );
-                  
-                  if (!reactionExists) {
-                    return {
-                      ...msg,
-                      reactions: [...currentReactions, data.reaction]
-                    };
-                  }
-                }
-                return msg;
-              })
-            );
-            break;
-            
-          case 'reaction_removed':
-            setRoomMessages(prev => 
-              prev.map(msg => {
-                if (msg.id === data.messageId && msg.reactions) {
-                  return {
-                    ...msg,
-                    reactions: msg.reactions.filter(
-                      r => !(r.userId === data.userId && r.emoji === data.emoji)
-                    )
-                  };
-                }
-                return msg;
-              })
-            );
-            break;
-            
-          case 'error':
-            toast({
-              title: "Error",
-              description: data.message,
-              variant: "destructive",
-            });
-            break;
-            
-          default:
-            console.warn('Unknown message type:', data.type);
-        }
-      } catch (error) {
-        console.error('Error parsing WebSocket message:', error);
+            switch (data.type) {
+              case 'auth_success':
+                console.log('Authentication successful');
+                break;
+                
+              case 'auth_error':
+                toast({
+                  title: "Authentication error",
+                  description: data.message,
+                  variant: "destructive",
+                });
+                break;
+                
+              case 'room_history':
+                setRoomMessages(data.messages);
+                setIsLoading(false);
+                break;
+                
+              case 'new_message':
+                setRoomMessages(prev => [...prev, data.message]);
+                break;
+                
+              case 'message_updated':
+                setRoomMessages(prev => 
+                  prev.map(msg => 
+                    msg.id === data.message.id ? data.message : msg
+                  )
+                );
+                break;
+                
+              case 'message_deleted':
+                setRoomMessages(prev => 
+                  prev.filter(msg => msg.id !== data.messageId)
+                );
+                break;
+                
+              case 'active_members':
+                setActiveMembers(data.members);
+                break;
+                
+              // Direct message handlers
+              case 'direct_chat_history':
+                setDirectMessages(data.messages);
+                setIsLoading(false);
+                break;
+                
+              case 'direct_message':
+                setDirectMessages(prev => [...prev, data.message]);
+                break;
+                
+              case 'direct_message_updated':
+                setDirectMessages(prev => 
+                  prev.map(msg => 
+                    msg.id === data.message.id ? data.message : msg
+                  )
+                );
+                break;
+                
+              case 'direct_message_deleted':
+                setDirectMessages(prev => 
+                  prev.filter(msg => msg.id !== data.messageId)
+                );
+                break;
+                
+              case 'direct_message_read':
+                setDirectMessages(prev => 
+                  prev.map(msg => 
+                    msg.id === data.messageId 
+                      ? { ...msg, isRead: true } 
+                      : msg
+                  )
+                );
+                break;
+                
+              case 'reaction_added':
+                setRoomMessages(prev => 
+                  prev.map(msg => {
+                    if (msg.id === data.messageId) {
+                      // Create a new reactions array or use existing one
+                      const currentReactions = msg.reactions || [];
+                      // Avoid duplicating reactions
+                      const reactionExists = currentReactions.some(
+                        r => r.userId === data.reaction.userId && r.emoji === data.reaction.emoji
+                      );
+                      
+                      if (!reactionExists) {
+                        return {
+                          ...msg,
+                          reactions: [...currentReactions, data.reaction]
+                        };
+                      }
+                    }
+                    return msg;
+                  })
+                );
+                break;
+                
+              case 'reaction_removed':
+                setRoomMessages(prev => 
+                  prev.map(msg => {
+                    if (msg.id === data.messageId && msg.reactions) {
+                      return {
+                        ...msg,
+                        reactions: msg.reactions.filter(
+                          r => !(r.userId === data.userId && r.emoji === data.emoji)
+                        )
+                      };
+                    }
+                    return msg;
+                  })
+                );
+                break;
+                
+              case 'error':
+                toast({
+                  title: "Error",
+                  description: data.message,
+                  variant: "destructive",
+                });
+                break;
+                
+              default:
+                console.warn('Unknown message type:', data.type);
+            }
+          } catch (error) {
+            console.error('Error parsing WebSocket message:', error);
+          }
+        };
+      } catch (err) {
+        console.error("Error creating WebSocket connection:", err);
+        toast({
+          title: "Connection error",
+          description: "Failed to connect to chat server. Retrying...",
+          variant: "destructive",
+        });
+        // Retry connection after a delay
+        if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = setTimeout(() => {
+          if (user) connectSocket();
+        }, 3000);
       }
     };
+    
+    // Start connection process
+    connectSocket();
 
     // Clean up on unmount
     return () => {
       if (socketRef.current) {
         socketRef.current.close();
+      }
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
       }
     };
   }, [user, toast]);
