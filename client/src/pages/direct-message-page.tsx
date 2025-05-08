@@ -273,73 +273,75 @@ export default function DirectMessagePage() {
           )}
         </header>
         
-        {/* Messages area */}
-        <ScrollArea className="flex-1 p-4">
-          {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
-              {isLoadingUser ? (
-                <Loader2 className="h-6 w-6 animate-spin mb-2" />
-              ) : (
-                <>
-                  <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                    </svg>
-                  </div>
-                  <p className="text-lg font-medium mb-1">No messages yet</p>
-                  <p className="text-sm text-center">Say hello to start the conversation!</p>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {Object.keys(groupedMessages).map(date => (
-                <div key={date}>
-                  <div className="relative mb-4">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
+        {/* Messages area - fixed height calculation and proper content display */}
+        <div className="flex-1 flex flex-col h-full overflow-hidden bg-gray-50 dark:bg-gray-900">
+          <div className="flex-1 p-4 overflow-y-auto">
+            {messages.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
+                {isLoadingUser ? (
+                  <Loader2 className="h-6 w-6 animate-spin mb-2" />
+                ) : (
+                  <>
+                    <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                      </svg>
                     </div>
-                    <div className="relative flex justify-center">
-                      <span className="bg-gray-50 dark:bg-gray-900 px-2 text-xs text-gray-500 dark:text-gray-400">
-                        {date}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    {groupedMessages[date].map((message) => (
-                      <div key={message.id} className={`flex ${message.senderId === currentUser?.id ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`max-w-[80%] ${message.senderId === currentUser?.id ? 'order-2' : 'order-1'}`}>
-                          <MessageItem
-                            message={{
-                              id: message.id,
-                              content: message.content,
-                              userId: message.senderId,
-                              createdAt: new Date(message.createdAt),
-                              isSystemMessage: false,
-                              edited: message.edited,
-                              user: message.sender, // Map sender directly to user
-                              attachment: message.attachment
-                            }}
-                            isCurrentUser={message.senderId === currentUser?.id}
-                            currentUserId={currentUser?.id || 0}
-                            onDeleteMessage={handleDeleteMessage}
-                            onEditMessage={handleEditMessage}
-                            showAvatar={message.senderId !== currentUser?.id}
-                            showUserInfo={true}
-                            isDirectMessage={true}
-                            isRead={message.isRead}
-                          />
-                        </div>
+                    <p className="text-lg font-medium mb-1">No messages yet</p>
+                    <p className="text-sm text-center">Say hello to start the conversation!</p>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {Object.keys(groupedMessages).map(date => (
+                  <div key={date}>
+                    <div className="relative mb-4">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
                       </div>
-                    ))}
+                      <div className="relative flex justify-center">
+                        <span className="bg-gray-50 dark:bg-gray-900 px-2 text-xs text-gray-500 dark:text-gray-400">
+                          {date}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {groupedMessages[date].map((message) => (
+                        <div key={message.id} className={`flex ${message.senderId === currentUser?.id ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[80%] ${message.senderId === currentUser?.id ? 'order-2' : 'order-1'}`}>
+                            <MessageItem
+                              message={{
+                                id: message.id,
+                                content: message.content,
+                                userId: message.senderId,
+                                createdAt: new Date(message.createdAt),
+                                isSystemMessage: false,
+                                edited: message.edited,
+                                user: message.sender, // Map sender directly to user
+                                attachment: message.attachment
+                              }}
+                              isCurrentUser={message.senderId === currentUser?.id}
+                              currentUserId={currentUser?.id || 0}
+                              onDeleteMessage={handleDeleteMessage}
+                              onEditMessage={handleEditMessage}
+                              showAvatar={message.senderId !== currentUser?.id}
+                              showUserInfo={true}
+                              isDirectMessage={true}
+                              isRead={message.isRead}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
-              <div ref={messagesEndRef} />
-            </div>
-          )}
-        </ScrollArea>
+                ))}
+                <div ref={messagesEndRef} id="messages-end" />
+              </div>
+            )}
+          </div>
+        </div>
         
         {/* Input area */}
         <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-3">

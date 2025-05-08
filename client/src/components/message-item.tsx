@@ -386,22 +386,47 @@ export default function MessageItem({
           {message.attachment && (
             <div className="mb-2">
               {message.attachment.fileType.startsWith('image/') ? (
-                <img 
-                  src={message.attachment.fileUrl} 
-                  alt="Attached image" 
-                  className="max-w-full rounded-lg max-h-[300px] object-contain"
-                  onLoad={(e) => {
-                    // Force scroll to bottom when image loads
-                    const messagesEnd = document.getElementById('messages-end');
-                    if (messagesEnd) messagesEnd.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                />
+                <div className="relative">
+                  <img 
+                    src={message.attachment.fileUrl} 
+                    alt="Attached image" 
+                    className="max-w-full rounded-lg max-h-[300px] object-contain bg-gray-800/10 border border-gray-200 dark:border-gray-700"
+                    onLoad={(e) => {
+                      console.log("Image loaded successfully:", message.attachment.fileUrl);
+                      // Force scroll to bottom when image loads
+                      const messagesEnd = document.getElementById('messages-end');
+                      if (messagesEnd) messagesEnd.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    onError={(e) => {
+                      console.error("Error loading image:", message.attachment.fileUrl, e);
+                      // Add fallback for error
+                      const target = e.target as HTMLImageElement;
+                      target.onerror = null; // Prevent infinite loop
+                      target.style.display = 'none';
+                      const parent = target.parentElement;
+                      if (parent) {
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
+                        errorDiv.textContent = '📷 Image failed to load';
+                        parent.appendChild(errorDiv);
+                      }
+                    }}
+                  />
+                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
+                    {message.attachment.fileName}
+                  </div>
+                </div>
               ) : message.attachment.fileType.startsWith('video/') ? (
-                <video 
-                  src={message.attachment.fileUrl} 
-                  controls
-                  className="max-w-full rounded-lg max-h-[300px]"
-                />
+                <div className="relative">
+                  <video 
+                    src={message.attachment.fileUrl} 
+                    controls
+                    className="max-w-full rounded-lg max-h-[300px]"
+                  />
+                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
+                    {message.attachment.fileName}
+                  </div>
+                </div>
               ) : (
                 <a 
                   href={message.attachment.fileUrl} 
