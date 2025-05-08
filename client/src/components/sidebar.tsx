@@ -10,7 +10,7 @@ import StatusSelector from "@/components/status-selector";
 import UserAvatar from "@/components/user-avatar";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MessageSquare, Users } from "lucide-react";
+import { MessageSquare, Users, UserPlus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { RoomWithDetails } from "@shared/schema";
@@ -135,6 +135,13 @@ export default function Sidebar({
               <MessageSquare className="h-4 w-4 mr-2" />
               Messages
             </TabsTrigger>
+            <TabsTrigger
+              value="friends"
+              className="flex-1 data-[state=active]:bg-transparent"
+            >
+              <UserPlus className="h-4 w-4 mr-2" />
+              Friends
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -214,7 +221,7 @@ export default function Sidebar({
               })
             )}
           </div>
-        ) : (
+        ) : activeTab === "direct" ? (
           <div className="p-3 space-y-1">
             <div className="flex justify-between items-center px-2 mb-2">
               <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Direct Messages</div>
@@ -292,6 +299,25 @@ export default function Sidebar({
                 );
               })
             )}
+          </div>
+        ) : (
+          <div className="p-3 space-y-1">
+            <div className="flex justify-between items-center px-2 mb-2">
+              <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Friends</div>
+            </div>
+            <Link href="/friends">
+              <div className="rounded-lg px-3 py-2 flex items-center space-x-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50">
+                <div className="w-9 h-9 rounded-full bg-primary-100 dark:bg-primary-900 text-primary-600 dark:text-primary-300 flex items-center justify-center">
+                  <UserPlus className="h-5 w-5" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">Manage Friends</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    View all friends and requests
+                  </p>
+                </div>
+              </div>
+            </Link>
           </div>
         )}
       </ScrollArea>

@@ -13,13 +13,12 @@ export function UserStatus({ status, className = '' }: UserStatusProps) {
     case USER_STATUS.ONLINE:
       color = 'text-green-500';
       break;
-    case USER_STATUS.IDLE:
+    case USER_STATUS.AWAY:
       color = 'text-yellow-500';
       break;
-    case USER_STATUS.DO_NOT_DISTURB:
+    case USER_STATUS.BUSY:
       color = 'text-red-500';
       break;
-    case USER_STATUS.INVISIBLE:
     case USER_STATUS.OFFLINE:
     default:
       color = 'text-gray-500';

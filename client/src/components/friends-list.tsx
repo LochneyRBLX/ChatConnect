@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { UserStatus } from '@/components/user-status';
+import { UserStatus } from './user-status';
 
 interface FriendsListProps {
   currentUser: User;
