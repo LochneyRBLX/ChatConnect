@@ -76,7 +76,7 @@ export default function HomePage() {
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
             </div>
-            <h1 className="text-lg font-semibold">ChatRooms</h1>
+            <h1 className="text-lg font-semibold">ChillZone</h1>
           </div>
           
           <div className="flex items-center space-x-2">
