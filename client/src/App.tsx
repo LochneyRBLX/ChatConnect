@@ -23,6 +23,7 @@ function Router() {
       <ProtectedRoute path="/invite/:code" component={InvitePage} />
       <ProtectedRoute path="/dm/:userId" component={DirectMessagePage} />
       <ProtectedRoute path="/profile" component={ProfilePage} />
+      <ProtectedRoute path="/profile/:id" component={ProfilePage} />
       <ProtectedRoute path="/friends" component={FriendsPage} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfileUpdate } from "@/hooks/use-profile";
-import { Redirect, Link } from "wouter";
+import { Redirect, Link, useParams } from "wouter";
 import { ProfileUpdateData } from "@/hooks/use-profile";
 import { USER_STATUS, THEME_OPTIONS } from "@shared/schema";
 import { useForm } from "react-hook-form";
@@ -33,8 +33,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowLeft, Loader2, Upload } from "lucide-react";
+import { ArrowLeft, Loader2, Upload, MessageSquare, UserPlus } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
+import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 const profileFormSchema = z.object({
   displayName: z
@@ -52,12 +55,78 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 export default function ProfilePage() {
   const { user, isLoading } = useAuth();
   const { profileMutation, avatarMutation } = useProfileUpdate();
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(user?.avatarUrl || null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const { toast } = useToast();
+  
+  // Get profile ID from URL params
+  const params = useParams<{ id: string }>();
+  const userId = params.id ? parseInt(params.id) : undefined;
+  
+  // Determine if we're viewing our own profile or someone else's
+  const isOwnProfile = !userId || (user && userId === user.id);
+  
+  // Fetch profile data for the user (if viewing someone else's profile)
+  const {
+    data: profileUser,
+    isLoading: isLoadingProfile,
+    error: profileError
+  } = useQuery({
+    queryKey: ['/api/users', userId],
+    queryFn: async () => {
+      if (!userId || isOwnProfile) return user;
+      const res = await fetch(`/api/users/${userId}`);
+      if (!res.ok) throw new Error('Failed to load user profile');
+      return await res.json();
+    },
+    enabled: !!user && !!userId
+  });
+  
+  // Use the appropriate user data
+  const displayedUser = isOwnProfile ? user : profileUser;
+  
+  // Set avatar preview when user data changes
+  useEffect(() => {
+    if (displayedUser?.avatarUrl) {
+      setAvatarPreview(displayedUser.avatarUrl);
+    }
+  }, [displayedUser]);
 
   // Redirect if not logged in
   if (!isLoading && !user) {
     return <Redirect to="/auth" />;
   }
+  
+  // Handle sending friend request
+  const sendFriendRequest = async () => {
+    if (!userId) return;
+    
+    try {
+      const response = await apiRequest('POST', '/api/friends', { 
+        friendId: userId 
+      });
+      
+      if (response.ok) {
+        toast({
+          title: "Friend request sent",
+          description: `Friend request sent to ${displayedUser?.displayName}`,
+        });
+      } else {
+        const data = await response.json();
+        toast({
+          title: "Error",
+          description: data.message || "Failed to send friend request",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error("Error sending friend request:", error);
+      toast({
+        title: "Error",
+        description: "Failed to send friend request",
+        variant: "destructive"
+      });
+    }
+  };
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -94,10 +163,29 @@ export default function ProfilePage() {
     form.setValue("avatarUrl", url);
   };
 
-  if (isLoading) {
+  if (isLoading || (userId && isLoadingProfile)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
+  // Handle user not found
+  if (userId && !isOwnProfile && !profileUser) {
+    return (
+      <div className="container max-w-2xl py-10">
+        <div className="mb-6">
+          <Link href="/">
+            <Button variant="ghost" className="mb-4">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back
+            </Button>
+          </Link>
+          <h1 className="text-3xl font-bold mb-2">User Not Found</h1>
+          <p className="text-muted-foreground">
+            The user profile you're looking for could not be found.
+          </p>
+        </div>
       </div>
     );
   }
@@ -110,208 +198,267 @@ export default function ProfilePage() {
             <ArrowLeft className="mr-2 h-4 w-4" /> Back
           </Button>
         </Link>
-        <h1 className="text-3xl font-bold mb-2">Edit Profile</h1>
-        <p className="text-muted-foreground">
-          Update your profile information and appearance
-        </p>
+        {isOwnProfile ? (
+          <>
+            <h1 className="text-3xl font-bold mb-2">Edit Profile</h1>
+            <p className="text-muted-foreground">
+              Update your profile information and appearance
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="text-3xl font-bold mb-2">{displayedUser?.displayName || 'User'}'s Profile</h1>
+            <div className="flex space-x-3 mt-4">
+              <Link href={`/direct-message/${userId}`}>
+                <Button className="flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4" />
+                  Send Message
+                </Button>
+              </Link>
+              <Button variant="outline" onClick={sendFriendRequest} className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4" />
+                Add Friend
+              </Button>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="grid gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Profile Picture</CardTitle>
+            <CardTitle>Profile</CardTitle>
             <CardDescription>
-              Upload or enter a URL for your profile picture
+              {isOwnProfile ? 'Your profile information' : `${displayedUser?.displayName || 'User'}'s profile information`}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
             <div className="relative">
               <UserAvatar 
-                username={user?.displayName || ""} 
-                avatarUrl={avatarPreview} 
+                username={displayedUser?.displayName || ""} 
+                avatarUrl={displayedUser?.avatarUrl} 
                 size="large" 
               />
             </div>
-            <div className="w-full space-y-4">
-              {/* File Upload */}
-              <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                <Input 
-                  type="file" 
-                  id="avatar-upload" 
-                  className="hidden" 
-                  accept="image/*"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    
-                    // Create form data
-                    const formData = new FormData();
-                    formData.append('file', file);
-                    
-                    try {
-                      // Upload the file
-                      const response = await fetch('/api/attachments', {
-                        method: 'POST',
-                        body: formData,
-                        credentials: 'include'
-                      });
+            
+            {isOwnProfile ? (
+              // Avatar upload UI for own profile
+              <div className="w-full space-y-4">
+                {/* File Upload */}
+                <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                  <Input 
+                    type="file" 
+                    id="avatar-upload" 
+                    className="hidden" 
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
                       
-                      if (!response.ok) throw new Error('Failed to upload image');
+                      // Create form data
+                      const formData = new FormData();
+                      formData.append('file', file);
                       
-                      const data = await response.json();
-                      const fileUrl = data.fileUrl;
-                      
-                      // Update avatar preview and form value
-                      setAvatarPreview(fileUrl);
-                      form.setValue("avatarUrl", fileUrl);
-                    } catch (error) {
-                      console.error("Error uploading avatar:", error);
-                      // You can display an error toast here
-                    }
-                  }}
-                />
-                <label htmlFor="avatar-upload" className="flex flex-col items-center gap-2">
-                  <Upload className="h-8 w-8 text-gray-400" />
-                  <span className="text-sm font-medium">Click to upload an image</span>
-                  <span className="text-xs text-gray-500">(JPG, PNG, GIF up to 5MB)</span>
-                </label>
-              </div>
-              
-              {/* OR divider */}
-              <div className="relative flex items-center justify-center">
-                <div className="border-t border-gray-300 dark:border-gray-700 w-full"></div>
-                <span className="bg-background px-2 text-xs text-gray-500 absolute">or enter URL</span>
-              </div>
-              
-              {/* URL Input */}
-              <Input
-                placeholder="Enter image URL"
-                value={form.watch("avatarUrl") || ""}
-                onChange={handleAvatarUrlChange}
-                className="w-full"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Enter a direct link to an image (.jpg, .png, .gif)
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Profile Information</CardTitle>
-            <CardDescription>
-              Customize how others see you on ChillZone
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="displayName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Display Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Your display name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="status"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Status</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select status" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value={USER_STATUS.ONLINE}>Online</SelectItem>
-                          <SelectItem value={USER_STATUS.AWAY}>Away</SelectItem>
-                          <SelectItem value={USER_STATUS.BUSY}>Busy</SelectItem>
-                          <SelectItem value={USER_STATUS.OFFLINE}>Offline</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="statusMessage"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Status Message</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="What are you up to?"
-                          {...field}
-                          value={field.value || ""}
-                          className="resize-none"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="theme"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Theme Preference</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select theme" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value={THEME_OPTIONS.DEFAULT}>Default</SelectItem>
-                          <SelectItem value={THEME_OPTIONS.DARK}>Dark</SelectItem>
-                          <SelectItem value={THEME_OPTIONS.LIGHT}>Light</SelectItem>
-                          <SelectItem value={THEME_OPTIONS.BLUE}>Blue</SelectItem>
-                          <SelectItem value={THEME_OPTIONS.PURPLE}>Purple</SelectItem>
-                          <SelectItem value={THEME_OPTIONS.GREEN}>Green</SelectItem>
-                          <SelectItem value={THEME_OPTIONS.ORANGE}>Orange</SelectItem>
-                          <SelectItem value={THEME_OPTIONS.RED}>Red</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <Button 
-                  type="submit" 
+                      try {
+                        // Upload the file
+                        const response = await fetch('/api/attachments', {
+                          method: 'POST',
+                          body: formData,
+                          credentials: 'include'
+                        });
+                        
+                        if (!response.ok) throw new Error('Failed to upload image');
+                        
+                        const data = await response.json();
+                        const fileUrl = data.fileUrl;
+                        
+                        // Update avatar preview and form value
+                        setAvatarPreview(fileUrl);
+                        form.setValue("avatarUrl", fileUrl);
+                      } catch (error) {
+                        console.error("Error uploading avatar:", error);
+                        toast({
+                          title: "Error",
+                          description: "Failed to upload avatar image",
+                          variant: "destructive"
+                        });
+                      }
+                    }}
+                  />
+                  <label htmlFor="avatar-upload" className="flex flex-col items-center gap-2">
+                    <Upload className="h-8 w-8 text-gray-400" />
+                    <span className="text-sm font-medium">Click to upload an image</span>
+                    <span className="text-xs text-gray-500">(JPG, PNG, GIF up to 5MB)</span>
+                  </label>
+                </div>
+                
+                {/* OR divider */}
+                <div className="relative flex items-center justify-center">
+                  <div className="border-t border-gray-300 dark:border-gray-700 w-full"></div>
+                  <span className="bg-background px-2 text-xs text-gray-500 absolute">or enter URL</span>
+                </div>
+                
+                {/* URL Input */}
+                <Input
+                  placeholder="Enter image URL"
+                  value={form.watch("avatarUrl") || ""}
+                  onChange={handleAvatarUrlChange}
                   className="w-full"
-                  disabled={profileMutation.isPending || avatarMutation.isPending}
-                >
-                  {(profileMutation.isPending || avatarMutation.isPending) && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Enter a direct link to an image (.jpg, .png, .gif)
+                </p>
+              </div>
+            ) : (
+              // User info display for others' profiles
+              <div className="w-full">
+                <div className="flex flex-col items-center mb-4">
+                  <h2 className="text-xl font-medium mb-1">{displayedUser?.displayName}</h2>
+                  <p className="text-sm text-muted-foreground">@{displayedUser?.username}</p>
+                </div>
+                
+                <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className={`w-3 h-3 rounded-full ${
+                      displayedUser?.status === 'ONLINE' ? 'bg-green-500' : 
+                      displayedUser?.status === 'AWAY' ? 'bg-yellow-500' :
+                      displayedUser?.status === 'BUSY' ? 'bg-red-500' : 'bg-gray-500'
+                    }`}></div>
+                    <span className="font-medium">{
+                      displayedUser?.status === 'ONLINE' ? 'Online' : 
+                      displayedUser?.status === 'AWAY' ? 'Away' :
+                      displayedUser?.status === 'BUSY' ? 'Busy' : 'Offline'
+                    }</span>
+                  </div>
+                  
+                  {displayedUser?.statusMessage && (
+                    <div className="bg-gray-100 dark:bg-gray-800 p-3 rounded-md">
+                      <p className="text-sm italic">"{displayedUser.statusMessage}"</p>
+                    </div>
                   )}
-                  Save Changes
-                </Button>
-              </form>
-            </Form>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
+
+        {isOwnProfile && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Profile Information</CardTitle>
+              <CardDescription>
+                Customize how others see you on ChillZone
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="displayName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Display Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Your display name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value={USER_STATUS.ONLINE}>Online</SelectItem>
+                            <SelectItem value={USER_STATUS.AWAY}>Away</SelectItem>
+                            <SelectItem value={USER_STATUS.BUSY}>Busy</SelectItem>
+                            <SelectItem value={USER_STATUS.OFFLINE}>Offline</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="statusMessage"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status Message</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="What are you up to?"
+                            {...field}
+                            value={field.value || ""}
+                            className="resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="theme"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Theme Preference</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select theme" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value={THEME_OPTIONS.DEFAULT}>Default</SelectItem>
+                            <SelectItem value={THEME_OPTIONS.DARK}>Dark</SelectItem>
+                            <SelectItem value={THEME_OPTIONS.LIGHT}>Light</SelectItem>
+                            <SelectItem value={THEME_OPTIONS.BLUE}>Blue</SelectItem>
+                            <SelectItem value={THEME_OPTIONS.PURPLE}>Purple</SelectItem>
+                            <SelectItem value={THEME_OPTIONS.GREEN}>Green</SelectItem>
+                            <SelectItem value={THEME_OPTIONS.ORANGE}>Orange</SelectItem>
+                            <SelectItem value={THEME_OPTIONS.RED}>Red</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={profileMutation.isPending || avatarMutation.isPending}
+                  >
+                    {(profileMutation.isPending || avatarMutation.isPending) && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    Save Changes
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
