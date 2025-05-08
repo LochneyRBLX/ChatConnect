@@ -6,6 +6,7 @@ import { parse } from 'url';
 interface ClientInfo {
   userId: number;
   roomId: number | null;
+  directChatUserId: number | null;
 }
 
 export function setupWebSockets(server: HttpServer) {
@@ -22,8 +23,8 @@ export function setupWebSockets(server: HttpServer) {
 
   wss.on('connection', (ws: WebSocket) => {
     console.log('New WebSocket connection established');
-    // Initialize client with no room
-    clients.set(ws, { userId: -1, roomId: null });
+    // Initialize client with no room or direct chat
+    clients.set(ws, { userId: -1, roomId: null, directChatUserId: null });
 
     ws.on('message', async (message) => {
       try {
@@ -332,6 +333,245 @@ export function setupWebSockets(server: HttpServer) {
             userId: client.userId,
             emoji: data.emoji
           });
+        } else if (data.type === 'join_direct_chat') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+            return;
+          }
+
+          const otherUserId = parseInt(data.userId);
+          if (isNaN(otherUserId)) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid user ID' }));
+            return;
+          }
+
+          // Check if other user exists
+          const otherUser = await storage.getUser(otherUserId);
+          if (!otherUser) {
+            ws.send(JSON.stringify({ type: 'error', message: 'User not found' }));
+            return;
+          }
+
+          // Update client direct chat user
+          clients.set(ws, { ...client, directChatUserId: otherUserId, roomId: null });
+          
+          // Send message history
+          const messages = await storage.getDirectMessages(client.userId, otherUserId);
+          ws.send(JSON.stringify({ 
+            type: 'direct_chat_history', 
+            userId: otherUserId,
+            messages 
+          }));
+        } else if (data.type === 'leave_direct_chat') {
+          const client = clients.get(ws);
+          if (client && client.directChatUserId) {
+            // Update client direct chat user
+            clients.set(ws, { ...client, directChatUserId: null });
+          }
+        } else if (data.type === 'direct_message') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+            return;
+          }
+
+          const receiverId = parseInt(data.receiverId);
+          if (isNaN(receiverId)) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid receiver ID' }));
+            return;
+          }
+
+          if (!data.content || data.content.trim() === '') {
+            ws.send(JSON.stringify({ type: 'error', message: 'Message cannot be empty' }));
+            return;
+          }
+          
+          // Get receiver user
+          const receiver = await storage.getUser(receiverId);
+          if (!receiver) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Receiver not found' }));
+            return;
+          }
+
+          // Process content
+          const content = data.content.slice(0, 500); // Limit message length
+          
+          // Create the direct message
+          const message = await storage.createDirectMessage({
+            senderId: client.userId,
+            receiverId: receiverId,
+            content: content,
+            isRead: false
+          });
+          
+          // Get the sender info for the response
+          const sender = await storage.getUser(client.userId);
+          
+          // Format the message with sender info
+          const messageWithUser = {
+            ...message,
+            sender: {
+              id: sender!.id,
+              username: sender!.username,
+              displayName: sender!.displayName,
+              status: sender!.status,
+              statusMessage: sender!.statusMessage
+            }
+          };
+          
+          // Send to both sender and receiver
+          sendToUser(client.userId, {
+            type: 'direct_message',
+            message: messageWithUser
+          });
+
+          sendToUser(receiverId, {
+            type: 'direct_message',
+            message: messageWithUser
+          });
+        } else if (data.type === 'mark_direct_message_read') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+            return;
+          }
+          
+          const messageId = parseInt(data.messageId);
+          if (isNaN(messageId)) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid message ID' }));
+            return;
+          }
+          
+          // Get the message
+          const message = await storage.getDirectMessage(messageId);
+          if (!message) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Message not found' }));
+            return;
+          }
+          
+          // Verify the current user is the receiver
+          if (message.receiverId !== client.userId) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'You can only mark messages you received as read' 
+            }));
+            return;
+          }
+          
+          // Mark as read
+          const updatedMessage = await storage.markDirectMessageAsRead(messageId);
+          
+          // Notify both users
+          sendToUser(message.senderId, {
+            type: 'direct_message_read',
+            messageId: messageId
+          });
+          
+          sendToUser(message.receiverId, {
+            type: 'direct_message_read',
+            messageId: messageId
+          });
+        } else if (data.type === 'edit_direct_message') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+            return;
+          }
+          
+          const messageId = parseInt(data.messageId);
+          if (isNaN(messageId) || !data.content || data.content.trim() === '') {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid edit request' }));
+            return;
+          }
+          
+          // Get the message
+          const message = await storage.getDirectMessage(messageId);
+          if (!message) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Message not found' }));
+            return;
+          }
+          
+          // Verify the current user is the sender
+          if (message.senderId !== client.userId) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'You can only edit messages you sent' 
+            }));
+            return;
+          }
+          
+          // Update the message
+          const content = data.content.slice(0, 500);
+          const updatedMessage = await storage.updateDirectMessage(messageId, { content });
+          
+          // Get the sender info
+          const sender = await storage.getUser(client.userId);
+          
+          // Format the message
+          const messageWithUser = {
+            ...updatedMessage,
+            sender: {
+              id: sender!.id,
+              username: sender!.username,
+              displayName: sender!.displayName,
+              status: sender!.status,
+              statusMessage: sender!.statusMessage
+            }
+          };
+          
+          // Notify both users
+          sendToUser(message.senderId, {
+            type: 'direct_message_updated',
+            message: messageWithUser
+          });
+          
+          sendToUser(message.receiverId, {
+            type: 'direct_message_updated',
+            message: messageWithUser
+          });
+        } else if (data.type === 'delete_direct_message') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+            return;
+          }
+          
+          const messageId = parseInt(data.messageId);
+          if (isNaN(messageId)) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid delete request' }));
+            return;
+          }
+          
+          // Get the message
+          const message = await storage.getDirectMessage(messageId);
+          if (!message) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Message not found' }));
+            return;
+          }
+          
+          // Verify the current user is the sender
+          if (message.senderId !== client.userId) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'You can only delete messages you sent' 
+            }));
+            return;
+          }
+          
+          // Delete the message
+          await storage.deleteDirectMessage(messageId);
+          
+          // Notify both users
+          sendToUser(message.senderId, {
+            type: 'direct_message_deleted',
+            messageId: messageId
+          });
+          
+          sendToUser(message.receiverId, {
+            type: 'direct_message_deleted',
+            messageId: messageId
+          });
         }
       } catch (err) {
         console.error('WebSocket message handling error:', err);
@@ -363,6 +603,16 @@ export function setupWebSockets(server: HttpServer) {
     const message = JSON.stringify(data);
     clients.forEach((info, client) => {
       if (info.roomId === roomId) {
+        client.send(message);
+      }
+    });
+  }
+  
+  // Helper function to send a message to a specific user
+  function sendToUser(userId: number, data: any) {
+    const message = JSON.stringify(data);
+    clients.forEach((info, client) => {
+      if (info.userId === userId && client.readyState === WebSocket.OPEN) {
         client.send(message);
       }
     });
