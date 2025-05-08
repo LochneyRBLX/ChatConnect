@@ -20,7 +20,16 @@ export default function DirectMessagePage() {
   const { userId } = useParams();
   const [, navigate] = useLocation();
   const { user: currentUser, logoutMutation } = useAuth();
-  const { socket, connected } = useSocket();
+  const { 
+    socket, 
+    connected, 
+    sendDirectMessage, 
+    editDirectMessage, 
+    deleteDirectMessage,
+    joinDirectChat,
+    leaveDirectChat,
+    directMessages
+  } = useSocket();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [messageInput, setMessageInput] = useState("");
   const [messages, setMessages] = useState<DirectMessageWithUser[]>([]);
@@ -48,21 +57,16 @@ export default function DirectMessagePage() {
   });
   
   useEffect(() => {
-    if (socket && connected && userId) {
-      // Join the direct chat
-      socket.send(JSON.stringify({
-        type: 'join_direct_chat',
-        userId: parseInt(userId)
-      }));
+    if (connected && userId) {
+      // Join the direct chat using the socket hook method
+      joinDirectChat(parseInt(userId));
       
       // Clean up when leaving
       return () => {
-        socket.send(JSON.stringify({
-          type: 'leave_direct_chat'
-        }));
+        leaveDirectChat();
       };
     }
-  }, [socket, connected, userId]);
+  }, [connected, userId, joinDirectChat, leaveDirectChat]);
   
   useEffect(() => {
     if (socket && connected) {
@@ -125,15 +129,11 @@ export default function DirectMessagePage() {
   };
   
   const handleSendMessage = () => {
-    if (!socket || !connected || !messageInput.trim()) return;
+    if (!socket || !connected || (!messageInput.trim() && !attachmentId)) return;
     
     if (userId) {
-      socket.send(JSON.stringify({
-        type: 'direct_message',
-        receiverId: parseInt(userId),
-        content: messageInput.trim(),
-        attachmentId: attachmentId
-      }));
+      // Use the sendDirectMessage method from the socket hook
+      sendDirectMessage(parseInt(userId), messageInput.trim(), attachmentId);
     }
     
     setMessageInput("");
@@ -161,20 +161,15 @@ export default function DirectMessagePage() {
   const handleDeleteMessage = (messageId: number) => {
     if (!socket || !connected) return;
     
-    socket.send(JSON.stringify({
-      type: 'delete_direct_message',
-      messageId
-    }));
+    // Use the deleteDirectMessage method from the socket hook
+    deleteDirectMessage(messageId);
   };
   
   const handleEditMessage = (messageId: number, newContent: string) => {
     if (!socket || !connected) return;
     
-    socket.send(JSON.stringify({
-      type: 'edit_direct_message',
-      messageId,
-      content: newContent
-    }));
+    // Use the editDirectMessage method from the socket hook
+    editDirectMessage(messageId, newContent);
   };
   
   // Group messages by date

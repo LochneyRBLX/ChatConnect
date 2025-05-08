@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "./use-toast";
-import { ActiveRoomMember, MessageWithUser } from "@shared/schema";
+import { ActiveRoomMember, DirectMessageWithUser, MessageWithUser } from "@shared/schema";
 
 type SocketContextType = {
   connected: boolean;
@@ -13,7 +13,13 @@ type SocketContextType = {
   deleteMessage: (messageId: number) => void;
   addReaction: (messageId: number, emoji: string) => void;
   removeReaction: (messageId: number, emoji: string) => void;
+  sendDirectMessage: (receiverId: number, content: string, attachmentId?: number | null) => void;
+  editDirectMessage: (messageId: number, content: string) => void;
+  deleteDirectMessage: (messageId: number) => void;
+  joinDirectChat: (userId: number) => void;
+  leaveDirectChat: () => void;
   roomMessages: MessageWithUser[];
+  directMessages: DirectMessageWithUser[];
   activeMembers: ActiveRoomMember[];
   isLoading: boolean;
 };
@@ -25,9 +31,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const [connected, setConnected] = useState(false);
   const [roomMessages, setRoomMessages] = useState<MessageWithUser[]>([]);
+  const [directMessages, setDirectMessages] = useState<DirectMessageWithUser[]>([]);
   const [activeMembers, setActiveMembers] = useState<ActiveRoomMember[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [currentRoomId, setCurrentRoomId] = useState<number | null>(null);
+  const [currentDirectChatUserId, setCurrentDirectChatUserId] = useState<number | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
 
   // Connect to WebSocket when user is authenticated
@@ -110,6 +118,40 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             
           case 'active_members':
             setActiveMembers(data.members);
+            break;
+            
+          // Direct message handlers
+          case 'direct_chat_history':
+            setDirectMessages(data.messages);
+            setIsLoading(false);
+            break;
+            
+          case 'direct_message':
+            setDirectMessages(prev => [...prev, data.message]);
+            break;
+            
+          case 'direct_message_updated':
+            setDirectMessages(prev => 
+              prev.map(msg => 
+                msg.id === data.message.id ? data.message : msg
+              )
+            );
+            break;
+            
+          case 'direct_message_deleted':
+            setDirectMessages(prev => 
+              prev.filter(msg => msg.id !== data.messageId)
+            );
+            break;
+            
+          case 'direct_message_read':
+            setDirectMessages(prev => 
+              prev.map(msg => 
+                msg.id === data.messageId 
+                  ? { ...msg, isRead: true } 
+                  : msg
+              )
+            );
             break;
             
           case 'reaction_added':
@@ -303,6 +345,99 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       emoji
     }));
   };
+  
+  // Direct message methods
+  const joinDirectChat = (userId: number) => {
+    if (!socketRef.current || !connected) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    setDirectMessages([]);
+    setCurrentDirectChatUserId(userId);
+    
+    socketRef.current.send(JSON.stringify({
+      type: 'join_direct_chat',
+      userId
+    }));
+  };
+
+  const leaveDirectChat = () => {
+    if (!socketRef.current || !connected || !currentDirectChatUserId) {
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'leave_direct_chat'
+    }));
+    
+    setCurrentDirectChatUserId(null);
+    setDirectMessages([]);
+  };
+
+  const sendDirectMessage = (receiverId: number, content: string, attachmentId?: number | null) => {
+    if (!socketRef.current || !connected) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!content.trim() && !attachmentId) {
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'direct_message',
+      receiverId,
+      content,
+      attachmentId: attachmentId || null
+    }));
+  };
+
+  const editDirectMessage = (messageId: number, content: string) => {
+    if (!socketRef.current || !connected) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!content.trim()) {
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'edit_direct_message',
+      messageId,
+      content
+    }));
+  };
+
+  const deleteDirectMessage = (messageId: number) => {
+    if (!socketRef.current || !connected) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'delete_direct_message',
+      messageId
+    }));
+  };
 
   return (
     <SocketContext.Provider
@@ -316,7 +451,13 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         deleteMessage,
         addReaction,
         removeReaction,
+        sendDirectMessage,
+        editDirectMessage,
+        deleteDirectMessage,
+        joinDirectChat,
+        leaveDirectChat,
         roomMessages,
+        directMessages,
         activeMembers,
         isLoading
       }}
