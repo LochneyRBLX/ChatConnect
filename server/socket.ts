@@ -127,6 +127,8 @@ export function setupWebSockets(server: HttpServer) {
           }
 
           // Create the message with attachment if provided
+          console.log("Creating message with attachmentId:", data.attachmentId);
+          
           const message = await storage.createMessage({
             roomId: client.roomId,
             userId: client.userId,
@@ -134,6 +136,8 @@ export function setupWebSockets(server: HttpServer) {
             isSystemMessage: false,
             attachmentId: data.attachmentId || undefined
           });
+          
+          console.log("Message created:", message);
           
           // Get the user for the response
           const user = await storage.getUser(client.userId);
@@ -399,6 +403,8 @@ export function setupWebSockets(server: HttpServer) {
           const content = data.content.slice(0, 500); // Limit message length
           
           // Create the direct message with attachment if provided
+          console.log("Creating direct message with attachmentId:", data.attachmentId);
+          
           const message = await storage.createDirectMessage({
             senderId: client.userId,
             receiverId: receiverId,
@@ -406,6 +412,8 @@ export function setupWebSockets(server: HttpServer) {
             isRead: false,
             attachmentId: data.attachmentId || undefined
           });
+          
+          console.log("Direct message created:", message);
           
           // Get the sender info for the response
           const sender = await storage.getUser(client.userId);
