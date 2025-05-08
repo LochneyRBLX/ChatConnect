@@ -1,0 +1,244 @@
+import { useQuery } from "@tanstack/react-query";
+import { useParams, useLocation } from "wouter";
+import { Room } from "@shared/schema";
+import { useEffect } from "react";
+import { Loader2, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useSocket } from "@/hooks/use-socket";
+import { useAuth } from "@/hooks/use-auth";
+import ChatWindow from "@/components/chat-window";
+import Sidebar from "@/components/sidebar";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import UserAvatar from "@/components/user-avatar";
+import InviteModal from "@/components/invite-modal";
+import { useState } from "react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+export default function ChatRoomPage() {
+  const { id } = useParams<{ id: string }>();
+  const [, navigate] = useLocation();
+  const { user, logoutMutation } = useAuth();
+  const { joinRoom, leaveRoom, activeMembers } = useSocket();
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showMobileMembers, setShowMobileMembers] = useState(false);
+  
+  const roomId = parseInt(id);
+
+  const {
+    data: rooms = [],
+    isLoading: roomsLoading,
+  } = useQuery<Room[]>({
+    queryKey: ["/api/rooms"],
+  });
+
+  const {
+    data: room,
+    isLoading,
+    isError,
+  } = useQuery<Room>({
+    queryKey: [`/api/rooms/${roomId}`],
+    retry: 1,
+  });
+
+  // Join the room via socket when the component mounts
+  useEffect(() => {
+    if (roomId && !isNaN(roomId)) {
+      joinRoom(roomId);
+    }
+
+    // Leave the room when the component unmounts
+    return () => {
+      leaveRoom();
+    };
+  }, [roomId, joinRoom, leaveRoom]);
+
+  const handleBackToRooms = () => {
+    navigate("/");
+  };
+
+  const handleLogout = () => {
+    leaveRoom();
+    logoutMutation.mutate();
+  };
+
+  if (isLoading || roomsLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <span className="ml-2">Loading room...</span>
+      </div>
+    );
+  }
+
+  if (isError || !room) {
+    return (
+      <div className="flex items-center justify-center flex-col h-screen">
+        <h1 className="text-2xl font-bold mb-4">Room not found</h1>
+        <p className="mb-6">This room doesn't exist or you don't have access to it.</p>
+        <Button onClick={handleBackToRooms}>Back to Rooms</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      {/* Sidebar for larger screens */}
+      <div className="hidden md:block">
+        <Sidebar 
+          rooms={rooms}
+          onCreateRoom={() => {}}
+          onJoinRoom={() => {}}
+          currentUser={user!}
+          onLogout={handleLogout}
+          activeRoomId={roomId}
+        />
+      </div>
+
+      {/* Main content */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
+        {/* Room header */}
+        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <Button variant="ghost" size="icon" className="md:hidden" onClick={handleBackToRooms}>
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            
+            <div>
+              <h2 className="text-lg font-semibold flex items-center">
+                {room.name}
+                <Badge variant="outline" className="ml-2">
+                  {activeMembers.length} online
+                </Badge>
+              </h2>
+              {room.description && (
+                <p className="text-sm text-gray-500 dark:text-gray-400 hidden sm:block">
+                  {room.description}
+                </p>
+              )}
+            </div>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="ghost"
+              size="sm"
+              className="hidden md:flex"
+              onClick={() => setShowInviteModal(true)}
+            >
+              Invite
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon"
+              className="md:hidden"
+              onClick={() => setShowInviteModal(true)}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 11V4h7" />
+                <path d="M4 4l7 7" />
+                <path d="M20 13v7h-7" />
+                <path d="M20 20l-7-7" />
+              </svg>
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon"
+              className="md:hidden"
+              onClick={() => setShowMobileMembers(!showMobileMembers)}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </Button>
+          </div>
+        </header>
+        
+        <div className="flex-1 flex overflow-hidden">
+          {/* Chat window */}
+          <ChatWindow roomName={room.name} currentUser={user!} />
+          
+          {/* Active members sidebar */}
+          <div className={`
+            ${showMobileMembers ? 'block' : 'hidden'} 
+            md:block bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 w-full md:w-64 overflow-y-auto
+            fixed md:relative inset-0 z-10 md:z-auto
+          `}>
+            <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <h3 className="font-medium">Active Members</h3>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="md:hidden"
+                onClick={() => setShowMobileMembers(false)}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </Button>
+            </div>
+            <div className="p-4 space-y-3">
+              {activeMembers.map((member) => (
+                <div key={member.id} className="flex items-center space-x-3">
+                  <div className="relative">
+                    <UserAvatar username={member.user.displayName} />
+                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-white dark:border-gray-800"></div>
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">
+                      {member.user.displayName}
+                      {member.user.id === user?.id && " (You)"}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              
+              {activeMembers.length === 0 && (
+                <div className="text-center text-gray-500 dark:text-gray-400 py-4">
+                  No active members
+                </div>
+              )}
+            </div>
+            
+            <Separator />
+            
+            <div className="p-4">
+              <h3 className="font-medium mb-2">Room Info</h3>
+              <div className="space-y-2 text-sm">
+                <div>
+                  <span className="text-gray-500 dark:text-gray-400">Created by:</span>{" "}
+                  <span className="font-medium">Admin</span>
+                </div>
+                <div>
+                  <span className="text-gray-500 dark:text-gray-400">Privacy:</span>{" "}
+                  <span className="font-medium">{room.isPrivate ? "Private" : "Public"}</span>
+                </div>
+                <div className="pt-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full"
+                    onClick={() => setShowInviteModal(true)}
+                  >
+                    Invite Others
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {showInviteModal && (
+        <InviteModal
+          room={room}
+          onClose={() => setShowInviteModal(false)}
+        />
+      )}
+    </div>
+  );
+}

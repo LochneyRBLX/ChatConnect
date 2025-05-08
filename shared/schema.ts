@@ -1,0 +1,96 @@
+import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// User table
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  displayName: text("display_name").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+
+// Room table
+export const rooms = pgTable("rooms", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  createdBy: integer("created_by").notNull(),
+  inviteCode: text("invite_code").notNull().unique(),
+  isPrivate: boolean("is_private").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertRoomSchema = createInsertSchema(rooms).omit({
+  id: true,
+  createdAt: true,
+  inviteCode: true,
+});
+
+export type InsertRoom = z.infer<typeof insertRoomSchema>;
+export type Room = typeof rooms.$inferSelect;
+
+// Room Member table (users in rooms)
+export const roomMembers = pgTable("room_members", {
+  id: serial("id").primaryKey(),
+  roomId: integer("room_id").notNull(),
+  userId: integer("user_id").notNull(),
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  lastActive: timestamp("last_active").defaultNow().notNull(),
+});
+
+export const insertRoomMemberSchema = createInsertSchema(roomMembers).omit({
+  id: true,
+  joinedAt: true,
+  lastActive: true,
+});
+
+export type InsertRoomMember = z.infer<typeof insertRoomMemberSchema>;
+export type RoomMember = typeof roomMembers.$inferSelect;
+
+// Message table
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  roomId: integer("room_id").notNull(),
+  userId: integer("user_id").notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  isSystemMessage: boolean("is_system_message").default(false).notNull(),
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type Message = typeof messages.$inferSelect;
+
+// Combined types for API responses
+export type MessageWithUser = Message & {
+  user: Pick<User, "id" | "username" | "displayName">;
+};
+
+export type RoomWithDetails = Room & {
+  memberCount: number;
+  lastMessage?: {
+    content: string;
+    username: string;
+    createdAt: Date;
+  };
+  unreadCount: number;
+};
+
+export type ActiveRoomMember = RoomMember & {
+  user: Pick<User, "id" | "username" | "displayName">;
+};

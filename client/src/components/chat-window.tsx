@@ -1,0 +1,146 @@
+import { useSocket } from "@/hooks/use-socket";
+import { useEffect, useRef, useState } from "react";
+import { format } from "date-fns";
+import { User } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2 } from "lucide-react";
+import UserAvatar from "@/components/user-avatar";
+import MessageItem from "@/components/message-item";
+
+interface ChatWindowProps {
+  roomName: string;
+  currentUser: User;
+}
+
+export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
+  const { sendMessage, roomMessages, isLoading } = useSocket();
+  const [message, setMessage] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [charactersCount, setCharactersCount] = useState(0);
+  const MAX_CHARACTERS = 500;
+
+  // Scroll to bottom when new messages arrive
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [roomMessages]);
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (message.trim()) {
+      sendMessage(message);
+      setMessage("");
+      setCharactersCount(0);
+    }
+  };
+
+  const handleMessageChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    if (value.length <= MAX_CHARACTERS) {
+      setMessage(value);
+      setCharactersCount(value.length);
+    }
+  };
+
+  // Auto-resize textarea
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [message]);
+
+  // Group messages by date for displaying date separators
+  const groupedMessages = roomMessages.reduce((groups, message) => {
+    const date = format(new Date(message.createdAt), 'yyyy-MM-dd');
+    if (!groups[date]) {
+      groups[date] = [];
+    }
+    groups[date].push(message);
+    return groups;
+  }, {} as Record<string, typeof roomMessages>);
+
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Messages area */}
+      <div className="flex-1 p-6 overflow-y-auto space-y-4">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-full">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <span className="ml-2">Loading messages...</span>
+          </div>
+        ) : roomMessages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full text-center p-6">
+            <div className="w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <h3 className="text-lg font-medium mb-2">Welcome to {roomName}!</h3>
+            <p className="text-gray-500 dark:text-gray-400 mb-6">
+              This is the beginning of the room. Send a message to start the conversation!
+            </p>
+          </div>
+        ) : (
+          Object.entries(groupedMessages).map(([date, messages]) => (
+            <div key={date} className="space-y-4">
+              {/* Date separator */}
+              <div className="flex justify-center">
+                <div className="bg-gray-100 dark:bg-gray-800 rounded-full px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
+                  {format(new Date(date), 'EEEE, MMMM d, yyyy')}
+                </div>
+              </div>
+              
+              {/* Messages */}
+              {messages.map((msg, index) => (
+                <MessageItem
+                  key={msg.id}
+                  message={msg}
+                  isCurrentUser={msg.user.id === currentUser.id}
+                  showUserInfo={index === 0 || messages[index - 1]?.user.id !== msg.user.id}
+                />
+              ))}
+            </div>
+          ))
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+      
+      {/* Message input area */}
+      <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3">
+        <form className="flex items-end gap-2" onSubmit={handleSendMessage}>
+          <div className="flex-1 bg-gray-100 dark:bg-gray-700 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-primary-500 dark:focus-within:ring-primary-400">
+            <div className="relative">
+              <Textarea
+                ref={textareaRef}
+                value={message}
+                onChange={handleMessageChange}
+                placeholder="Type a message..."
+                className="w-full bg-transparent border-0 focus:ring-0 p-0 text-sm max-h-32 resize-none outline-none"
+                rows={1}
+                maxLength={MAX_CHARACTERS}
+              />
+              <div className="absolute right-0 bottom-0 text-xs text-gray-500 dark:text-gray-400">
+                <span>{charactersCount}</span>/{MAX_CHARACTERS}
+              </div>
+            </div>
+          </div>
+          <Button 
+            type="submit" 
+            size="icon"
+            className="rounded-full"
+            disabled={!message.trim()}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}

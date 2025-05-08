@@ -1,0 +1,187 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth } from "./auth";
+import { setupWebSockets } from "./socket";
+import { insertRoomSchema } from "@shared/schema";
+import { ZodError } from "zod";
+import { fromZodError } from "zod-validation-error";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication
+  setupAuth(app);
+
+  // Create HTTP server
+  const httpServer = createServer(app);
+  
+  // Set up WebSockets
+  setupWebSockets(httpServer);
+
+  // Middleware to check if user is authenticated
+  const isAuthenticated = (req: any, res: any, next: any) => {
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    res.status(401).json({ message: "Unauthorized" });
+  };
+
+  // Rooms API
+  app.get("/api/rooms", isAuthenticated, async (req, res) => {
+    try {
+      const rooms = await storage.getRoomsForUser(req.user!.id);
+      res.json(rooms);
+    } catch (error) {
+      console.error("Error fetching rooms:", error);
+      res.status(500).json({ message: "Failed to fetch rooms" });
+    }
+  });
+
+  app.post("/api/rooms", isAuthenticated, async (req, res) => {
+    try {
+      // Validate request body
+      const roomData = insertRoomSchema.parse({
+        ...req.body,
+        createdBy: req.user!.id
+      });
+      
+      const room = await storage.createRoom(roomData);
+      res.status(201).json(room);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        return res.status(400).json({ message: validationError.message });
+      }
+      console.error("Error creating room:", error);
+      res.status(500).json({ message: "Failed to create room" });
+    }
+  });
+
+  app.get("/api/rooms/:id", isAuthenticated, async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      if (isNaN(roomId)) {
+        return res.status(400).json({ message: "Invalid room ID" });
+      }
+      
+      const room = await storage.getRoomById(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      
+      const isUserInRoom = await storage.isUserInRoom(req.user!.id, roomId);
+      if (!isUserInRoom) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      res.json(room);
+    } catch (error) {
+      console.error("Error fetching room:", error);
+      res.status(500).json({ message: "Failed to fetch room" });
+    }
+  });
+
+  app.get("/api/rooms/:id/messages", isAuthenticated, async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      if (isNaN(roomId)) {
+        return res.status(400).json({ message: "Invalid room ID" });
+      }
+      
+      const room = await storage.getRoomById(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      
+      const isUserInRoom = await storage.isUserInRoom(req.user!.id, roomId);
+      if (!isUserInRoom) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const messages = await storage.getRoomMessages(roomId, limit);
+      
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.get("/api/rooms/:id/members", isAuthenticated, async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.id);
+      if (isNaN(roomId)) {
+        return res.status(400).json({ message: "Invalid room ID" });
+      }
+      
+      const room = await storage.getRoomById(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      
+      const isUserInRoom = await storage.isUserInRoom(req.user!.id, roomId);
+      if (!isUserInRoom) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      const members = await storage.getActiveRoomMembers(roomId);
+      res.json(members);
+    } catch (error) {
+      console.error("Error fetching room members:", error);
+      res.status(500).json({ message: "Failed to fetch room members" });
+    }
+  });
+
+  // Invite code handling
+  app.get("/api/invite/:code", isAuthenticated, async (req, res) => {
+    try {
+      const inviteCode = req.params.code;
+      
+      const room = await storage.getRoomByInviteCode(inviteCode);
+      if (!room) {
+        return res.status(404).json({ message: "Invalid invite code" });
+      }
+      
+      // Just return basic room info, don't join yet
+      res.json({
+        id: room.id,
+        name: room.name,
+        description: room.description,
+        isPrivate: room.isPrivate
+      });
+    } catch (error) {
+      console.error("Error checking invite code:", error);
+      res.status(500).json({ message: "Failed to process invite code" });
+    }
+  });
+
+  app.post("/api/invite/:code/join", isAuthenticated, async (req, res) => {
+    try {
+      const inviteCode = req.params.code;
+      
+      const room = await storage.getRoomByInviteCode(inviteCode);
+      if (!room) {
+        return res.status(404).json({ message: "Invalid invite code" });
+      }
+      
+      const isUserInRoom = await storage.isUserInRoom(req.user!.id, room.id);
+      if (isUserInRoom) {
+        return res.json({ message: "Already a member of this room", roomId: room.id });
+      }
+      
+      // Add user to room
+      await storage.addUserToRoom({
+        roomId: room.id,
+        userId: req.user!.id,
+        isActive: true
+      });
+      
+      res.json({ message: "Successfully joined room", roomId: room.id });
+    } catch (error) {
+      console.error("Error joining room:", error);
+      res.status(500).json({ message: "Failed to join room" });
+    }
+  });
+
+  return httpServer;
+}

@@ -1,0 +1,200 @@
+import { useAuth } from "@/hooks/use-auth";
+import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { useToast } from "./use-toast";
+import { ActiveRoomMember, MessageWithUser } from "@shared/schema";
+
+type SocketContextType = {
+  connected: boolean;
+  joinRoom: (roomId: number) => void;
+  leaveRoom: () => void;
+  sendMessage: (content: string) => void;
+  roomMessages: MessageWithUser[];
+  activeMembers: ActiveRoomMember[];
+  isLoading: boolean;
+};
+
+export const SocketContext = createContext<SocketContextType | null>(null);
+
+export function SocketProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [connected, setConnected] = useState(false);
+  const [roomMessages, setRoomMessages] = useState<MessageWithUser[]>([]);
+  const [activeMembers, setActiveMembers] = useState<ActiveRoomMember[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentRoomId, setCurrentRoomId] = useState<number | null>(null);
+  const socketRef = useRef<WebSocket | null>(null);
+
+  // Connect to WebSocket when user is authenticated
+  useEffect(() => {
+    if (!user) {
+      // Disconnect if not authenticated
+      if (socketRef.current) {
+        socketRef.current.close();
+        socketRef.current = null;
+        setConnected(false);
+      }
+      return;
+    }
+
+    // Create WebSocket connection
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const socket = new WebSocket(wsUrl);
+    socketRef.current = socket;
+
+    socket.onopen = () => {
+      setConnected(true);
+      // Authenticate the socket connection
+      socket.send(JSON.stringify({ type: 'auth', userId: user.id }));
+    };
+
+    socket.onclose = () => {
+      setConnected(false);
+    };
+
+    socket.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      toast({
+        title: "Connection error",
+        description: "Failed to connect to chat server",
+        variant: "destructive",
+      });
+      setConnected(false);
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        
+        switch (data.type) {
+          case 'auth_success':
+            console.log('Authentication successful');
+            break;
+            
+          case 'auth_error':
+            toast({
+              title: "Authentication error",
+              description: data.message,
+              variant: "destructive",
+            });
+            break;
+            
+          case 'room_history':
+            setRoomMessages(data.messages);
+            setIsLoading(false);
+            break;
+            
+          case 'new_message':
+            setRoomMessages(prev => [...prev, data.message]);
+            break;
+            
+          case 'active_members':
+            setActiveMembers(data.members);
+            break;
+            
+          case 'error':
+            toast({
+              title: "Error",
+              description: data.message,
+              variant: "destructive",
+            });
+            break;
+            
+          default:
+            console.warn('Unknown message type:', data.type);
+        }
+      } catch (error) {
+        console.error('Error parsing WebSocket message:', error);
+      }
+    };
+
+    // Clean up on unmount
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.close();
+      }
+    };
+  }, [user, toast]);
+
+  // Helper functions to interact with WebSocket
+  const joinRoom = (roomId: number) => {
+    if (!socketRef.current || !connected) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    setRoomMessages([]);
+    setActiveMembers([]);
+    setCurrentRoomId(roomId);
+    
+    socketRef.current.send(JSON.stringify({
+      type: 'join_room',
+      roomId
+    }));
+  };
+
+  const leaveRoom = () => {
+    if (!socketRef.current || !connected || !currentRoomId) {
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'leave_room',
+      roomId: currentRoomId
+    }));
+    
+    setCurrentRoomId(null);
+    setRoomMessages([]);
+    setActiveMembers([]);
+  };
+
+  const sendMessage = (content: string) => {
+    if (!socketRef.current || !connected || !currentRoomId) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!content.trim()) {
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'message',
+      content
+    }));
+  };
+
+  return (
+    <SocketContext.Provider
+      value={{
+        connected,
+        joinRoom,
+        leaveRoom,
+        sendMessage,
+        roomMessages,
+        activeMembers,
+        isLoading
+      }}
+    >
+      {children}
+    </SocketContext.Provider>
+  );
+}
+
+export function useSocket() {
+  const context = useContext(SocketContext);
+  if (!context) {
+    throw new Error("useSocket must be used within a SocketProvider");
+  }
+  return context;
+}
