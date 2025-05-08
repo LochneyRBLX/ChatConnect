@@ -14,7 +14,7 @@ export function setupDirectMessagesRoutes(app: Express) {
   };
 
   // Get all user conversations (chats)
-  app.get("/api/conversations", isAuthenticated, async (req, res) => {
+  app.get("/api/direct-messages/conversations", isAuthenticated, async (req, res) => {
     try {
       const conversations = await storage.getUserConversations(req.user!.id);
       res.json(conversations);
@@ -47,6 +47,29 @@ export function setupDirectMessagesRoutes(app: Express) {
     } catch (error) {
       console.error("Error fetching direct messages:", error);
       res.status(500).json({ message: "Failed to fetch direct messages" });
+    }
+  });
+
+  // Start a direct message conversation with another user
+  app.post("/api/direct-messages/start", isAuthenticated, async (req, res) => {
+    try {
+      const { receiverId } = req.body;
+      
+      if (!receiverId || typeof receiverId !== 'number') {
+        return res.status(400).json({ message: "Recipient ID is required" });
+      }
+      
+      // Verify that the receiver exists
+      const receiver = await storage.getUser(receiverId);
+      if (!receiver) {
+        return res.status(404).json({ message: "Recipient not found" });
+      }
+      
+      // Return the user ID to navigate to
+      res.json({ userId: receiverId });
+    } catch (error) {
+      console.error("Error starting direct message:", error);
+      res.status(500).json({ message: "Failed to start conversation" });
     }
   });
 
