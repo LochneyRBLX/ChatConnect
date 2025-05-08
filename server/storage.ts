@@ -1504,10 +1504,17 @@ export class DatabaseStorage implements IStorage {
 
     return Promise.all(result.map(async ({ message, user }) => {
       const reactions = await this.getMessageReactions(message.id);
+      let attachment = undefined;
+      
+      if (message.attachmentId) {
+        attachment = await this.getAttachment(message.attachmentId);
+      }
+      
       return {
         ...message,
         user,
-        reactions
+        reactions,
+        attachment
       };
     }));
   }
