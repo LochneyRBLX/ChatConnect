@@ -321,6 +321,7 @@ export default function DirectMessagePage() {
                               user: message.sender, // Map sender directly to user
                               attachment: message.attachment
                             }}
+                            isCurrentUser={message.senderId === currentUser?.id}
                             currentUserId={currentUser?.id || 0}
                             onDeleteMessage={handleDeleteMessage}
                             onEditMessage={handleEditMessage}

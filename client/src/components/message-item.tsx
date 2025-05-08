@@ -52,10 +52,11 @@ export default function MessageItem({
     ? isCurrentUser 
     : (currentUserId !== undefined && message.userId === currentUserId);
     
-  // Handle showUserInfo if it's not directly provided (for backward compatibility)
+  // Always show usernames for other people's messages
+  // If showUserInfo is directly provided, use that value, otherwise show for non-current user messages
   const shouldShowUserInfo = showUserInfo !== undefined 
     ? showUserInfo 
-    : showAvatar;
+    : !isCurrentUserMessage;
     
   // Use the appropriate edit/delete functions
   const [isEditing, setIsEditing] = useState(false);
@@ -193,12 +194,10 @@ export default function MessageItem({
           <div className="space-y-2 max-w-md">
             <div className="flex items-baseline justify-end">
               <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
-              {shouldShowUserInfo && (
-                <span className="font-medium text-sm">
-                  You
-                  <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
-                </span>
-              )}
+              <span className="font-medium text-sm">
+                You
+                <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
+              </span>
             </div>
             
             <div className="flex items-start space-x-2">
@@ -267,26 +266,23 @@ export default function MessageItem({
       )}
       <div className="flex-1 space-y-2">
         <div className="flex items-baseline">
-          {shouldShowUserInfo && (
-            <button className="font-medium text-sm hover:text-primary hover:underline focus:outline-none focus:text-primary focus:underline cursor-pointer" 
-              onClick={() => {
-                // Open user profile or friend actions menu
-                const userElement = document.getElementById(`user-actions-${message.user.id}`);
-                if (userElement) {
-                  userElement.classList.toggle('hidden');
-                }
-              }}
-            >
-              {message.user.displayName}
-              <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
-            </button>
-          )}
+          <button className="font-medium text-sm hover:text-primary hover:underline focus:outline-none focus:text-primary focus:underline cursor-pointer" 
+            onClick={() => {
+              // Open user profile or friend actions menu
+              const userElement = document.getElementById(`user-actions-${message.user.id}`);
+              if (userElement) {
+                userElement.classList.toggle('hidden');
+              }
+            }}
+          >
+            {message.user.displayName}
+            <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
+          </button>
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
         </div>
         
         {/* Hidden user actions menu that appears when username is clicked */}
-        {shouldShowUserInfo && (
-          <div id={`user-actions-${message.user.id}`} className="hidden mb-2 p-2 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700">
+        <div id={`user-actions-${message.user.id}`} className="hidden mb-2 p-2 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
               <UserAvatar username={message.user.displayName} size="small" />
               <div>
@@ -321,7 +317,6 @@ export default function MessageItem({
               </button>
             </div>
           </div>
-        )}
         
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
           {message.attachment && (
