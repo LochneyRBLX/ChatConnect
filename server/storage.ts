@@ -272,6 +272,30 @@ export class MemStorage implements IStorage {
     return message;
   }
 
+  async getMessage(messageId: number): Promise<Message | undefined> {
+    return this.messages.get(messageId);
+  }
+
+  async updateMessage(messageId: number, updates: {content: string}): Promise<Message> {
+    const message = this.messages.get(messageId);
+    if (!message) {
+      throw new Error('Message not found');
+    }
+    
+    const updatedMessage: Message = {
+      ...message,
+      content: updates.content,
+      edited: true
+    };
+    
+    this.messages.set(messageId, updatedMessage);
+    return updatedMessage;
+  }
+
+  async deleteMessage(messageId: number): Promise<void> {
+    this.messages.delete(messageId);
+  }
+
   async getRoomMessages(roomId: number, limit: number = 50): Promise<MessageWithUser[]> {
     const roomMessages = Array.from(this.messages.values())
       .filter(message => message.roomId === roomId)
@@ -555,6 +579,7 @@ export class DatabaseStorage implements IStorage {
     const [updatedMessage] = await db.update(messages)
       .set({
         content: updates.content,
+        edited: true
       })
       .where(eq(messages.id, messageId))
       .returning();

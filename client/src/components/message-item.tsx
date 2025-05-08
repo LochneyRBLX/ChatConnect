@@ -1,6 +1,24 @@
 import { MessageWithUser } from "@shared/schema";
 import { format } from "date-fns";
 import UserAvatar from "@/components/user-avatar";
+import { useState, useRef, useEffect } from "react";
+import { useSocket } from "@/hooks/use-socket";
+import { Button } from "@/components/ui/button";
+import { 
+  MoreHorizontal, 
+  Pencil, 
+  Trash2, 
+  Check, 
+  X 
+} from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface MessageItemProps {
   message: MessageWithUser;
@@ -13,7 +31,82 @@ export default function MessageItem({
   isCurrentUser,
   showUserInfo
 }: MessageItemProps) {
+  const { editMessage, deleteMessage } = useSocket();
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(message.content);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  
   const formattedTime = format(new Date(message.createdAt), 'h:mm a');
+  const formattedDate = format(new Date(message.createdAt), 'MMM d, yyyy');
+  
+  useEffect(() => {
+    if (isEditing && textareaRef.current) {
+      textareaRef.current.focus();
+      textareaRef.current.setSelectionRange(
+        textareaRef.current.value.length,
+        textareaRef.current.value.length
+      );
+    }
+  }, [isEditing]);
+  
+  const handleEdit = () => {
+    setIsEditing(true);
+  };
+  
+  const handleDelete = () => {
+    deleteMessage(message.id);
+  };
+  
+  const handleSaveEdit = () => {
+    if (editContent.trim() !== '') {
+      editMessage(message.id, editContent);
+      setIsEditing(false);
+    }
+  };
+  
+  const handleCancelEdit = () => {
+    setEditContent(message.content);
+    setIsEditing(false);
+  };
+
+  // Highlight @mentions in the content
+  const renderContent = (content: string) => {
+    // Regular expression to find @username mentions
+    const parts = content.split(/(@[a-zA-Z0-9_]+)/g);
+    
+    return parts.map((part, index) => {
+      if (part.startsWith('@')) {
+        return <span key={index} className="text-primary-500 font-medium">{part}</span>;
+      }
+      return part;
+    });
+  };
+  
+  // Message Options Dropdown for current user's messages
+  const MessageOptions = () => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity">
+          <MoreHorizontal className="h-4 w-4" />
+          <span className="sr-only">More options</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={handleEdit} className="flex items-center gap-2">
+          <Pencil className="h-4 w-4" />
+          <span>Edit</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={handleDelete}
+          className="text-red-500 flex items-center gap-2"
+        >
+          <Trash2 className="h-4 w-4" />
+          <span>Delete</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
   
   // System messages have a different style
   if (message.isSystemMessage) {
@@ -28,17 +121,59 @@ export default function MessageItem({
   
   if (isCurrentUser) {
     return (
-      <div className="flex items-start justify-end space-x-3">
+      <div className="flex items-start justify-end space-x-3 group">
         <div className="flex-1 flex justify-end">
           <div className="space-y-2 max-w-md">
             {showUserInfo && (
               <div className="flex items-baseline justify-end">
-                <span className="mr-2 text-xs text-gray-500 dark:text-gray-400">{formattedTime}</span>
+                <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
                 <span className="font-medium text-sm">You</span>
               </div>
             )}
-            <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm">
-              <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+            
+            <div className="flex items-start space-x-2">
+              {!isEditing && (
+                <MessageOptions />
+              )}
+              
+              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm">
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <Textarea
+                      ref={textareaRef}
+                      value={editContent}
+                      onChange={(e) => setEditContent(e.target.value)}
+                      className="min-h-[60px] w-full bg-transparent border-0 focus:ring-0 p-0 text-sm resize-none outline-none"
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={handleCancelEdit}
+                        className="h-7 px-2 text-xs"
+                      >
+                        <X className="h-3 w-3 mr-1" />
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={handleSaveEdit}
+                        className="h-7 px-2 text-xs"
+                      >
+                        <Check className="h-3 w-3 mr-1" />
+                        Save
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
+                    {message.edited && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -60,11 +195,14 @@ export default function MessageItem({
         {showUserInfo && (
           <div className="flex items-baseline">
             <span className="font-medium text-sm">{message.user.displayName}</span>
-            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">{formattedTime}</span>
+            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
           </div>
         )}
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
-          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+          <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
+          {message.edited && (
+            <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
+          )}
         </div>
       </div>
     </div>

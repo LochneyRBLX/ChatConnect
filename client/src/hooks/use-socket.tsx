@@ -91,6 +91,20 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             setRoomMessages(prev => [...prev, data.message]);
             break;
             
+          case 'message_updated':
+            setRoomMessages(prev => 
+              prev.map(msg => 
+                msg.id === data.message.id ? data.message : msg
+              )
+            );
+            break;
+            
+          case 'message_deleted':
+            setRoomMessages(prev => 
+              prev.filter(msg => msg.id !== data.messageId)
+            );
+            break;
+            
           case 'active_members':
             setActiveMembers(data.members);
             break;
@@ -176,6 +190,43 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const editMessage = (messageId: number, content: string) => {
+    if (!socketRef.current || !connected || !currentRoomId) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!content.trim()) {
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'edit_message',
+      messageId,
+      content
+    }));
+  };
+
+  const deleteMessage = (messageId: number) => {
+    if (!socketRef.current || !connected || !currentRoomId) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'delete_message',
+      messageId
+    }));
+  };
+
   return (
     <SocketContext.Provider
       value={{
@@ -183,6 +234,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         joinRoom,
         leaveRoom,
         sendMessage,
+        editMessage,
+        deleteMessage,
         roomMessages,
         activeMembers,
         isLoading

@@ -67,6 +67,7 @@ export const messages = pgTable("messages", {
   content: text("content").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isSystemMessage: boolean("is_system_message").default(false).notNull(),
+  edited: boolean("edited").default(false).notNull(),
 });
 
 export const insertMessageSchema = createInsertSchema(messages).omit({
