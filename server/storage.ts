@@ -92,7 +92,9 @@ export class MemStorage implements IStorage {
       ...insertRoom,
       id,
       createdAt,
-      inviteCode
+      inviteCode,
+      description: insertRoom.description ?? null,
+      isPrivate: insertRoom.isPrivate ?? false
     };
     
     this.rooms.set(id, room);
@@ -175,7 +177,7 @@ export class MemStorage implements IStorage {
     
     if (existing) {
       // If they are, just update their active status
-      existing.isActive = insertMember.isActive;
+      existing.isActive = insertMember.isActive ?? true;
       existing.lastActive = new Date();
       return existing;
     }
@@ -188,7 +190,8 @@ export class MemStorage implements IStorage {
       ...insertMember,
       id,
       joinedAt,
-      lastActive
+      lastActive,
+      isActive: insertMember.isActive ?? true
     };
     
     this.roomMembers.set(id, member);
@@ -258,7 +261,8 @@ export class MemStorage implements IStorage {
     const message: Message = {
       ...insertMessage,
       id,
-      createdAt
+      createdAt,
+      isSystemMessage: insertMessage.isSystemMessage ?? false
     };
     
     this.messages.set(id, message);
