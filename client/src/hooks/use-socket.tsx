@@ -5,6 +5,7 @@ import { ActiveRoomMember, MessageWithUser } from "@shared/schema";
 
 type SocketContextType = {
   connected: boolean;
+  socket: WebSocket | null;
   joinRoom: (roomId: number) => void;
   leaveRoom: () => void;
   sendMessage: (content: string, attachmentId?: number | null) => void;
@@ -307,6 +308,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     <SocketContext.Provider
       value={{
         connected,
+        socket: socketRef.current,
         joinRoom,
         leaveRoom,
         sendMessage,

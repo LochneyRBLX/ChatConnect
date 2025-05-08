@@ -250,7 +250,7 @@ export default function Sidebar({
                       `}
                     >
                       <div className="relative flex-shrink-0">
-                        <UserAvatar username={conversation.username} size="medium" />
+                        <UserAvatar username={conversation.username} size="default" />
                         <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 ${
                           conversation.status === 'ONLINE' ? 'status-online' :
                           conversation.status === 'AWAY' ? 'status-away' :

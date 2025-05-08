@@ -58,7 +58,7 @@ export default function StartDmModal({ onClose, onSuccess }: StartDmModalProps) 
   });
   
   const filteredUsers = users.filter(u => 
-    u.id !== currentUser.id && 
+    currentUser && u.id !== currentUser.id && 
     (searchQuery === "" || 
       u.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.displayName.toLowerCase().includes(searchQuery.toLowerCase())

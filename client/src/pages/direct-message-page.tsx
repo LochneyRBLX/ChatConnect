@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useSocket } from "@/hooks/use-socket";
 import { DirectMessageWithUser, User } from "@shared/schema";
-import { Loader2, ArrowLeft, Paperclip, Send } from "lucide-react";
+import { Loader2, ArrowLeft, Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -72,13 +72,15 @@ export default function DirectMessagePage() {
           setTimeout(() => scrollToBottom(), 100);
         } else if (data.type === 'direct_message') {
           if (
-            data.message.senderId === parseInt(userId) || 
-            data.message.receiverId === parseInt(userId)
+            userId && (
+              data.message.senderId === parseInt(userId) || 
+              data.message.receiverId === parseInt(userId)
+            )
           ) {
             setMessages(prev => [...prev, data.message]);
             
             // Mark as read if the current user is the receiver
-            if (data.message.receiverId === currentUser.id && !data.message.isRead) {
+            if (currentUser && data.message.receiverId === currentUser.id && !data.message.isRead) {
               socket.send(JSON.stringify({
                 type: 'mark_direct_message_read',
                 messageId: data.message.id
@@ -123,12 +125,14 @@ export default function DirectMessagePage() {
   const handleSendMessage = () => {
     if (!socket || !connected || !messageInput.trim()) return;
     
-    socket.send(JSON.stringify({
-      type: 'direct_message',
-      receiverId: parseInt(userId),
-      content: messageInput.trim(),
-      attachmentId: attachmentId
-    }));
+    if (userId) {
+      socket.send(JSON.stringify({
+        type: 'direct_message',
+        receiverId: parseInt(userId),
+        content: messageInput.trim(),
+        attachmentId: attachmentId
+      }));
+    }
     
     setMessageInput("");
     setAttachmentId(null);
