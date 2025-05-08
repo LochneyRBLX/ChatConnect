@@ -557,14 +557,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve static files from uploads directory
-  app.use('/uploads', (req, res, next) => {
-    // Check authentication for uploads
-    if (req.isAuthenticated()) {
-      return next();
-    }
-    res.status(401).json({ message: "Unauthorized" });
-  }, express.static(uploadDir));
+  // Serve static files from uploads directory without authentication
+  // This allows images to be loaded directly in <img> tags
+  app.use('/uploads', express.static(uploadDir));
 
   return httpServer;
 }
