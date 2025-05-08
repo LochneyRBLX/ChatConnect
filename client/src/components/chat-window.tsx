@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
 import MessageItem from "@/components/message-item";
+import EmojiPicker from "@/components/emoji-picker";
+import FileUploader from "@/components/file-uploader";
 
 interface ChatWindowProps {
   roomName: string;
@@ -18,6 +20,7 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
   const [message, setMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [charactersCount, setCharactersCount] = useState(0);
+  const [currentAttachmentId, setCurrentAttachmentId] = useState<number | null>(null);
   const MAX_CHARACTERS = 500;
 
   // Scroll to bottom when new messages arrive
@@ -29,11 +32,21 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (message.trim()) {
-      sendMessage(message);
+    if (message.trim() || currentAttachmentId) {
+      sendMessage(message, currentAttachmentId);
       setMessage("");
       setCharactersCount(0);
+      setCurrentAttachmentId(null);
     }
+  };
+  
+  const handleEmojiSelect = (emoji: string) => {
+    setMessage(prev => prev + emoji);
+    setCharactersCount(prev => prev + emoji.length);
+  };
+  
+  const handleFileUploaded = (attachmentId: number) => {
+    setCurrentAttachmentId(attachmentId);
   };
 
   const handleMessageChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -130,7 +143,25 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
       
       {/* Message input area */}
       <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3">
+        {currentAttachmentId && (
+          <div className="mb-2 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-between">
+            <span className="text-sm">Attachment ready to send</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0 rounded-full"
+              onClick={() => setCurrentAttachmentId(null)}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              <span className="sr-only">Remove attachment</span>
+            </Button>
+          </div>
+        )}
         <form className="flex items-end gap-2" onSubmit={handleSendMessage}>
+          <FileUploader onFileUploaded={handleFileUploaded} />
           <div className="flex-1 bg-gray-100 dark:bg-gray-700 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-primary-500 dark:focus-within:ring-primary-400">
             <div className="relative">
               <Textarea
@@ -147,11 +178,12 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
               </div>
             </div>
           </div>
+          <EmojiPicker onEmojiSelect={handleEmojiSelect} />
           <Button 
             type="submit" 
             size="icon"
             className="rounded-full"
-            disabled={!message.trim()}
+            disabled={!message.trim() && !currentAttachmentId}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="22" y1="2" x2="11" y2="13"></line>

@@ -5,7 +5,8 @@ import { format, isToday, isYesterday } from "date-fns";
 import { User } from "@shared/schema";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import ThemeToggle from "@/components/theme-toggle";
+import ThemeSelector from "@/components/theme-selector";
+import StatusSelector from "@/components/status-selector";
 import UserAvatar from "@/components/user-avatar";
 
 import { RoomWithDetails } from "@shared/schema";
@@ -51,23 +52,44 @@ export default function Sidebar({
           </div>
           <h1 className="text-xl font-semibold">ChatRooms</h1>
         </div>
-        <ThemeToggle />
+        <div>
+          <ThemeSelector />
+        </div>
       </div>
 
       {/* User Profile */}
       <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center space-x-3">
-          <div className="relative">
-            <UserAvatar username={currentUser.displayName} />
-            <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-white dark:border-gray-800"></div>
+        <div className="flex flex-col space-y-3">
+          <div className="flex items-center space-x-3">
+            <div className="relative">
+              <UserAvatar username={currentUser.displayName} />
+              <div className={`absolute bottom-0 right-0 w-3 h-3 ${
+                currentUser.status === 'ONLINE' ? 'status-online' :
+                currentUser.status === 'AWAY' ? 'status-away' :
+                currentUser.status === 'BUSY' ? 'status-busy' :
+                'status-offline'
+              } rounded-full border-2 border-white dark:border-gray-800`}></div>
+            </div>
+            <div>
+              <p className="font-medium text-sm">{currentUser.displayName}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                {currentUser.statusMessage || (
+                  <>
+                    <span className={`inline-block w-2 h-2 ${
+                      currentUser.status === 'ONLINE' ? 'status-online' :
+                      currentUser.status === 'AWAY' ? 'status-away' :
+                      currentUser.status === 'BUSY' ? 'status-busy' :
+                      'status-offline'
+                    } rounded-full`}></span>
+                    {currentUser.status === 'ONLINE' ? 'Online' : 
+                     currentUser.status === 'AWAY' ? 'Away' : 
+                     currentUser.status === 'BUSY' ? 'Busy' : 'Offline'}
+                  </>
+                )}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="font-medium text-sm">{currentUser.displayName}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-              <span className="inline-block w-2 h-2 bg-green-400 rounded-full"></span>
-              Online
-            </p>
-          </div>
+          <StatusSelector />
         </div>
       </div>
 

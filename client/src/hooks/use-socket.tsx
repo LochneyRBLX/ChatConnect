@@ -7,7 +7,7 @@ type SocketContextType = {
   connected: boolean;
   joinRoom: (roomId: number) => void;
   leaveRoom: () => void;
-  sendMessage: (content: string) => void;
+  sendMessage: (content: string, attachmentId?: number | null) => void;
   editMessage: (messageId: number, content: string) => void;
   deleteMessage: (messageId: number) => void;
   addReaction: (messageId: number, emoji: string) => void;
@@ -211,7 +211,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     setActiveMembers([]);
   };
 
-  const sendMessage = (content: string) => {
+  const sendMessage = (content: string, attachmentId?: number | null) => {
     if (!socketRef.current || !connected || !currentRoomId) {
       toast({
         title: "Connection error",
@@ -221,13 +221,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (!content.trim()) {
+    if (!content.trim() && !attachmentId) {
       return;
     }
 
     socketRef.current.send(JSON.stringify({
       type: 'message',
-      content
+      content,
+      attachmentId: attachmentId || null
     }));
   };
 
