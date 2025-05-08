@@ -541,12 +541,16 @@ export class MemStorage implements IStorage {
     const id = this.nextDirectMessageId++;
     const createdAt = new Date();
     
+    // Handle the attachment ID, ensuring it's either a number or null (not undefined)
+    const attachmentId = insertMessage.attachmentId !== undefined ? insertMessage.attachmentId : null;
+    
     const message: DirectMessage = {
       ...insertMessage,
       id,
       createdAt,
       isRead: false,
-      edited: false
+      edited: false,
+      attachmentId
     };
     
     this.directMessages.set(id, message);
@@ -711,11 +715,9 @@ export class DatabaseStorage implements IStorage {
   }
   
   async getUsers(excludeUserId?: number): Promise<User[]> {
-    let query = db.select().from(users);
-    
-    if (excludeUserId !== undefined) {
-      query = query.where(ne(users.id, excludeUserId));
-    }
+    const query = excludeUserId !== undefined 
+      ? db.select().from(users).where(ne(users.id, excludeUserId))
+      : db.select().from(users);
     
     return await query;
   }
@@ -860,21 +862,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserConversations(userId: number): Promise<DirectConversation[]> {
-    // Get all unique users this user has conversed with
-    const sentQuery = db.select({ otherId: directMessages.receiverId })
+    // Get all users this user has sent messages to
+    const sentUsers = await db.select({ otherId: directMessages.receiverId })
       .from(directMessages)
       .where(eq(directMessages.senderId, userId))
       .groupBy(directMessages.receiverId);
       
-    const receivedQuery = db.select({ otherId: directMessages.senderId })
+    // Get all users who have sent messages to this user
+    const receivedUsers = await db.select({ otherId: directMessages.senderId })
       .from(directMessages)
       .where(eq(directMessages.receiverId, userId))
       .groupBy(directMessages.senderId);
     
-    const combinedQuery = union(sentQuery, receivedQuery);
+    // Combine the lists and remove duplicates
+    const userIdSet = new Set<number>();
+    sentUsers.forEach(u => userIdSet.add(u.otherId));
+    receivedUsers.forEach(u => userIdSet.add(u.otherId));
     
-    const conversationUserIds = await db.select()
-      .from(combinedQuery.as('combined'));
+    const conversationUserIds = Array.from(userIdSet).map(id => ({ otherId: id }));
     
     // Get conversation details for each user
     return Promise.all(conversationUserIds.map(async ({ otherId }) => {
@@ -1171,7 +1176,9 @@ export class DatabaseStorage implements IStorage {
       user: {
         id: users.id,
         username: users.username,
-        displayName: users.displayName
+        displayName: users.displayName,
+        status: users.status,
+        statusMessage: users.statusMessage
       }
     })
     .from(roomMembers)
@@ -1230,7 +1237,9 @@ export class DatabaseStorage implements IStorage {
       user: {
         id: users.id,
         username: users.username,
-        displayName: users.displayName
+        displayName: users.displayName,
+        status: users.status,
+        statusMessage: users.statusMessage
       }
     })
     .from(messages)
@@ -1313,7 +1322,9 @@ export class DatabaseStorage implements IStorage {
       user: {
         id: users.id,
         username: users.username,
-        displayName: users.displayName
+        displayName: users.displayName,
+        status: users.status,
+        statusMessage: users.statusMessage
       }
     })
     .from(messageReactions)
