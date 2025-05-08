@@ -55,9 +55,9 @@ export default function FileUploader({ onFileUploaded }: FileUploaderProps) {
           
           // Pre-load the image to verify it loads
           if (json.fileType && json.fileType.startsWith('image/')) {
-            const img = new Image();
+            const img = document.createElement('img');
             img.onload = () => console.log("Image pre-loaded successfully:", absoluteUrl);
-            img.onerror = (e: Event) => console.error("Image pre-load failed:", absoluteUrl, e);
+            img.onerror = () => console.error("Image pre-load failed:", absoluteUrl);
             img.src = absoluteUrl;
           }
         }

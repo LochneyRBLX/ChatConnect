@@ -251,6 +251,127 @@ export default function MessageItem({
                   </div>
                 ) : (
                   <>
+                    {message.attachment && (
+                      <div className="mb-2">
+                        {message.attachment.fileType.startsWith('image/') ? (
+                          <div className="relative">
+                            <img 
+                              src={message.attachment.fileUrl} 
+                              alt={message.attachment.fileName || "Attached image"} 
+                              className="message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700"
+                              onLoad={(e) => {
+                                console.log("Image loaded successfully (current user):", message.attachment.fileUrl);
+                                // Ensure the image is visible
+                                const target = e.target as HTMLImageElement;
+                                target.style.display = 'block';
+                              }}
+                              onError={() => {
+                                console.error("Error loading image (current user):", message.attachment.fileUrl);
+                                
+                                // Add fallback for error
+                                const target = document.querySelector(`img[src="${message.attachment.fileUrl}"]`) as HTMLImageElement;
+                                if (!target) return;
+                                
+                                target.onerror = null; // Prevent infinite loop
+                                target.style.display = 'none';
+                                
+                                // Try with absolute URL
+                                let absoluteUrl = message.attachment.fileUrl;
+                                if (!absoluteUrl.startsWith('http')) {
+                                  const baseUrl = window.location.origin;
+                                  absoluteUrl = baseUrl + (absoluteUrl.startsWith('/') ? '' : '/') + absoluteUrl;
+                                  console.log("Trying with absolute URL:", absoluteUrl);
+                                  
+                                  // Create error message
+                                  const errorDiv = document.createElement('div');
+                                  errorDiv.className = 'image-error bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
+                                  errorDiv.innerHTML = `
+                                    <div class="flex flex-col items-center">
+                                      <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                      </svg>
+                                      <span>Retrying image...</span>
+                                    </div>
+                                  `;
+                                  
+                                  if (target.parentNode) {
+                                    target.parentNode.appendChild(errorDiv);
+                                  }
+                                  
+                                  // Create new image with absolute URL
+                                  const retryImg = document.createElement('img');
+                                  retryImg.src = absoluteUrl;
+                                  retryImg.alt = message.attachment.fileName || "Attached image";
+                                  retryImg.className = "message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700";
+                                  
+                                  // Handle success or failure
+                                  retryImg.onload = () => {
+                                    console.log("Retry successful with absolute URL:", absoluteUrl);
+                                    errorDiv.remove();
+                                    retryImg.style.display = 'block';
+                                  };
+                                  
+                                  retryImg.onerror = () => {
+                                    console.error("Retry also failed with absolute URL:", absoluteUrl);
+                                    errorDiv.innerHTML = `
+                                      <div class="flex flex-col items-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                          <polyline points="21 15 16 10 5 21"></polyline>
+                                        </svg>
+                                        <span>Image failed to load</span>
+                                        <span class="text-xs mt-1">${message.attachment.fileName || ""}</span>
+                                      </div>
+                                    `;
+                                  };
+                                  
+                                  // Replace the original image
+                                  if (target.parentNode) {
+                                    target.parentNode.appendChild(retryImg);
+                                  }
+                                }
+                              }}
+                            />
+                            <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
+                              {message.attachment.fileName}
+                            </div>
+                          </div>
+                        ) : message.attachment.fileType.startsWith('video/') ? (
+                          <div className="relative">
+                            <video 
+                              src={message.attachment.fileUrl} 
+                              controls
+                              className="max-w-full rounded-lg max-h-[300px]"
+                            />
+                            <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
+                              {message.attachment.fileName}
+                            </div>
+                          </div>
+                        ) : (
+                          <a 
+                            href={message.attachment.fileUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="flex items-center p-2 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                              <polyline points="14 2 14 8 20 8" />
+                              <line x1="16" y1="13" x2="8" y2="13" />
+                              <line x1="16" y1="17" x2="8" y2="17" />
+                              <polyline points="10 9 9 9 8 9" />
+                            </svg>
+                            <div className="overflow-hidden">
+                              <div className="text-sm font-medium truncate">{message.attachment.fileName}</div>
+                              <div className="text-xs text-gray-500">{(message.attachment.fileSize / 1024).toFixed(1)} KB</div>
+                            </div>
+                          </a>
+                        )}
+                      </div>
+                    )}
                     <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
                     {message.edited && (
                       <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
@@ -401,11 +522,13 @@ export default function MessageItem({
                       const target = e.target as HTMLImageElement;
                       target.style.display = 'block';
                     }}
-                    onError={(e) => {
-                      console.error("Error loading image:", message.attachment.fileUrl, e);
+                    onError={() => {
+                      console.error("Error loading image:", message.attachment.fileUrl);
                       
                       // Add fallback for error
-                      const target = e.target as HTMLImageElement;
+                      const target = document.querySelector(`img[src="${message.attachment.fileUrl}"]`) as HTMLImageElement;
+                      if (!target) return;
+                      
                       target.onerror = null; // Prevent infinite loop
                       target.style.display = 'none';
                       
@@ -427,14 +550,16 @@ export default function MessageItem({
                               <circle cx="8.5" cy="8.5" r="1.5"></circle>
                               <polyline points="21 15 16 10 5 21"></polyline>
                             </svg>
-                            <span>Image failed to load</span>
-                            <span class="text-xs mt-1">${message.attachment.fileName || ""}</span>
+                            <span>Retrying image...</span>
                           </div>
                         `;
                         
+                        parent.appendChild(errorDiv);
+                        
                         // Try loading again with absolute URL
                         const retryImage = document.createElement('img');
-                        retryImage.className = 'message-image hidden';
+                        retryImage.className = 'message-image';
+                        retryImage.style.display = 'none';
                         
                         // Build absolute URL if needed
                         let absoluteUrl = message.attachment.fileUrl;
