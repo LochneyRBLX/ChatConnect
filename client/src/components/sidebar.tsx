@@ -325,32 +325,99 @@ export default function Sidebar({
         )}
       </ScrollArea>
 
+      {/* Bottom Tab Navigation */}
+      <div className="border-t border-gray-200 dark:border-gray-700">
+        <div className="grid grid-cols-4 w-full">
+          <button 
+            className={`py-3 flex flex-col items-center justify-center space-y-1 text-xs font-medium transition-colors ${
+              activeTab === 'rooms' ? 'text-primary-600 dark:text-primary-400 border-t-2 border-primary-500' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+            }`}
+            onClick={() => setActiveTab('rooms')}
+          >
+            <Users className="h-5 w-5" />
+            <span>Rooms</span>
+          </button>
+          
+          <button 
+            className={`py-3 flex flex-col items-center justify-center space-y-1 text-xs font-medium transition-colors ${
+              activeTab === 'direct' ? 'text-primary-600 dark:text-primary-400 border-t-2 border-primary-500' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+            }`}
+            onClick={() => setActiveTab('direct')}
+          >
+            <MessageSquare className="h-5 w-5" />
+            <span>Messages</span>
+          </button>
+          
+          <button 
+            className={`py-3 flex flex-col items-center justify-center space-y-1 text-xs font-medium transition-colors ${
+              activeTab === 'friends' ? 'text-primary-600 dark:text-primary-400 border-t-2 border-primary-500' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+            }`}
+            onClick={() => setActiveTab('friends')}
+          >
+            <UserPlus className="h-5 w-5" />
+            <span>Friends</span>
+          </button>
+          
+          <Link href="/profile" className="py-3 flex flex-col items-center justify-center space-y-1 text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+            <div className="relative">
+              <UserAvatar username={currentUser.displayName} avatarUrl={currentUser.avatarUrl} size="xs" />
+              <div className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 ${
+                currentUser.status === 'ONLINE' ? 'status-online' :
+                currentUser.status === 'AWAY' ? 'status-away' :
+                currentUser.status === 'BUSY' ? 'status-busy' :
+                'status-offline'
+              } rounded-full border-2 border-white dark:border-gray-800`}></div>
+            </div>
+            <span>Profile</span>
+          </Link>
+        </div>
+      </div>
+      
       {/* Action buttons */}
-      <div className="border-t border-gray-200 dark:border-gray-700 p-4 space-y-2">
-        <Button 
-          className="w-full flex items-center justify-center gap-2"
-          onClick={onCreateRoom}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          Create New Room
-        </Button>
-        <Button 
-          variant="outline" 
-          className="w-full flex items-center justify-center gap-2"
-          onClick={onJoinRoom}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-          </svg>
-          Join via Invite
-        </Button>
+      <div className="p-3 space-y-2">
+        {activeTab === 'rooms' && (
+          <>
+            <Button 
+              className="w-full flex items-center justify-center gap-2"
+              onClick={onCreateRoom}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Create New Room
+            </Button>
+            <Button 
+              variant="outline" 
+              className="w-full flex items-center justify-center gap-2"
+              onClick={onJoinRoom}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              Join via Invite
+            </Button>
+          </>
+        )}
+        
+        {activeTab === 'direct' && (
+          <Button 
+            className="w-full flex items-center justify-center gap-2"
+            onClick={onStartDirectMessage}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            New Message
+          </Button>
+        )}
+        
         <Separator className="my-2" />
         <Button 
           variant="ghost" 
+          size="sm"
           className="w-full flex items-center justify-center gap-2 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10"
           onClick={onLogout}
         >
