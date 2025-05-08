@@ -22,6 +22,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Set up WebSockets
   setupWebSockets(httpServer);
+  
+  // Set up direct messages routes
+  setupDirectMessagesRoutes(app);
 
   // Middleware to check if user is authenticated
   const isAuthenticated = (req: any, res: any, next: any) => {

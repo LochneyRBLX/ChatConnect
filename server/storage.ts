@@ -12,7 +12,7 @@ import {
 } from "@shared/schema";
 import { randomBytes } from "crypto";
 import { db, pool } from "./db";
-import { eq, and, desc, asc, sql, isNull, count } from "drizzle-orm";
+import { eq, and, or, desc, asc, sql, isNull, count } from "drizzle-orm";
 import session from "express-session";
 import memorystore from "memorystore";
 import pg from "connect-pg-simple";
@@ -331,7 +331,9 @@ export class MemStorage implements IStorage {
         user: {
           id: user!.id,
           username: user!.username,
-          displayName: user!.displayName
+          displayName: user!.displayName,
+          status: user!.status,
+          statusMessage: user!.statusMessage
         }
       };
     });
@@ -387,15 +389,23 @@ export class MemStorage implements IStorage {
     return Promise.all(roomMessages.map(async message => {
       const user = this.users.get(message.userId);
       const reactions = await this.getMessageReactions(message.id);
+      let attachment = undefined;
+      
+      if (message.attachmentId) {
+        attachment = await this.getAttachment(message.attachmentId);
+      }
       
       return {
         ...message,
         user: {
           id: user!.id,
           username: user!.username,
-          displayName: user!.displayName
+          displayName: user!.displayName,
+          status: user!.status,
+          statusMessage: user!.statusMessage
         },
-        reactions
+        reactions,
+        attachment
       };
     }));
   }
