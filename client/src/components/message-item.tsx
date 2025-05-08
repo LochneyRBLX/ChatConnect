@@ -51,6 +51,13 @@ export default function MessageItem({
   isCurrentUser,
   showUserInfo
 }: MessageItemProps) {
+  
+  // Debug attachment info when it exists
+  useEffect(() => {
+    if (message.attachment) {
+      console.log("Message has attachment:", message.attachment);
+    }
+  }, [message]);
   const { editMessage: socketEditMessage, deleteMessage: socketDeleteMessage } = useSocket();
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -378,7 +385,6 @@ export default function MessageItem({
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
           {message.attachment && (
             <div className="mb-2">
-              {console.log("Rendering attachment:", message.attachment)}
               {message.attachment.fileType.startsWith('image/') ? (
                 <img 
                   src={message.attachment.fileUrl} 

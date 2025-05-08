@@ -525,11 +525,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/attachments", isAuthenticated, upload.single('file'), async (req: any, res) => {
     try {
+      console.log("File upload request received", {
+        body: req.body,
+        file: req.file,
+        user: req.user?.id
+      });
+      
       if (!req.file) {
+        console.log("No file in upload request");
         return res.status(400).json({ message: "No file uploaded" });
       }
 
       const fileUrl = `/uploads/${req.file.filename}`;
+      console.log("File stored at:", fileUrl);
       
       // Save file metadata to database
       const attachment = await storage.createAttachment({
@@ -539,6 +547,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fileUrl: fileUrl,
         createdBy: req.user!.id
       });
+      
+      console.log("Attachment created in database:", attachment);
       
       res.status(201).json(attachment);
     } catch (error) {
