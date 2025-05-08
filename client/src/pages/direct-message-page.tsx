@@ -198,7 +198,7 @@ export default function DirectMessagePage() {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden">
+    <div className="app-container">
       {/* Start DM Modal */}
       {showStartDmModal && currentUser && (
         <StartDmModal 
@@ -207,213 +207,215 @@ export default function DirectMessagePage() {
         />
       )}
       
-      {/* Sidebar for all screens */}
-      <div className="block">
-        <Sidebar
-          rooms={rooms}
-          onCreateRoom={() => {}}
-          onJoinRoom={() => {}}
-          currentUser={currentUser!}
-          onLogout={() => logoutMutation.mutate()}
-          activeDmUserId={userId ? parseInt(userId) : undefined}
-          onStartDirectMessage={() => setShowStartDmModal(true)}
-        />
-      </div>
-      
-      {/* Main content */}
-      <main className="flex-1 flex flex-col h-full bg-gray-50 dark:bg-gray-900">
-        {/* Header */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 flex items-center">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="mr-2 md:hidden"
-            onClick={() => navigate("/")}
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          
-          {isLoadingUser ? (
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 animate-pulse"></div>
-              <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
-            </div>
-          ) : isErrorUser ? (
-            <div className="text-red-500">Failed to load user</div>
-          ) : (
-            <div className="flex items-center space-x-3">
-              <div className="relative">
-                <UserAvatar username={otherUser?.displayName || ''} />
-                <div className={`absolute bottom-0 right-0 w-3 h-3 ${
-                  otherUser?.status === 'ONLINE' ? 'status-online' :
-                  otherUser?.status === 'AWAY' ? 'status-away' :
-                  otherUser?.status === 'BUSY' ? 'status-busy' :
-                  'status-offline'
-                } rounded-full border-2 border-white dark:border-gray-800`}></div>
-              </div>
-              <div>
-                <p className="font-medium">{otherUser?.displayName}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {otherUser?.statusMessage || (
-                    <>
-                      <span className={`inline-block w-2 h-2 ${
-                        otherUser?.status === 'ONLINE' ? 'status-online' :
-                        otherUser?.status === 'AWAY' ? 'status-away' :
-                        otherUser?.status === 'BUSY' ? 'status-busy' :
-                        'status-offline'
-                      } rounded-full mr-1`}></span>
-                      {otherUser?.status === 'ONLINE' ? 'Online' :
-                       otherUser?.status === 'AWAY' ? 'Away' :
-                       otherUser?.status === 'BUSY' ? 'Busy' : 'Offline'}
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-          )}
-        </header>
+      <div className="sidebar-content-layout">
+        {/* Sidebar for all screens */}
+        <div className="block">
+          <Sidebar
+            rooms={rooms}
+            onCreateRoom={() => {}}
+            onJoinRoom={() => {}}
+            currentUser={currentUser!}
+            onLogout={() => logoutMutation.mutate()}
+            activeDmUserId={userId ? parseInt(userId) : undefined}
+            onStartDirectMessage={() => setShowStartDmModal(true)}
+          />
+        </div>
         
-        {/* Messages area with a simplified layout structure to fix the black void */}
-        <div className="flex flex-1 h-0">
-          <div className="flex-1 p-4 overflow-y-auto">
-            {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
-                {isLoadingUser ? (
-                  <Loader2 className="h-6 w-6 animate-spin mb-2" />
-                ) : (
-                  <>
-                    <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                      </svg>
-                    </div>
-                    <p className="text-lg font-medium mb-1">No messages yet</p>
-                    <p className="text-sm text-center">Say hello to start the conversation!</p>
-                  </>
-                )}
+        {/* Main content */}
+        <main className="content-area bg-gray-50 dark:bg-gray-900">
+          {/* Header */}
+          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 flex items-center flex-shrink-0">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="mr-2 md:hidden"
+              onClick={() => navigate("/")}
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            
+            {isLoadingUser ? (
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 animate-pulse"></div>
+                <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
               </div>
+            ) : isErrorUser ? (
+              <div className="text-red-500">Failed to load user</div>
             ) : (
-              <div className="space-y-6">
-                {Object.keys(groupedMessages).map(date => (
-                  <div key={date}>
-                    <div className="relative mb-4">
-                      <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
-                      </div>
-                      <div className="relative flex justify-center">
-                        <span className="bg-gray-50 dark:bg-gray-900 px-2 text-xs text-gray-500 dark:text-gray-400">
-                          {date}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      {groupedMessages[date].map((message) => (
-                        <div key={message.id} className={`flex ${message.senderId === currentUser?.id ? 'justify-end' : 'justify-start'}`}>
-                          <div className={`max-w-[80%] ${message.senderId === currentUser?.id ? 'order-2' : 'order-1'}`}>
-                            <MessageItem
-                              message={{
-                                id: message.id,
-                                content: message.content,
-                                userId: message.senderId,
-                                createdAt: new Date(message.createdAt),
-                                isSystemMessage: false,
-                                edited: message.edited,
-                                user: message.sender, // Map sender directly to user
-                                attachment: message.attachment
-                              }}
-                              isCurrentUser={message.senderId === currentUser?.id}
-                              currentUserId={currentUser?.id || 0}
-                              onDeleteMessage={handleDeleteMessage}
-                              onEditMessage={handleEditMessage}
-                              showAvatar={message.senderId !== currentUser?.id}
-                              showUserInfo={true}
-                              isDirectMessage={true}
-                              isRead={message.isRead}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                <div ref={messagesEndRef} id="messages-end" />
+              <div className="flex items-center space-x-3">
+                <div className="relative">
+                  <UserAvatar username={otherUser?.displayName || ''} />
+                  <div className={`absolute bottom-0 right-0 w-3 h-3 ${
+                    otherUser?.status === 'ONLINE' ? 'status-online' :
+                    otherUser?.status === 'AWAY' ? 'status-away' :
+                    otherUser?.status === 'BUSY' ? 'status-busy' :
+                    'status-offline'
+                  } rounded-full border-2 border-white dark:border-gray-800`}></div>
+                </div>
+                <div>
+                  <p className="font-medium">{otherUser?.displayName}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {otherUser?.statusMessage || (
+                      <>
+                        <span className={`inline-block w-2 h-2 ${
+                          otherUser?.status === 'ONLINE' ? 'status-online' :
+                          otherUser?.status === 'AWAY' ? 'status-away' :
+                          otherUser?.status === 'BUSY' ? 'status-busy' :
+                          'status-offline'
+                        } rounded-full mr-1`}></span>
+                        {otherUser?.status === 'ONLINE' ? 'Online' :
+                         otherUser?.status === 'AWAY' ? 'Away' :
+                         otherUser?.status === 'BUSY' ? 'Busy' : 'Offline'}
+                      </>
+                    )}
+                  </p>
+                </div>
               </div>
             )}
+          </header>
+          
+          {/* Messages area with improved layout structure to fix the black void */}
+          <div className="chat-container">
+            <div className="chat-messages p-4">
+              {messages.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
+                  {isLoadingUser ? (
+                    <Loader2 className="h-6 w-6 animate-spin mb-2" />
+                  ) : (
+                    <>
+                      <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                      </div>
+                      <p className="text-lg font-medium mb-1">No messages yet</p>
+                      <p className="text-sm text-center">Say hello to start the conversation!</p>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {Object.keys(groupedMessages).map(date => (
+                    <div key={date}>
+                      <div className="relative mb-4">
+                        <div className="absolute inset-0 flex items-center">
+                          <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
+                        </div>
+                        <div className="relative flex justify-center">
+                          <span className="bg-gray-50 dark:bg-gray-900 px-2 text-xs text-gray-500 dark:text-gray-400">
+                            {date}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-3">
+                        {groupedMessages[date].map((message) => (
+                          <div key={message.id} className={`flex ${message.senderId === currentUser?.id ? 'justify-end' : 'justify-start'}`}>
+                            <div className={`max-w-[80%] ${message.senderId === currentUser?.id ? 'order-2' : 'order-1'}`}>
+                              <MessageItem
+                                message={{
+                                  id: message.id,
+                                  content: message.content,
+                                  userId: message.senderId,
+                                  createdAt: new Date(message.createdAt),
+                                  isSystemMessage: false,
+                                  edited: message.edited,
+                                  user: message.sender, // Map sender directly to user
+                                  attachment: message.attachment
+                                }}
+                                isCurrentUser={message.senderId === currentUser?.id}
+                                currentUserId={currentUser?.id || 0}
+                                onDeleteMessage={handleDeleteMessage}
+                                onEditMessage={handleEditMessage}
+                                showAvatar={message.senderId !== currentUser?.id}
+                                showUserInfo={true}
+                                isDirectMessage={true}
+                                isRead={message.isRead}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} id="messages-end" />
+                </div>
+              )}
+            </div>
           </div>
-        </div>
         
-        {/* Input area */}
-        <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-3">
-          {showEmojiPicker && (
-            <div className="mb-2">
-              <EmojiPicker onEmojiSelect={handleEmojiSelect} />
-            </div>
-          )}
-          
-          {showFileUploader && (
-            <div className="mb-2">
-              <FileUploader onFileUploaded={handleFileUploaded} />
-            </div>
-          )}
-          
-          {attachmentId && (
-            <div className="mb-2 px-3 py-1.5 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-between">
-              <span className="text-sm">Attachment ready to send</span>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-6 w-6"
-                onClick={() => setAttachmentId(null)}
+          {/* Input area */}
+          <div className="chat-input bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-3">
+            {showEmojiPicker && (
+              <div className="mb-2">
+                <EmojiPicker onEmojiSelect={handleEmojiSelect} />
+              </div>
+            )}
+            
+            {showFileUploader && (
+              <div className="mb-2">
+                <FileUploader onFileUploaded={handleFileUploaded} />
+              </div>
+            )}
+            
+            {attachmentId && (
+              <div className="mb-2 px-3 py-1.5 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-between">
+                <span className="text-sm">Attachment ready to send</span>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-6 w-6"
+                  onClick={() => setAttachmentId(null)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+            
+            <div className="flex gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="flex-shrink-0"
+                onClick={() => {
+                  setShowEmojiPicker(!showEmojiPicker);
+                  setShowFileUploader(false);
+                }}
               >
-                <X className="h-4 w-4" />
+                <span className="text-xl">😊</span>
+              </Button>
+              
+              <Button
+                variant="ghost"
+                size="icon"
+                className="flex-shrink-0"
+                onClick={() => {
+                  setShowFileUploader(!showFileUploader);
+                  setShowEmojiPicker(false);
+                }}
+              >
+                <Paperclip className="h-5 w-5" />
+              </Button>
+              
+              <Textarea
+                placeholder="Type a message..."
+                className="min-h-10 resize-none flex-1"
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+              />
+              
+              <Button
+                className="flex-shrink-0"
+                onClick={handleSendMessage}
+                disabled={!messageInput.trim() && !attachmentId}
+              >
+                <Send className="h-5 w-5" />
               </Button>
             </div>
-          )}
-          
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="flex-shrink-0"
-              onClick={() => {
-                setShowEmojiPicker(!showEmojiPicker);
-                setShowFileUploader(false);
-              }}
-            >
-              <span className="text-xl">😊</span>
-            </Button>
-            
-            <Button
-              variant="ghost"
-              size="icon"
-              className="flex-shrink-0"
-              onClick={() => {
-                setShowFileUploader(!showFileUploader);
-                setShowEmojiPicker(false);
-              }}
-            >
-              <Paperclip className="h-5 w-5" />
-            </Button>
-            
-            <Textarea
-              placeholder="Type a message..."
-              className="min-h-10 resize-none flex-1"
-              value={messageInput}
-              onChange={(e) => setMessageInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-            
-            <Button
-              className="flex-shrink-0"
-              onClick={handleSendMessage}
-              disabled={!messageInput.trim() && !attachmentId}
-            >
-              <Send className="h-5 w-5" />
-            </Button>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
