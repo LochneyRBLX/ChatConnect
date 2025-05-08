@@ -132,8 +132,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Invite code handling
-  app.get("/api/invite/:code", isAuthenticated, async (req, res) => {
+  // Invite code handling - Allow unauthenticated access for preview
+  app.get("/api/invite/:code", async (req, res) => {
     try {
       const inviteCode = req.params.code;
       

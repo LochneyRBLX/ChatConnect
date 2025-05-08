@@ -36,8 +36,14 @@ export default function MessageItem({
   const [editContent, setEditContent] = useState(message.content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   
-  const formattedTime = format(new Date(message.createdAt), 'h:mm a');
-  const formattedDate = format(new Date(message.createdAt), 'MMM d, yyyy');
+  // Handle the date properly (fix possible invalid date issue)
+  const messageDate = new Date(message.createdAt);
+  const formattedTime = !isNaN(messageDate.getTime()) 
+    ? format(messageDate, 'h:mm a') 
+    : '—';
+  const formattedDate = !isNaN(messageDate.getTime()) 
+    ? format(messageDate, 'MMM d, yyyy') 
+    : 'Date unknown';
   
   useEffect(() => {
     if (isEditing && textareaRef.current) {

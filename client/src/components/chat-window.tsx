@@ -55,11 +55,21 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
 
   // Group messages by date for displaying date separators
   const groupedMessages = roomMessages.reduce((groups, message) => {
-    const date = format(new Date(message.createdAt), 'yyyy-MM-dd');
-    if (!groups[date]) {
-      groups[date] = [];
+    try {
+      const messageDate = new Date(message.createdAt);
+      // Skip messages with invalid dates
+      if (isNaN(messageDate.getTime())) {
+        return groups;
+      }
+      
+      const date = format(messageDate, 'yyyy-MM-dd');
+      if (!groups[date]) {
+        groups[date] = [];
+      }
+      groups[date].push(message);
+    } catch (error) {
+      console.error("Error processing message date:", error);
     }
-    groups[date].push(message);
     return groups;
   }, {} as Record<string, typeof roomMessages>);
 
@@ -90,7 +100,16 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
               {/* Date separator */}
               <div className="flex justify-center">
                 <div className="bg-gray-100 dark:bg-gray-800 rounded-full px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
-                  {format(new Date(date), 'EEEE, MMMM d, yyyy')}
+                  {(() => {
+                    try {
+                      const dateObj = new Date(date);
+                      return !isNaN(dateObj.getTime()) 
+                        ? format(dateObj, 'EEEE, MMMM d, yyyy')
+                        : 'Unknown date';
+                    } catch (e) {
+                      return 'Unknown date';
+                    }
+                  })()}
                 </div>
               </div>
               
