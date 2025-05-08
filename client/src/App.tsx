@@ -21,6 +21,7 @@ function Router() {
       <ProtectedRoute path="/room/:id" component={ChatRoomPage} />
       <ProtectedRoute path="/invite/:code" component={InvitePage} />
       <ProtectedRoute path="/dm/:userId" component={DirectMessagePage} />
+      <ProtectedRoute path="/profile" component={ProfilePage} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>

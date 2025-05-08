@@ -12,7 +12,7 @@ import {
 } from "@shared/schema";
 import { randomBytes } from "crypto";
 import { db, pool } from "./db";
-import { eq, and, or, desc, asc, sql, isNull, count } from "drizzle-orm";
+import { eq, and, or, desc, asc, sql, isNull, count, ne } from "drizzle-orm";
 import session from "express-session";
 import memorystore from "memorystore";
 import pg from "connect-pg-simple";
