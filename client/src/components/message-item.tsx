@@ -378,6 +378,7 @@ export default function MessageItem({
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
           {message.attachment && (
             <div className="mb-2">
+              {console.log("Rendering attachment:", message.attachment)}
               {message.attachment.fileType.startsWith('image/') ? (
                 <img 
                   src={message.attachment.fileUrl} 

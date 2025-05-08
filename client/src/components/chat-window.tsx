@@ -33,6 +33,11 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() || currentAttachmentId) {
+      console.log("Sending message with attachment:", {
+        messageText: message,
+        attachmentId: currentAttachmentId
+      });
+      
       sendMessage(message, currentAttachmentId);
       setMessage("");
       setCharactersCount(0);

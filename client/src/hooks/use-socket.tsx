@@ -80,6 +80,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     socket.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
+        console.log("WebSocket received message:", data);
         
         switch (data.type) {
           case 'auth_success':
@@ -269,11 +270,15 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    socketRef.current.send(JSON.stringify({
+    const messageData = {
       type: 'message',
       content,
       attachmentId: attachmentId || null
-    }));
+    };
+    
+    console.log("WebSocket sending message:", messageData);
+    
+    socketRef.current.send(JSON.stringify(messageData));
   };
 
   const editMessage = (messageId: number, content: string) => {
@@ -395,12 +400,16 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    socketRef.current.send(JSON.stringify({
+    const messageData = {
       type: 'direct_message',
       receiverId,
       content,
       attachmentId: attachmentId || null
-    }));
+    };
+    
+    console.log("WebSocket sending direct message:", messageData);
+    
+    socketRef.current.send(JSON.stringify(messageData));
   };
 
   const editDirectMessage = (messageId: number, content: string) => {
