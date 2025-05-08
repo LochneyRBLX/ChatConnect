@@ -92,167 +92,169 @@ export default function ChatRoomPage() {
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden">
-      {/* Sidebar for all screens */}
-      <div className="block">
-        <Sidebar 
-          rooms={rooms}
-          onCreateRoom={() => {}}
-          onJoinRoom={() => {}}
-          currentUser={user as Omit<User, "password">}
-          onLogout={handleLogout}
-          activeRoomId={roomId}
-        />
-      </div>
+    <div className="app-container">
+      <div className="sidebar-content-layout">
+        {/* Sidebar for all screens */}
+        <div className="block">
+          <Sidebar 
+            rooms={rooms}
+            onCreateRoom={() => {}}
+            onJoinRoom={() => {}}
+            currentUser={user as Omit<User, "password">}
+            onLogout={handleLogout}
+            activeRoomId={roomId}
+          />
+        </div>
 
-      {/* Main content */}
-      <main className="flex-1 flex flex-col h-full bg-gray-50 dark:bg-gray-900">
-        {/* Room header */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="flex items-center space-x-2">
-              <Button variant="ghost" size="icon" onClick={handleBackToRooms} title="Back to Home">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
+        {/* Main content */}
+        <main className="content-area bg-gray-50 dark:bg-gray-900">
+          {/* Room header */}
+          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between flex-shrink-0">
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2">
+                <Button variant="ghost" size="icon" onClick={handleBackToRooms} title="Back to Home">
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleBackToRooms}
+                  className="hidden md:flex items-center gap-1"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                  </svg>
+                  Home
+                </Button>
+              </div>
               
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleBackToRooms}
-                className="hidden md:flex items-center gap-1"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                </svg>
-                Home
-              </Button>
+              <div>
+                <h2 className="text-lg font-semibold flex items-center">
+                  {room.name}
+                  <Badge variant="outline" className="ml-2">
+                    {activeMembers.length} online
+                  </Badge>
+                </h2>
+                {room.description && (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 hidden sm:block">
+                    {room.description}
+                  </p>
+                )}
+              </div>
             </div>
             
-            <div>
-              <h2 className="text-lg font-semibold flex items-center">
-                {room.name}
-                <Badge variant="outline" className="ml-2">
-                  {activeMembers.length} online
-                </Badge>
-              </h2>
-              {room.description && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 hidden sm:block">
-                  {room.description}
-                </p>
-              )}
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="outline"
+                size="sm"
+                className="hidden md:flex items-center gap-1"
+                onClick={() => setShowInviteModal(true)}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Invite
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon"
+                className="md:hidden"
+                onClick={() => setShowInviteModal(true)}
+                title="Invite"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon"
+                className="md:hidden"
+                onClick={() => setShowMobileMembers(!showMobileMembers)}
+                title="Show Members"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </Button>
             </div>
-          </div>
+          </header>
           
-          <div className="flex items-center space-x-2">
-            <Button 
-              variant="outline"
-              size="sm"
-              className="hidden md:flex items-center gap-1"
-              onClick={() => setShowInviteModal(true)}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              Invite
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="icon"
-              className="md:hidden"
-              onClick={() => setShowInviteModal(true)}
-              title="Invite"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="icon"
-              className="md:hidden"
-              onClick={() => setShowMobileMembers(!showMobileMembers)}
-              title="Show Members"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </Button>
-          </div>
-        </header>
-        
-        {/* Chat content area - simplified layout structure to fix void */}
-        <div className="flex flex-1 h-0">
-          {/* Main chat window */}
-          <div className="flex-1 flex flex-col">
-            <ChatWindow roomName={room.name} currentUser={user as Omit<User, "password">} />
-          </div>
-          
-          {/* Mobile members panel (overlay) */}
-          {showMobileMembers && (
-            <div className="fixed inset-0 z-50 md:hidden bg-black bg-opacity-50 flex justify-end" onClick={() => setShowMobileMembers(false)}>
-              <div className="w-3/4 max-w-[320px] h-full bg-white dark:bg-gray-800" onClick={(e) => e.stopPropagation()}>
-                <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                  <h3 className="font-medium">Online Users</h3>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    onClick={() => setShowMobileMembers(false)}
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                  </Button>
-                </div>
-                <OnlineUsers 
-                  activeMembers={activeMembers} 
-                  currentUserId={user?.id || 0} 
-                />
-                
-                <Separator />
-                
-                <div className="p-4">
-                  <h3 className="font-medium mb-2">Room Info</h3>
-                  <div className="space-y-2 text-sm">
-                    <div>
-                      <span className="text-gray-500 dark:text-gray-400">Created by:</span>{" "}
-                      <span className="font-medium">Admin</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-500 dark:text-gray-400">Privacy:</span>{" "}
-                      <span className="font-medium">{room.isPrivate ? "Private" : "Public"}</span>
-                    </div>
-                    <div className="pt-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="w-full"
-                        onClick={() => setShowInviteModal(true)}
-                      >
-                        Invite Others
-                      </Button>
+          {/* Chat content area - improved layout structure to fix void */}
+          <div className="flex flex-1 min-h-0 overflow-hidden">
+            {/* Main chat window */}
+            <div className="flex-1 flex flex-col min-h-0 chat-container">
+              <ChatWindow roomName={room.name} currentUser={user as Omit<User, "password">} />
+            </div>
+            
+            {/* Mobile members panel (overlay) */}
+            {showMobileMembers && (
+              <div className="fixed inset-0 z-50 md:hidden bg-black bg-opacity-50 flex justify-end" onClick={() => setShowMobileMembers(false)}>
+                <div className="w-3/4 max-w-[320px] h-full bg-white dark:bg-gray-800" onClick={(e) => e.stopPropagation()}>
+                  <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                    <h3 className="font-medium">Online Users</h3>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={() => setShowMobileMembers(false)}
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </Button>
+                  </div>
+                  <OnlineUsers 
+                    activeMembers={activeMembers} 
+                    currentUserId={user?.id || 0} 
+                  />
+                  
+                  <Separator />
+                  
+                  <div className="p-4">
+                    <h3 className="font-medium mb-2">Room Info</h3>
+                    <div className="space-y-2 text-sm">
+                      <div>
+                        <span className="text-gray-500 dark:text-gray-400">Created by:</span>{" "}
+                        <span className="font-medium">Admin</span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 dark:text-gray-400">Privacy:</span>{" "}
+                        <span className="font-medium">{room.isPrivate ? "Private" : "Public"}</span>
+                      </div>
+                      <div className="pt-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full"
+                          onClick={() => setShowInviteModal(true)}
+                        >
+                          Invite Others
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
+            )}
+            
+            {/* Desktop online users sidebar */}
+            <div className="hidden md:block w-64 border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-y-auto">
+              <OnlineUsers 
+                activeMembers={activeMembers} 
+                currentUserId={user?.id || 0} 
+              />
             </div>
-          )}
-          
-          {/* Desktop online users sidebar */}
-          <div className="hidden md:block w-64 border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-            <OnlineUsers 
-              activeMembers={activeMembers} 
-              currentUserId={user?.id || 0} 
-            />
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
 
       {showInviteModal && (
         <InviteModal
