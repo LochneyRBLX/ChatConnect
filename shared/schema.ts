@@ -1,4 +1,5 @@
 import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -94,3 +95,40 @@ export type RoomWithDetails = Room & {
 export type ActiveRoomMember = RoomMember & {
   user: Pick<User, "id" | "username" | "displayName">;
 };
+
+// Define table relationships
+export const usersRelations = relations(users, ({ many }) => ({
+  messages: many(messages),
+  roomMembers: many(roomMembers)
+}));
+
+export const roomsRelations = relations(rooms, ({ many, one }) => ({
+  messages: many(messages),
+  members: many(roomMembers),
+  creator: one(users, {
+    fields: [rooms.createdBy],
+    references: [users.id]
+  })
+}));
+
+export const roomMembersRelations = relations(roomMembers, ({ one }) => ({
+  user: one(users, {
+    fields: [roomMembers.userId],
+    references: [users.id]
+  }),
+  room: one(rooms, {
+    fields: [roomMembers.roomId],
+    references: [rooms.id]
+  })
+}));
+
+export const messagesRelations = relations(messages, ({ one }) => ({
+  user: one(users, {
+    fields: [messages.userId],
+    references: [users.id]
+  }),
+  room: one(rooms, {
+    fields: [messages.roomId],
+    references: [rooms.id]
+  })
+}));

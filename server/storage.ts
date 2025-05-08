@@ -434,10 +434,10 @@ export class DatabaseStorage implements IStorage {
       );
 
     if (existingMember.length > 0) {
-      // Update the existing member
+      // Update the existing member - ensure isActive has a value (default to true)
       const [updated] = await db.update(roomMembers)
         .set({
-          isActive: insertMember.isActive,
+          isActive: insertMember.isActive ?? true,
           lastActive: new Date()
         })
         .where(eq(roomMembers.id, existingMember[0].id))
