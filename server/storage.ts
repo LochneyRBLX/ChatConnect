@@ -29,6 +29,9 @@ export interface IStorage {
   
   // Message operations
   createMessage(message: InsertMessage): Promise<Message>;
+  getMessage(messageId: number): Promise<Message | undefined>;
+  updateMessage(messageId: number, updates: {content: string}): Promise<Message>;
+  deleteMessage(messageId: number): Promise<void>;
   getRoomMessages(roomId: number, limit?: number): Promise<MessageWithUser[]>;
   
   // Other operations
@@ -539,6 +542,28 @@ export class DatabaseStorage implements IStorage {
       .values(insertMessage)
       .returning();
     return message;
+  }
+
+  async getMessage(messageId: number): Promise<Message | undefined> {
+    const [message] = await db.select()
+      .from(messages)
+      .where(eq(messages.id, messageId));
+    return message;
+  }
+
+  async updateMessage(messageId: number, updates: {content: string}): Promise<Message> {
+    const [updatedMessage] = await db.update(messages)
+      .set({
+        content: updates.content,
+      })
+      .where(eq(messages.id, messageId))
+      .returning();
+    return updatedMessage;
+  }
+
+  async deleteMessage(messageId: number): Promise<void> {
+    await db.delete(messages)
+      .where(eq(messages.id, messageId));
   }
 
   async getRoomMessages(roomId: number, limit: number = 50): Promise<MessageWithUser[]> {

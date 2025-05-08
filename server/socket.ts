@@ -102,12 +102,34 @@ export function setupWebSockets(server: HttpServer) {
             ws.send(JSON.stringify({ type: 'error', message: 'Message cannot be empty' }));
             return;
           }
+          
+          // Process content for @mentions
+          const content = data.content.slice(0, 500); // Limit message length
+          const mentionedUsers = [];
+          
+          // Extract @mentions using regex 
+          const mentionRegex = /@([a-zA-Z0-9_]+)/g;
+          const matches = content.match(mentionRegex);
+          
+          if (matches) {
+            for (const match of matches) {
+              const username = match.substring(1); // Remove the @ symbol
+              const user = await storage.getUserByUsername(username);
+              if (user) {
+                mentionedUsers.push({
+                  id: user.id,
+                  username: user.username,
+                  displayName: user.displayName
+                });
+              }
+            }
+          }
 
           // Create the message
           const message = await storage.createMessage({
             roomId: client.roomId,
             userId: client.userId,
-            content: data.content.slice(0, 500), // Limit message length
+            content: content,
             isSystemMessage: false
           });
           
@@ -121,12 +143,117 @@ export function setupWebSockets(server: HttpServer) {
               id: user!.id,
               username: user!.username,
               displayName: user!.displayName
-            }
+            },
+            mentions: mentionedUsers
           };
           
           broadcastToRoom(client.roomId, {
             type: 'new_message',
             message: messageWithUser
+          });
+        
+        } else if (data.type === 'edit_message') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1 || !client.roomId) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not in a room' }));
+            return;
+          }
+          
+          if (!data.messageId || !data.content || data.content.trim() === '') {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid edit request' }));
+            return;
+          }
+          
+          // Get the message
+          const message = await storage.getMessage(data.messageId);
+          
+          // Check if message exists and belongs to the user
+          if (!message || message.userId !== client.userId) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'Cannot edit this message' 
+            }));
+            return;
+          }
+          
+          // Process content for @mentions
+          const content = data.content.slice(0, 500);
+          const mentionedUsers = [];
+          
+          // Extract @mentions using regex
+          const mentionRegex = /@([a-zA-Z0-9_]+)/g;
+          const matches = content.match(mentionRegex);
+          
+          if (matches) {
+            for (const match of matches) {
+              const username = match.substring(1);
+              const user = await storage.getUserByUsername(username);
+              if (user) {
+                mentionedUsers.push({
+                  id: user.id,
+                  username: user.username,
+                  displayName: user.displayName
+                });
+              }
+            }
+          }
+          
+          // Update the message
+          const updatedMessage = await storage.updateMessage(data.messageId, {
+            content: content
+          });
+          
+          // Get the user for the response
+          const user = await storage.getUser(client.userId);
+          
+          // Broadcast the edit to all clients in the room
+          const messageWithUser = {
+            ...updatedMessage,
+            user: {
+              id: user!.id,
+              username: user!.username,
+              displayName: user!.displayName
+            },
+            mentions: mentionedUsers,
+            edited: true
+          };
+          
+          broadcastToRoom(client.roomId, {
+            type: 'message_updated',
+            message: messageWithUser
+          });
+        
+        } else if (data.type === 'delete_message') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1 || !client.roomId) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not in a room' }));
+            return;
+          }
+          
+          if (!data.messageId) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid delete request' }));
+            return;
+          }
+          
+          // Get the message
+          const message = await storage.getMessage(data.messageId);
+          
+          // Check if message exists and belongs to the user
+          if (!message || message.userId !== client.userId) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'Cannot delete this message' 
+            }));
+            return;
+          }
+          
+          // Delete the message
+          await storage.deleteMessage(data.messageId);
+          
+          // Broadcast the deletion to all clients in the room
+          broadcastToRoom(client.roomId, {
+            type: 'message_deleted',
+            messageId: data.messageId
           });
         }
       } catch (err) {

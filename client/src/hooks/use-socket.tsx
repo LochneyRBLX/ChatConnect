@@ -8,6 +8,8 @@ type SocketContextType = {
   joinRoom: (roomId: number) => void;
   leaveRoom: () => void;
   sendMessage: (content: string) => void;
+  editMessage: (messageId: number, content: string) => void;
+  deleteMessage: (messageId: number) => void;
   roomMessages: MessageWithUser[];
   activeMembers: ActiveRoomMember[];
   isLoading: boolean;
