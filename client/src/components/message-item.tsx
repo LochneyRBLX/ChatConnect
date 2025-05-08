@@ -39,7 +39,9 @@ export default function MessageItem({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   
   // Handle the date properly (fix possible invalid date issue)
-  const messageDate = new Date(message.createdAt);
+  const messageDate = typeof message.createdAt === 'string' ? 
+    new Date(message.createdAt) : message.createdAt;
+    
   const formattedTime = !isNaN(messageDate.getTime()) 
     ? format(messageDate, 'h:mm a') 
     : '—';
@@ -142,12 +144,10 @@ export default function MessageItem({
       <div className="flex items-start justify-end space-x-3 group">
         <div className="flex-1 flex justify-end">
           <div className="space-y-2 max-w-md">
-            {showUserInfo && (
-              <div className="flex items-baseline justify-end">
-                <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
-                <span className="font-medium text-sm">You</span>
-              </div>
-            )}
+            <div className="flex items-baseline justify-end">
+              <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
+              <span className="font-medium text-sm">{showUserInfo ? "You" : ""}</span>
+            </div>
             
             <div className="flex items-start space-x-2">
               {!isEditing && (
@@ -213,12 +213,12 @@ export default function MessageItem({
         <div className="w-8 h-8 flex-shrink-0"></div> // Placeholder for alignment
       )}
       <div className="flex-1 space-y-2">
-        {showUserInfo && (
-          <div className="flex items-baseline">
+        <div className="flex items-baseline">
+          {showUserInfo && (
             <span className="font-medium text-sm">{message.user.displayName}</span>
-            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
-          </div>
-        )}
+          )}
+          <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
+        </div>
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
           <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
           {message.edited && (

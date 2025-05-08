@@ -48,6 +48,9 @@ export default function MessageReactions({ messageId, reactions }: MessageReacti
     return groupedReactions[emoji]?.some(reaction => reaction.userId === user?.id);
   };
 
+  // Check if there are any reactions to display
+  const hasExistingReactions = Object.keys(groupedReactions).length > 0;
+
   return (
     <div className="flex flex-wrap gap-1 mt-1">
       {Object.entries(groupedReactions).map(([emoji, reactions]) => (
@@ -87,12 +90,13 @@ export default function MessageReactions({ messageId, reactions }: MessageReacti
         </Popover>
       ))}
 
+      {/* Only show the reaction button on hover */}
       <Popover open={emojiPickerOpen} onOpenChange={setEmojiPickerOpen}>
         <PopoverTrigger asChild>
           <Button 
             variant="ghost" 
             size="sm" 
-            className="h-6 w-6 p-0 rounded-full"
+            className="h-6 w-6 p-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <Smile className="h-4 w-4" />
           </Button>
