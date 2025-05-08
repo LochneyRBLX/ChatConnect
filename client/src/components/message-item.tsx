@@ -23,17 +23,41 @@ import {
 import MessageReactions from "@/components/message-reactions";
 
 interface MessageItemProps {
-  message: MessageWithUser;
-  isCurrentUser: boolean;
-  showUserInfo: boolean;
+  message: MessageWithUser | any; // Using any temporarily to handle direct messages
+  currentUserId?: number;
+  showAvatar?: boolean;
+  isDirectMessage?: boolean;
+  isRead?: boolean;
+  onDeleteMessage?: (messageId: number) => void;
+  onEditMessage?: (messageId: number, content: string) => void;
+  isCurrentUser?: boolean;
+  showUserInfo?: boolean;
 }
 
 export default function MessageItem({
   message,
+  currentUserId,
+  showAvatar,
+  isDirectMessage = false,
+  isRead,
+  onDeleteMessage,
+  onEditMessage,
   isCurrentUser,
   showUserInfo
 }: MessageItemProps) {
-  const { editMessage, deleteMessage } = useSocket();
+  const { editMessage: socketEditMessage, deleteMessage: socketDeleteMessage } = useSocket();
+  
+  // Handle isCurrentUser if it's not directly provided (for backward compatibility)
+  const isCurrentUserMessage = isCurrentUser !== undefined 
+    ? isCurrentUser 
+    : (currentUserId !== undefined && message.userId === currentUserId);
+    
+  // Handle showUserInfo if it's not directly provided (for backward compatibility)
+  const shouldShowUserInfo = showUserInfo !== undefined 
+    ? showUserInfo 
+    : showAvatar;
+    
+  // Use the appropriate edit/delete functions
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -59,17 +83,25 @@ export default function MessageItem({
     }
   }, [isEditing]);
   
-  const handleEdit = () => {
+  const handleEditStart = () => {
     setIsEditing(true);
   };
   
-  const handleDelete = () => {
-    deleteMessage(message.id);
+  const handleDeleteMessage = () => {
+    if (onDeleteMessage) {
+      onDeleteMessage(message.id);
+    } else if (socketDeleteMessage) {
+      socketDeleteMessage(message.id);
+    }
   };
   
   const handleSaveEdit = () => {
     if (editContent.trim() !== '') {
-      editMessage(message.id, editContent);
+      if (onEditMessage) {
+        onEditMessage(message.id, editContent);
+      } else if (socketEditMessage) {
+        socketEditMessage(message.id, editContent);
+      }
       setIsEditing(false);
     }
   };
@@ -112,13 +144,13 @@ export default function MessageItem({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={handleEdit} className="flex items-center gap-2">
+        <DropdownMenuItem onClick={handleEditStart} className="flex items-center gap-2">
           <Pencil className="h-4 w-4" />
           <span>Edit</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={handleDelete}
+          onClick={handleDeleteMessage}
           className="text-red-500 flex items-center gap-2"
         >
           <Trash2 className="h-4 w-4" />
@@ -139,14 +171,14 @@ export default function MessageItem({
     );
   }
   
-  if (isCurrentUser) {
+  if (isCurrentUserMessage) {
     return (
       <div className="flex items-start justify-end space-x-3 group">
         <div className="flex-1 flex justify-end">
           <div className="space-y-2 max-w-md">
             <div className="flex items-baseline justify-end">
               <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
-              <span className="font-medium text-sm">{showUserInfo ? "You" : ""}</span>
+              <span className="font-medium text-sm">{shouldShowUserInfo ? "You" : ""}</span>
             </div>
             
             <div className="flex items-start space-x-2">
@@ -198,7 +230,7 @@ export default function MessageItem({
             </div>
           </div>
         </div>
-        {showUserInfo && (
+        {shouldShowUserInfo && (
           <UserAvatar username={message.user.displayName} size="small" />
         )}
       </div>
@@ -207,14 +239,14 @@ export default function MessageItem({
   
   return (
     <div className="flex items-start space-x-3">
-      {showUserInfo ? (
+      {shouldShowUserInfo ? (
         <UserAvatar username={message.user.displayName} size="small" />
       ) : (
         <div className="w-8 h-8 flex-shrink-0"></div> // Placeholder for alignment
       )}
       <div className="flex-1 space-y-2">
         <div className="flex items-baseline">
-          {showUserInfo && (
+          {shouldShowUserInfo && (
             <span className="font-medium text-sm">{message.user.displayName}</span>
           )}
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
