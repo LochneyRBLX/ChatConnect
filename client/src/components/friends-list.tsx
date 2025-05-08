@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Friend, FriendWithUser, FRIEND_STATUS, User } from '@shared/schema';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Link } from "wouter";
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { apiRequest } from '@/lib/queryClient';
@@ -223,7 +224,9 @@ export default function FriendsList({ currentUser }: FriendsListProps) {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="ghost" size="sm">Message</Button>
+                    <Link href={`/dm/${friend.friend.id}`}>
+                      <Button variant="ghost" size="sm">Message</Button>
+                    </Link>
                     <Button 
                       variant="outline" 
                       size="sm"
