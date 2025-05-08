@@ -113,24 +113,24 @@ export default function Sidebar({
 
       {/* Tabs for Rooms and Direct Messages */}
       <div className="border-b border-gray-200 dark:border-gray-700">
-        <TabsList className="w-full rounded-none border-b border-gray-200 dark:border-gray-700">
-          <TabsTrigger
-            value="rooms"
-            className="flex-1 data-[state=active]:bg-transparent"
-            onClick={() => setActiveTab("rooms")}
-          >
-            <Users className="h-4 w-4 mr-2" />
-            Rooms
-          </TabsTrigger>
-          <TabsTrigger
-            value="direct"
-            className="flex-1 data-[state=active]:bg-transparent"
-            onClick={() => setActiveTab("direct")}
-          >
-            <MessageSquare className="h-4 w-4 mr-2" />
-            Messages
-          </TabsTrigger>
-        </TabsList>
+        <Tabs defaultValue="rooms" value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="w-full rounded-none border-b border-gray-200 dark:border-gray-700">
+            <TabsTrigger
+              value="rooms"
+              className="flex-1 data-[state=active]:bg-transparent"
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Rooms
+            </TabsTrigger>
+            <TabsTrigger
+              value="direct"
+              className="flex-1 data-[state=active]:bg-transparent"
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Messages
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
       
       <ScrollArea className="flex-1">

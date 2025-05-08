@@ -3,7 +3,7 @@ import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useSocket } from "@/hooks/use-socket";
-import { DirectMessageWithUser, User } from "@shared/schema";
+import { DirectMessageWithUser, User, RoomWithDetails } from "@shared/schema";
 import { Loader2, ArrowLeft, Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
