@@ -318,13 +318,7 @@ export default function DirectMessagePage() {
                               createdAt: new Date(message.createdAt),
                               isSystemMessage: false,
                               edited: message.edited,
-                              user: {
-                                id: message.sender.id,
-                                username: message.sender.username,
-                                displayName: message.sender.displayName,
-                                status: message.sender.status,
-                                statusMessage: message.sender.statusMessage
-                              },
+                              user: message.sender, // Map sender directly to user
                               attachment: message.attachment
                             }}
                             currentUserId={currentUser?.id || 0}
