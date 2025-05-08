@@ -186,9 +186,11 @@ export default function ChatRoomPage() {
           </div>
         </header>
         
-        <div className="flex-1 flex overflow-hidden">
-          {/* Chat window */}
-          <ChatWindow roomName={room.name} currentUser={user as Omit<User, "password">} />
+        <div className="flex-1 flex overflow-hidden relative min-h-0 h-full">
+          {/* Chat window - now with flex-1 and relative positioning to contain its height */}
+          <div className="flex-1 relative">
+            <ChatWindow roomName={room.name} currentUser={user as Omit<User, "password">} />
+          </div>
           
           {/* Mobile members panel (overlay) */}
           {showMobileMembers && (
@@ -242,7 +244,7 @@ export default function ChatRoomPage() {
           )}
           
           {/* Desktop online users sidebar */}
-          <div className="hidden md:block">
+          <div className="hidden md:block w-64 border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
             <OnlineUsers 
               activeMembers={activeMembers} 
               currentUserId={user?.id || 0} 

@@ -92,9 +92,9 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
   }, {} as Record<string, typeof roomMessages>);
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Messages area */}
-      <div className="flex-1 p-6 overflow-y-auto space-y-4">
+    <div className="flex-1 flex flex-col h-full overflow-hidden">
+      {/* Messages area with fixed height and proper scrolling */}
+      <div className="flex-1 p-6 overflow-y-auto space-y-4 h-full bg-gray-50 dark:bg-gray-900">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -143,7 +143,7 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
             </div>
           ))
         )}
-        <div ref={messagesEndRef} />
+        <div ref={messagesEndRef} id="messages-end" />
       </div>
       
       {/* Message input area */}
