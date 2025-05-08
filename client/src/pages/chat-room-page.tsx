@@ -106,7 +106,7 @@ export default function ChatRoomPage() {
       </div>
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50 dark:bg-gray-900">
+      <main className="flex-1 flex flex-col h-full bg-gray-50 dark:bg-gray-900">
         {/* Room header */}
         <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-3">
@@ -186,9 +186,10 @@ export default function ChatRoomPage() {
           </div>
         </header>
         
-        <div className="flex-1 flex overflow-hidden relative min-h-0 h-full">
-          {/* Chat window - now with flex-1 and relative positioning to contain its height */}
-          <div className="flex-1 relative">
+        {/* Chat content area - simplified layout structure to fix void */}
+        <div className="flex flex-1 h-0">
+          {/* Main chat window */}
+          <div className="flex-1 flex flex-col">
             <ChatWindow roomName={room.name} currentUser={user as Omit<User, "password">} />
           </div>
           
