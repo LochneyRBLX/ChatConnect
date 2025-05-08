@@ -1,5 +1,5 @@
 import { 
-  messages, rooms, roomMembers, messageReactions, users, attachments, directMessages,
+  messages, rooms, roomMembers, messageReactions, users, attachments, directMessages, friends,
   type User, type InsertUser, 
   type Room, type InsertRoom, 
   type RoomMember, type InsertRoomMember, 
@@ -8,7 +8,8 @@ import {
   type RoomWithDetails, type MessageWithUser, type ActiveRoomMember,
   type Attachment, type InsertAttachment,
   type DirectMessage, type InsertDirectMessage, type DirectMessageWithUser, type DirectConversation,
-  USER_STATUS, type UserStatus, type ThemeOption
+  type Friend, type InsertFriend, type FriendWithUser, type FriendStatus,
+  USER_STATUS, FRIEND_STATUS, type UserStatus, type ThemeOption
 } from "@shared/schema";
 import { randomBytes } from "crypto";
 import { db, pool } from "./db";
@@ -35,6 +36,13 @@ export interface IStorage {
   updateUserAvatar(userId: number, avatarUrl: string): Promise<User>;
   updateUserStatus(userId: number, status?: UserStatus, statusMessage?: string): Promise<User>;
   updateUserTheme(userId: number, theme: ThemeOption): Promise<User>;
+  
+  // Friend operations
+  createFriendship(data: InsertFriend): Promise<Friend>;
+  getFriendship(userId: number, friendId: number): Promise<Friend | undefined>;
+  updateFriendship(userId: number, friendId: number, status: FriendStatus): Promise<Friend>;
+  deleteFriendship(userId: number, friendId: number): Promise<void>;
+  getFriends(userId: number): Promise<FriendWithUser[]>;
   
   // Room operations
   createRoom(room: InsertRoom): Promise<Room>;
@@ -97,6 +105,9 @@ export class MemStorage implements IStorage {
   private nextAttachmentId: number;
   sessionStore: any;
 
+  private friends: Map<number, Friend>;
+  private nextFriendId: number;
+  
   constructor() {
     this.users = new Map();
     this.rooms = new Map();
@@ -105,6 +116,7 @@ export class MemStorage implements IStorage {
     this.directMessages = new Map();
     this.messageReactions = new Map();
     this.attachments = new Map();
+    this.friends = new Map();
     this.nextUserId = 1;
     this.nextRoomId = 1;
     this.nextRoomMemberId = 1;
@@ -112,6 +124,7 @@ export class MemStorage implements IStorage {
     this.nextDirectMessageId = 1;
     this.nextReactionId = 1;
     this.nextAttachmentId = 1;
+    this.nextFriendId = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // prune expired entries every 24h
     });
@@ -221,6 +234,99 @@ export class MemStorage implements IStorage {
     
     this.users.set(userId, updatedUser);
     return updatedUser;
+  }
+  
+  // Friend operations
+  async createFriendship(data: InsertFriend): Promise<Friend> {
+    const id = this.nextFriendId++;
+    const createdAt = new Date();
+    const updatedAt = new Date();
+    
+    const friendship: Friend = {
+      ...data,
+      id,
+      createdAt,
+      updatedAt
+    };
+    
+    this.friends.set(id, friendship);
+    return friendship;
+  }
+  
+  async getFriendship(userId: number, friendId: number): Promise<Friend | undefined> {
+    return Array.from(this.friends.values()).find(
+      friendship => friendship.userId === userId && friendship.friendId === friendId
+    );
+  }
+  
+  async updateFriendship(userId: number, friendId: number, status: FriendStatus): Promise<Friend> {
+    const friendship = await this.getFriendship(userId, friendId);
+    if (!friendship) {
+      throw new Error('Friendship not found');
+    }
+    
+    const updatedFriendship: Friend = {
+      ...friendship,
+      status,
+      updatedAt: new Date()
+    };
+    
+    this.friends.set(friendship.id, updatedFriendship);
+    return updatedFriendship;
+  }
+  
+  async deleteFriendship(userId: number, friendId: number): Promise<void> {
+    const friendship = await this.getFriendship(userId, friendId);
+    if (friendship) {
+      this.friends.delete(friendship.id);
+    }
+  }
+  
+  async getFriends(userId: number): Promise<FriendWithUser[]> {
+    // Get all friendships where this user is the requester
+    const friendships1 = Array.from(this.friends.values()).filter(
+      friendship => friendship.userId === userId && friendship.status === FRIEND_STATUS.ACCEPTED
+    );
+    
+    // Get all friendships where this user is the recipient
+    const friendships2 = Array.from(this.friends.values()).filter(
+      friendship => friendship.friendId === userId && friendship.status === FRIEND_STATUS.ACCEPTED
+    );
+    
+    // Get all pending friend requests to this user
+    const pendingRequests = Array.from(this.friends.values()).filter(
+      friendship => friendship.friendId === userId && friendship.status === FRIEND_STATUS.PENDING
+    );
+    
+    // Combine all friendship data
+    const allFriendships = [
+      ...friendships1.map(f => ({ friendship: f, isRequester: true })),
+      ...friendships2.map(f => ({ friendship: f, isRequester: false })),
+      ...pendingRequests.map(f => ({ friendship: f, isRequester: false, isPending: true }))
+    ];
+    
+    // Transform to FriendWithUser type
+    return Promise.all(allFriendships.map(async ({ friendship, isRequester, isPending }) => {
+      // Get the friend's user data
+      const friendUserId = isRequester ? friendship.friendId : friendship.userId;
+      const friendUser = this.users.get(friendUserId);
+      
+      if (!friendUser) {
+        throw new Error('Friend user not found');
+      }
+      
+      return {
+        ...friendship,
+        friend: {
+          id: friendUser.id,
+          username: friendUser.username,
+          displayName: friendUser.displayName,
+          status: friendUser.status,
+          statusMessage: friendUser.statusMessage,
+          avatarUrl: friendUser.avatarUrl
+        }
+      };
+    }));
   }
 
   // Room operations
@@ -712,6 +818,126 @@ export class DatabaseStorage implements IStorage {
       pool,
       createTableIfMissing: true
     });
+  }
+  
+  // Friend operations
+  async createFriendship(data: InsertFriend): Promise<Friend> {
+    const [friendship] = await db.insert(friends)
+      .values(data)
+      .returning();
+    return friendship;
+  }
+  
+  async getFriendship(userId: number, friendId: number): Promise<Friend | undefined> {
+    const [friendship] = await db.select()
+      .from(friends)
+      .where(and(
+        eq(friends.userId, userId),
+        eq(friends.friendId, friendId)
+      ));
+    return friendship;
+  }
+  
+  async updateFriendship(userId: number, friendId: number, status: FriendStatus): Promise<Friend> {
+    const [updatedFriendship] = await db.update(friends)
+      .set({
+        status,
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(friends.userId, userId),
+        eq(friends.friendId, friendId)
+      ))
+      .returning();
+      
+    if (!updatedFriendship) {
+      throw new Error('Friendship not found');
+    }
+    
+    return updatedFriendship;
+  }
+  
+  async deleteFriendship(userId: number, friendId: number): Promise<void> {
+    await db.delete(friends)
+      .where(and(
+        eq(friends.userId, userId),
+        eq(friends.friendId, friendId)
+      ));
+  }
+  
+  async getFriends(userId: number): Promise<FriendWithUser[]> {
+    // Get accepted friendships where user is requester
+    const acceptedAsRequester = await db.select({
+      friendship: friends,
+      friend: users
+    })
+    .from(friends)
+    .where(and(
+      eq(friends.userId, userId),
+      eq(friends.status, FRIEND_STATUS.ACCEPTED)
+    ))
+    .innerJoin(users, eq(friends.friendId, users.id));
+    
+    // Get accepted friendships where user is recipient
+    const acceptedAsRecipient = await db.select({
+      friendship: friends,
+      friend: users
+    })
+    .from(friends)
+    .where(and(
+      eq(friends.friendId, userId),
+      eq(friends.status, FRIEND_STATUS.ACCEPTED)
+    ))
+    .innerJoin(users, eq(friends.userId, users.id));
+    
+    // Get pending requests to this user
+    const pendingRequests = await db.select({
+      friendship: friends,
+      friend: users
+    })
+    .from(friends)
+    .where(and(
+      eq(friends.friendId, userId),
+      eq(friends.status, FRIEND_STATUS.PENDING)
+    ))
+    .innerJoin(users, eq(friends.userId, users.id));
+    
+    // Combine all friendship data
+    return [
+      ...acceptedAsRequester.map(({ friendship, friend }) => ({
+        ...friendship,
+        friend: {
+          id: friend.id,
+          username: friend.username,
+          displayName: friend.displayName,
+          status: friend.status,
+          statusMessage: friend.statusMessage,
+          avatarUrl: friend.avatarUrl
+        }
+      })),
+      ...acceptedAsRecipient.map(({ friendship, friend }) => ({
+        ...friendship,
+        friend: {
+          id: friend.id,
+          username: friend.username,
+          displayName: friend.displayName,
+          status: friend.status,
+          statusMessage: friend.statusMessage,
+          avatarUrl: friend.avatarUrl
+        }
+      })),
+      ...pendingRequests.map(({ friendship, friend }) => ({
+        ...friendship,
+        friend: {
+          id: friend.id,
+          username: friend.username,
+          displayName: friend.displayName,
+          status: friend.status,
+          statusMessage: friend.statusMessage,
+          avatarUrl: friend.avatarUrl
+        }
+      }))
+    ];
   }
   
   async getUsers(excludeUserId?: number): Promise<User[]> {
