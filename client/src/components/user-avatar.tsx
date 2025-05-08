@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 interface UserAvatarProps {
   username: string;
   avatarUrl?: string | null;
-  size?: "default" | "small" | "large";
+  size?: "xs" | "small" | "default" | "large";
 }
 
 // Generate a deterministic background color based on username
@@ -44,6 +44,7 @@ export default function UserAvatar({ username, avatarUrl, size = "default" }: Us
   const initials = getInitials(username);
   
   const sizeClass = {
+    xs: "h-6 w-6 text-[10px]",
     small: "h-8 w-8 text-xs",
     default: "h-10 w-10 text-sm",
     large: "h-14 w-14 text-base",

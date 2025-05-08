@@ -11,7 +11,7 @@ import UserAvatar from "@/components/user-avatar";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MessageSquare, Users, UserPlus } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 
 import { RoomWithDetails } from "@shared/schema";
 
@@ -120,33 +120,13 @@ export default function Sidebar({
         </div>
       </div>
 
-      {/* Tabs for Rooms and Direct Messages */}
-      <div className="border-b border-gray-200 dark:border-gray-700">
-        <Tabs defaultValue="rooms" value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full rounded-none border-b border-gray-200 dark:border-gray-700">
-            <TabsTrigger
-              value="rooms"
-              className="flex-1 data-[state=active]:bg-transparent"
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Rooms
-            </TabsTrigger>
-            <TabsTrigger
-              value="direct"
-              className="flex-1 data-[state=active]:bg-transparent"
-            >
-              <MessageSquare className="h-4 w-4 mr-2" />
-              Messages
-            </TabsTrigger>
-            <TabsTrigger
-              value="friends"
-              className="flex-1 data-[state=active]:bg-transparent"
-            >
-              <UserPlus className="h-4 w-4 mr-2" />
-              Friends
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+      {/* Tab title */}
+      <div className="border-b border-gray-200 dark:border-gray-700 py-2 px-4">
+        <h2 className="text-lg font-semibold">
+          {activeTab === 'rooms' ? 'Rooms' : 
+           activeTab === 'direct' ? 'Messages' : 
+           activeTab === 'friends' ? 'Friends' : 'Profile'}
+        </h2>
       </div>
       
       <ScrollArea className="flex-1">
