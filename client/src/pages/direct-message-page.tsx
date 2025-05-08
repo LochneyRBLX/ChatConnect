@@ -331,6 +331,7 @@ export default function DirectMessagePage() {
                             onDeleteMessage={handleDeleteMessage}
                             onEditMessage={handleEditMessage}
                             showAvatar={message.senderId !== currentUser?.id}
+                            showUserInfo={true}
                             isDirectMessage={true}
                             isRead={message.isRead}
                           />
