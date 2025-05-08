@@ -198,7 +198,7 @@ export default function DirectMessagePage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen w-full overflow-hidden">
       {/* Start DM Modal */}
       {showStartDmModal && currentUser && (
         <StartDmModal 
@@ -221,7 +221,7 @@ export default function DirectMessagePage() {
       </div>
       
       {/* Main content */}
-      <main className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <main className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50 dark:bg-gray-900">
         {/* Header */}
         <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 flex items-center">
           <Button 
