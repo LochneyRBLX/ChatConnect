@@ -193,7 +193,12 @@ export default function MessageItem({
           <div className="space-y-2 max-w-md">
             <div className="flex items-baseline justify-end">
               <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
-              <span className="font-medium text-sm">{shouldShowUserInfo ? "You" : ""}</span>
+              {shouldShowUserInfo && (
+                <span className="font-medium text-sm">
+                  You
+                  <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
+                </span>
+              )}
             </div>
             
             <div className="flex items-start space-x-2">
@@ -263,11 +268,103 @@ export default function MessageItem({
       <div className="flex-1 space-y-2">
         <div className="flex items-baseline">
           {shouldShowUserInfo && (
-            <span className="font-medium text-sm">{message.user.displayName}</span>
+            <button className="font-medium text-sm hover:text-primary hover:underline focus:outline-none focus:text-primary focus:underline cursor-pointer" 
+              onClick={() => {
+                // Open user profile or friend actions menu
+                const userElement = document.getElementById(`user-actions-${message.user.id}`);
+                if (userElement) {
+                  userElement.classList.toggle('hidden');
+                }
+              }}
+            >
+              {message.user.displayName}
+              <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
+            </button>
           )}
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
         </div>
+        
+        {/* Hidden user actions menu that appears when username is clicked */}
+        {shouldShowUserInfo && (
+          <div id={`user-actions-${message.user.id}`} className="hidden mb-2 p-2 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
+              <UserAvatar username={message.user.displayName} size="small" />
+              <div>
+                <div className="font-medium">{message.user.displayName}</div>
+                <div className="text-xs text-gray-500">@{message.user.username}</div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1">
+              <button className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+                Send Direct Message
+              </button>
+              <button className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="8.5" cy="7" r="4" />
+                  <line x1="20" y1="8" x2="20" y2="14" />
+                  <line x1="23" y1="11" x2="17" y2="11" />
+                </svg>
+                Add Friend
+              </button>
+              <button className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" />
+                  <path d="M12 16v-4" />
+                  <path d="M12 8h.01" />
+                </svg>
+                View Profile
+              </button>
+            </div>
+          </div>
+        )}
+        
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
+          {message.attachment && (
+            <div className="mb-2">
+              {message.attachment.fileType.startsWith('image/') ? (
+                <img 
+                  src={message.attachment.fileUrl} 
+                  alt="Attached image" 
+                  className="max-w-full rounded-lg max-h-[300px] object-contain"
+                  onLoad={(e) => {
+                    // Force scroll to bottom when image loads
+                    const messagesEnd = document.getElementById('messages-end');
+                    if (messagesEnd) messagesEnd.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                />
+              ) : message.attachment.fileType.startsWith('video/') ? (
+                <video 
+                  src={message.attachment.fileUrl} 
+                  controls
+                  className="max-w-full rounded-lg max-h-[300px]"
+                />
+              ) : (
+                <a 
+                  href={message.attachment.fileUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="flex items-center p-2 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                  </svg>
+                  <div className="overflow-hidden">
+                    <div className="text-sm font-medium truncate">{message.attachment.fileName}</div>
+                    <div className="text-xs text-gray-500">{(message.attachment.fileSize / 1024).toFixed(1)} KB</div>
+                  </div>
+                </a>
+              )}
+            </div>
+          )}
           <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
           {message.edited && (
             <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>

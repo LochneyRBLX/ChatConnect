@@ -121,7 +121,7 @@ export default function ProfilePage() {
           <CardHeader>
             <CardTitle>Profile Picture</CardTitle>
             <CardDescription>
-              Choose an image URL for your profile picture.
+              Upload or enter a URL for your profile picture
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
@@ -132,7 +132,58 @@ export default function ProfilePage() {
                 size="large" 
               />
             </div>
-            <div className="w-full">
+            <div className="w-full space-y-4">
+              {/* File Upload */}
+              <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <Input 
+                  type="file" 
+                  id="avatar-upload" 
+                  className="hidden" 
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    
+                    // Create form data
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    
+                    try {
+                      // Upload the file
+                      const response = await fetch('/api/attachments', {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'include'
+                      });
+                      
+                      if (!response.ok) throw new Error('Failed to upload image');
+                      
+                      const data = await response.json();
+                      const fileUrl = data.fileUrl;
+                      
+                      // Update avatar preview and form value
+                      setAvatarPreview(fileUrl);
+                      form.setValue("avatarUrl", fileUrl);
+                    } catch (error) {
+                      console.error("Error uploading avatar:", error);
+                      // You can display an error toast here
+                    }
+                  }}
+                />
+                <label htmlFor="avatar-upload" className="flex flex-col items-center gap-2">
+                  <Upload className="h-8 w-8 text-gray-400" />
+                  <span className="text-sm font-medium">Click to upload an image</span>
+                  <span className="text-xs text-gray-500">(JPG, PNG, GIF up to 5MB)</span>
+                </label>
+              </div>
+              
+              {/* OR divider */}
+              <div className="relative flex items-center justify-center">
+                <div className="border-t border-gray-300 dark:border-gray-700 w-full"></div>
+                <span className="bg-background px-2 text-xs text-gray-500 absolute">or enter URL</span>
+              </div>
+              
+              {/* URL Input */}
               <Input
                 placeholder="Enter image URL"
                 value={form.watch("avatarUrl") || ""}
