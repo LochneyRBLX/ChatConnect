@@ -308,7 +308,7 @@ export default function MessageItem({
                     userElement.classList.add('hidden');
                   }
                   // Navigate to direct message
-                  navigate(`/direct-message/${message.user.id}`);
+                  navigate(`/dm/${message.user.id}`);
                 }}
               >
                 <MessageSquare className="w-4 h-4" />

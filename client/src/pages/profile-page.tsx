@@ -56,6 +56,7 @@ export default function ProfilePage() {
   const { user, isLoading } = useAuth();
   const { profileMutation, avatarMutation } = useProfileUpdate();
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [isEditMode, setIsEditMode] = useState<boolean>(false);
   const { toast } = useToast();
   
   // Get profile ID from URL params
@@ -200,10 +201,33 @@ export default function ProfilePage() {
         </Link>
         {isOwnProfile ? (
           <>
-            <h1 className="text-3xl font-bold mb-2">Edit Profile</h1>
+            <h1 className="text-3xl font-bold mb-2">Your Profile</h1>
             <p className="text-muted-foreground">
-              Update your profile information and appearance
+              View and update your profile information
             </p>
+            <div className="mt-4 inline-block">
+              <Button 
+                className="gap-2"
+                onClick={() => setIsEditMode(!isEditMode)}
+              >
+                {isEditMode ? (
+                  <>
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 6l6 6-6 6"></path>
+                    </svg>
+                    View Profile
+                  </>
+                ) : (
+                  <>
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    Edit Profile
+                  </>
+                )}
+              </Button>
+            </div>
           </>
         ) : (
           <>
@@ -241,8 +265,37 @@ export default function ProfilePage() {
               />
             </div>
             
-            {isOwnProfile ? (
-              // Avatar upload UI for own profile
+            {!isOwnProfile ? (
+              // User info display for others' profiles
+              <div className="w-full">
+                <div className="flex flex-col items-center mb-4">
+                  <h2 className="text-xl font-medium mb-1">{displayedUser?.displayName}</h2>
+                  <p className="text-sm text-muted-foreground">@{displayedUser?.username}</p>
+                </div>
+                
+                <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className={`w-3 h-3 rounded-full ${
+                      displayedUser?.status === 'ONLINE' ? 'bg-green-500' : 
+                      displayedUser?.status === 'AWAY' ? 'bg-yellow-500' :
+                      displayedUser?.status === 'BUSY' ? 'bg-red-500' : 'bg-gray-500'
+                    }`}></div>
+                    <span className="font-medium">{
+                      displayedUser?.status === 'ONLINE' ? 'Online' : 
+                      displayedUser?.status === 'AWAY' ? 'Away' :
+                      displayedUser?.status === 'BUSY' ? 'Busy' : 'Offline'
+                    }</span>
+                  </div>
+                  
+                  {displayedUser?.statusMessage && (
+                    <div className="bg-gray-100 dark:bg-gray-800 p-3 rounded-md">
+                      <p className="text-sm italic">"{displayedUser.statusMessage}"</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : isEditMode ? (
+              // Avatar upload UI for editing
               <div className="w-full space-y-4">
                 {/* File Upload */}
                 <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
@@ -310,32 +363,23 @@ export default function ProfilePage() {
                 </p>
               </div>
             ) : (
-              // User info display for others' profiles
+              // Own profile view mode
               <div className="w-full">
                 <div className="flex flex-col items-center mb-4">
                   <h2 className="text-xl font-medium mb-1">{displayedUser?.displayName}</h2>
                   <p className="text-sm text-muted-foreground">@{displayedUser?.username}</p>
                 </div>
                 
-                <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className={`w-3 h-3 rounded-full ${
-                      displayedUser?.status === 'ONLINE' ? 'bg-green-500' : 
-                      displayedUser?.status === 'AWAY' ? 'bg-yellow-500' :
-                      displayedUser?.status === 'BUSY' ? 'bg-red-500' : 'bg-gray-500'
-                    }`}></div>
-                    <span className="font-medium">{
-                      displayedUser?.status === 'ONLINE' ? 'Online' : 
-                      displayedUser?.status === 'AWAY' ? 'Away' :
-                      displayedUser?.status === 'BUSY' ? 'Busy' : 'Offline'
-                    }</span>
-                  </div>
-                  
-                  {displayedUser?.statusMessage && (
-                    <div className="bg-gray-100 dark:bg-gray-800 p-3 rounded-md">
-                      <p className="text-sm italic">"{displayedUser.statusMessage}"</p>
-                    </div>
-                  )}
+                <div className="mt-2 flex justify-center">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => setIsEditMode(true)}
+                  >
+                    <Camera className="h-3 w-3 mr-1" />
+                    Change Avatar
+                  </Button>
                 </div>
               </div>
             )}
@@ -347,115 +391,178 @@ export default function ProfilePage() {
             <CardHeader>
               <CardTitle>Profile Information</CardTitle>
               <CardDescription>
-                Customize how others see you on ChillZone
+                {isEditMode ? "Customize how others see you on ChillZone" : "Your profile information"}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="displayName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Display Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Your display name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="status"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Status</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
+              {isEditMode ? (
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="displayName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Display Name</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select status" />
-                            </SelectTrigger>
+                            <Input placeholder="Your display name" {...field} />
                           </FormControl>
-                          <SelectContent>
-                            <SelectItem value={USER_STATUS.ONLINE}>Online</SelectItem>
-                            <SelectItem value={USER_STATUS.AWAY}>Away</SelectItem>
-                            <SelectItem value={USER_STATUS.BUSY}>Busy</SelectItem>
-                            <SelectItem value={USER_STATUS.OFFLINE}>Offline</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="statusMessage"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Status Message</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="What are you up to?"
-                            {...field}
-                            value={field.value || ""}
-                            className="resize-none"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="status"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Status</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select status" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value={USER_STATUS.ONLINE}>Online</SelectItem>
+                              <SelectItem value={USER_STATUS.AWAY}>Away</SelectItem>
+                              <SelectItem value={USER_STATUS.BUSY}>Busy</SelectItem>
+                              <SelectItem value={USER_STATUS.OFFLINE}>Offline</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="theme"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Theme Preference</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
+                    <FormField
+                      control={form.control}
+                      name="statusMessage"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Status Message</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select theme" />
-                            </SelectTrigger>
+                            <Textarea
+                              placeholder="What are you up to?"
+                              {...field}
+                              value={field.value || ""}
+                              className="resize-none"
+                            />
                           </FormControl>
-                          <SelectContent>
-                            <SelectItem value={THEME_OPTIONS.DEFAULT}>Default</SelectItem>
-                            <SelectItem value={THEME_OPTIONS.DARK}>Dark</SelectItem>
-                            <SelectItem value={THEME_OPTIONS.LIGHT}>Light</SelectItem>
-                            <SelectItem value={THEME_OPTIONS.BLUE}>Blue</SelectItem>
-                            <SelectItem value={THEME_OPTIONS.PURPLE}>Purple</SelectItem>
-                            <SelectItem value={THEME_OPTIONS.GREEN}>Green</SelectItem>
-                            <SelectItem value={THEME_OPTIONS.ORANGE}>Orange</SelectItem>
-                            <SelectItem value={THEME_OPTIONS.RED}>Red</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
+                    <FormField
+                      control={form.control}
+                      name="theme"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Theme Preference</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select theme" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value={THEME_OPTIONS.DEFAULT}>Default</SelectItem>
+                              <SelectItem value={THEME_OPTIONS.DARK}>Dark</SelectItem>
+                              <SelectItem value={THEME_OPTIONS.LIGHT}>Light</SelectItem>
+                              <SelectItem value={THEME_OPTIONS.BLUE}>Blue</SelectItem>
+                              <SelectItem value={THEME_OPTIONS.PURPLE}>Purple</SelectItem>
+                              <SelectItem value={THEME_OPTIONS.GREEN}>Green</SelectItem>
+                              <SelectItem value={THEME_OPTIONS.ORANGE}>Orange</SelectItem>
+                              <SelectItem value={THEME_OPTIONS.RED}>Red</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button 
+                      type="submit" 
+                      className="w-full"
+                      disabled={profileMutation.isPending || avatarMutation.isPending}
+                      onClick={() => {
+                        // After saving, switch to view mode
+                        if (!profileMutation.isPending && !avatarMutation.isPending) {
+                          setTimeout(() => setIsEditMode(false), 300);
+                        }
+                      }}
+                    >
+                      {(profileMutation.isPending || avatarMutation.isPending) && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Save Changes
+                    </Button>
+                  </form>
+                </Form>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-1">Username</h3>
+                      <p className="text-base">@{displayedUser?.username}</p>
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-1">Display Name</h3>
+                      <p className="text-base">{displayedUser?.displayName}</p>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-1">Status</h3>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-3 h-3 rounded-full ${
+                        displayedUser?.status === 'ONLINE' ? 'bg-green-500' : 
+                        displayedUser?.status === 'AWAY' ? 'bg-yellow-500' :
+                        displayedUser?.status === 'BUSY' ? 'bg-red-500' : 'bg-gray-500'
+                      }`}></div>
+                      <span>{
+                        displayedUser?.status === 'ONLINE' ? 'Online' : 
+                        displayedUser?.status === 'AWAY' ? 'Away' :
+                        displayedUser?.status === 'BUSY' ? 'Busy' : 'Offline'
+                      }</span>
+                    </div>
+                  </div>
+                  
+                  {displayedUser?.statusMessage && (
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-1">Status Message</h3>
+                      <div className="bg-gray-100 dark:bg-gray-800 p-3 rounded-md">
+                        <p className="text-sm italic">"{displayedUser.statusMessage}"</p>
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-1">Theme Preference</h3>
+                    <p className="capitalize">{displayedUser?.theme?.toLowerCase().replace('_', ' ')}</p>
+                  </div>
+                  
                   <Button 
-                    type="submit" 
-                    className="w-full"
-                    disabled={profileMutation.isPending || avatarMutation.isPending}
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => setIsEditMode(true)}
                   >
-                    {(profileMutation.isPending || avatarMutation.isPending) && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Save Changes
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    Edit Details
                   </Button>
-                </form>
-              </Form>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
