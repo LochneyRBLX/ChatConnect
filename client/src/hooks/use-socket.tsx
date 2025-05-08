@@ -1,6 +1,6 @@
-import { useAuth } from "@/hooks/use-auth";
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "./use-toast";
+import { useAuth } from "./use-auth";
 import { ActiveRoomMember, DirectMessageWithUser, MessageWithUser } from "@shared/schema";
 
 type SocketContextType = {
@@ -16,6 +16,7 @@ type SocketContextType = {
   sendDirectMessage: (receiverId: number, content: string, attachmentId?: number | null) => void;
   editDirectMessage: (messageId: number, content: string) => void;
   deleteDirectMessage: (messageId: number) => void;
+  markDirectMessageAsRead: (messageId: number) => void;
   joinDirectChat: (userId: number) => void;
   leaveDirectChat: () => void;
   roomMessages: MessageWithUser[];
@@ -438,6 +439,22 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       messageId
     }));
   };
+  
+  const markDirectMessageAsRead = (messageId: number) => {
+    if (!socketRef.current || !connected) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'mark_direct_message_read',
+      messageId
+    }));
+  };
 
   return (
     <SocketContext.Provider
@@ -454,6 +471,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         sendDirectMessage,
         editDirectMessage,
         deleteDirectMessage,
+        markDirectMessageAsRead,
         joinDirectChat,
         leaveDirectChat,
         roomMessages,

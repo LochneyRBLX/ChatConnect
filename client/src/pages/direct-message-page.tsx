@@ -32,7 +32,15 @@ export default function DirectMessagePage() {
   } = useSocket();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [messageInput, setMessageInput] = useState("");
+  // Use messages from the socket context but maintain local state for transitional messages
   const [messages, setMessages] = useState<DirectMessageWithUser[]>([]);
+  
+  // Sync with directMessages from socket context when it changes
+  useEffect(() => {
+    if (directMessages.length > 0) {
+      setMessages(directMessages);
+    }
+  }, [directMessages]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showFileUploader, setShowFileUploader] = useState(false);
   const [showStartDmModal, setShowStartDmModal] = useState(false);
@@ -87,6 +95,7 @@ export default function DirectMessagePage() {
             
             // Mark as read if the current user is the receiver
             if (currentUser && data.message.receiverId === currentUser.id && !data.message.isRead) {
+              // Send message to mark as read
               socket.send(JSON.stringify({
                 type: 'mark_direct_message_read',
                 messageId: data.message.id
