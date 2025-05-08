@@ -33,7 +33,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowLeft, Loader2, Upload, MessageSquare, UserPlus } from "lucide-react";
+import { ArrowLeft, Camera, Loader2, Upload, MessageSquare, UserPlus } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
