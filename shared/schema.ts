@@ -31,6 +31,7 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   displayName: text("display_name").notNull(),
+  avatarUrl: text("avatar_url"), // URL to profile picture
   status: text("status").default(USER_STATUS.OFFLINE).notNull(),
   statusMessage: text("status_message"),
   theme: text("theme").default(THEME_OPTIONS.DEFAULT).notNull(),

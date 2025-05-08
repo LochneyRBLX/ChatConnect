@@ -133,4 +133,78 @@ export function setupAuth(app: Express) {
     const { password, ...userWithoutPassword } = req.user as SelectUser;
     res.json(userWithoutPassword);
   });
+
+  // Update user profile (display name, status, status message, theme)
+  app.patch("/api/user/profile", async (req, res, next) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+      
+      const userId = req.user!.id;
+      const { displayName, status, statusMessage, theme } = req.body;
+      
+      // Validate required fields
+      if (!displayName) {
+        return res.status(400).json({ message: "Display name is required" });
+      }
+      
+      const updatedUser = await storage.updateUserProfile(userId, {
+        displayName,
+        status,
+        statusMessage,
+        theme
+      });
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // Update user avatar
+  app.patch("/api/user/avatar", async (req, res, next) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+      
+      const userId = req.user!.id;
+      const { avatarUrl } = req.body;
+      
+      if (!avatarUrl) {
+        return res.status(400).json({ message: "Avatar URL is required" });
+      }
+      
+      const updatedUser = await storage.updateUserAvatar(userId, avatarUrl);
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // Get users for DM search (excluding current user)
+  app.get("/api/users", async (req, res, next) => {
+    try {
+      if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+      
+      const currentUserId = req.user!.id;
+      const users = await storage.getUsers(currentUserId);
+      
+      // Return limited information about users for security
+      const sanitizedUsers = users.map(user => ({
+        id: user.id,
+        username: user.username,
+        displayName: user.displayName,
+        status: user.status,
+        statusMessage: user.statusMessage,
+        avatarUrl: user.avatarUrl
+      }));
+      
+      res.json(sanitizedUsers);
+    } catch (error) {
+      next(error);
+    }
+  });
 }

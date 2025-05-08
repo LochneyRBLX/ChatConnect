@@ -24,7 +24,15 @@ export interface IStorage {
   // User operations
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUsers(excludeUserId?: number): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserProfile(userId: number, profile: {
+    displayName: string;
+    status?: UserStatus;
+    statusMessage?: string;
+    theme?: ThemeOption;
+  }): Promise<User>;
+  updateUserAvatar(userId: number, avatarUrl: string): Promise<User>;
   updateUserStatus(userId: number, status?: UserStatus, statusMessage?: string): Promise<User>;
   updateUserTheme(userId: number, theme: ThemeOption): Promise<User>;
   
@@ -118,6 +126,54 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).find(
       (user) => user.username.toLowerCase() === username.toLowerCase()
     );
+  }
+  
+  async getUsers(excludeUserId?: number): Promise<User[]> {
+    let users = Array.from(this.users.values());
+    
+    if (excludeUserId !== undefined) {
+      users = users.filter(user => user.id !== excludeUserId);
+    }
+    
+    return users;
+  }
+  
+  async updateUserProfile(userId: number, profile: {
+    displayName: string;
+    status?: UserStatus;
+    statusMessage?: string;
+    theme?: ThemeOption;
+  }): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    
+    const updatedUser: User = {
+      ...user,
+      displayName: profile.displayName,
+      status: profile.status !== undefined ? profile.status : user.status,
+      statusMessage: profile.statusMessage !== undefined ? profile.statusMessage : user.statusMessage,
+      theme: profile.theme !== undefined ? profile.theme : user.theme
+    };
+    
+    this.users.set(userId, updatedUser);
+    return updatedUser;
+  }
+  
+  async updateUserAvatar(userId: number, avatarUrl: string): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    
+    const updatedUser: User = {
+      ...user,
+      avatarUrl
+    };
+    
+    this.users.set(userId, updatedUser);
+    return updatedUser;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
