@@ -78,9 +78,9 @@ export default function Sidebar({
       {/* User Profile */}
       <div className="p-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex flex-col space-y-3">
-          <div className="flex items-center space-x-3">
+          <Link href="/profile" className="flex items-center space-x-3 group">
             <div className="relative">
-              <UserAvatar username={currentUser.displayName} />
+              <UserAvatar username={currentUser.displayName} avatarUrl={currentUser.avatarUrl} />
               <div className={`absolute bottom-0 right-0 w-3 h-3 ${
                 currentUser.status === 'ONLINE' ? 'status-online' :
                 currentUser.status === 'AWAY' ? 'status-away' :
@@ -88,8 +88,14 @@ export default function Sidebar({
                 'status-offline'
               } rounded-full border-2 border-white dark:border-gray-800`}></div>
             </div>
-            <div>
-              <p className="font-medium text-sm">{currentUser.displayName}</p>
+            <div className="group-hover:text-primary transition-colors">
+              <p className="font-medium text-sm flex items-center gap-1">
+                {currentUser.displayName}
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-gray-400 group-hover:text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
                 {currentUser.statusMessage || (
                   <>
@@ -106,7 +112,7 @@ export default function Sidebar({
                 )}
               </p>
             </div>
-          </div>
+          </Link>
           <StatusSelector />
         </div>
       </div>

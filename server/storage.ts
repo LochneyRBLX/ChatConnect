@@ -185,7 +185,8 @@ export class MemStorage implements IStorage {
       createdAt,
       status: insertUser.status || USER_STATUS.ONLINE,
       statusMessage: insertUser.statusMessage || null,
-      theme: insertUser.theme || 'light'
+      theme: insertUser.theme || 'light',
+      avatarUrl: insertUser.avatarUrl || null
     };
     this.users.set(id, user);
     return user;
@@ -405,7 +406,8 @@ export class MemStorage implements IStorage {
       id,
       createdAt,
       isSystemMessage: insertMessage.isSystemMessage ?? false,
-      edited: false
+      edited: false,
+      attachmentId: insertMessage.attachmentId || null
     };
     
     this.messages.set(id, message);
