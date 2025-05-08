@@ -265,7 +265,8 @@ export class MemStorage implements IStorage {
       ...insertMessage,
       id,
       createdAt,
-      isSystemMessage: insertMessage.isSystemMessage ?? false
+      isSystemMessage: insertMessage.isSystemMessage ?? false,
+      edited: false
     };
     
     this.messages.set(id, message);
@@ -562,8 +563,12 @@ export class DatabaseStorage implements IStorage {
 
   // Message operations
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    // Add edited: false by default
     const [message] = await db.insert(messages)
-      .values(insertMessage)
+      .values({
+        ...insertMessage,
+        edited: false
+      })
       .returning();
     return message;
   }
