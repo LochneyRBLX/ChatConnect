@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
-import { Room } from "@shared/schema";
+import { Room, User, RoomWithDetails } from "@shared/schema";
 import { useEffect } from "react";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,11 +26,18 @@ export default function ChatRoomPage() {
   const roomId = parseInt(id);
 
   const {
-    data: rooms = [],
+    data: roomsData = [],
     isLoading: roomsLoading,
   } = useQuery<Room[]>({
     queryKey: ["/api/rooms"],
   });
+  
+  // Convert Room[] to RoomWithDetails[] for sidebar compatibility
+  const rooms: RoomWithDetails[] = roomsData.map(room => ({
+    ...room,
+    memberCount: 0,
+    unreadCount: 0
+  }));
 
   const {
     data: room,
@@ -90,7 +97,7 @@ export default function ChatRoomPage() {
           rooms={rooms}
           onCreateRoom={() => {}}
           onJoinRoom={() => {}}
-          currentUser={user!}
+          currentUser={user as Omit<User, "password">}
           onLogout={handleLogout}
           activeRoomId={roomId}
         />
@@ -160,7 +167,7 @@ export default function ChatRoomPage() {
         
         <div className="flex-1 flex overflow-hidden">
           {/* Chat window */}
-          <ChatWindow roomName={room.name} currentUser={user!} />
+          <ChatWindow roomName={room.name} currentUser={user as Omit<User, "password">} />
           
           {/* Active members sidebar */}
           <div className={`

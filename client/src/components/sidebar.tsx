@@ -8,8 +8,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import ThemeToggle from "@/components/theme-toggle";
 import UserAvatar from "@/components/user-avatar";
 
+import { RoomWithDetails } from "@shared/schema";
+
 interface SidebarProps {
-  rooms: Room[];
+  rooms: RoomWithDetails[];
   onCreateRoom: () => void;
   onJoinRoom: () => void;
   currentUser: Omit<User, "password">;
