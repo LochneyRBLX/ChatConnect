@@ -9,6 +9,7 @@ import AuthPage from "@/pages/auth-page";
 import ChatRoomPage from "@/pages/chat-room-page";
 import InvitePage from "@/pages/invite-page";
 import DirectMessagePage from "@/pages/direct-message-page";
+import ProfilePage from "@/pages/profile-page";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { AuthProvider } from "@/hooks/use-auth";
 import { SocketProvider } from "@/hooks/use-socket";

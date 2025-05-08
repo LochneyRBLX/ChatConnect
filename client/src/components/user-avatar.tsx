@@ -1,7 +1,8 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface UserAvatarProps {
   username: string;
+  avatarUrl?: string | null;
   size?: "default" | "small" | "large";
 }
 
@@ -38,7 +39,7 @@ const getInitials = (name: string): string => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
-export default function UserAvatar({ username, size = "default" }: UserAvatarProps) {
+export default function UserAvatar({ username, avatarUrl, size = "default" }: UserAvatarProps) {
   const colorClass = generateColor(username);
   const initials = getInitials(username);
   
@@ -50,6 +51,7 @@ export default function UserAvatar({ username, size = "default" }: UserAvatarPro
   
   return (
     <Avatar className={sizeClass}>
+      {avatarUrl && <AvatarImage src={avatarUrl} alt={username} />}
       <AvatarFallback className={colorClass}>
         {initials}
       </AvatarFallback>
