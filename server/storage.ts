@@ -1,4 +1,12 @@
-import { messages, rooms, roomMembers, users, type User, type InsertUser, type Room, type InsertRoom, type RoomMember, type InsertRoomMember, type Message, type InsertMessage, type RoomWithDetails, type MessageWithUser, type ActiveRoomMember } from "@shared/schema";
+import { 
+  messages, rooms, roomMembers, messageReactions, users, 
+  type User, type InsertUser, 
+  type Room, type InsertRoom, 
+  type RoomMember, type InsertRoomMember, 
+  type Message, type InsertMessage, 
+  type MessageReaction, type InsertMessageReaction, type MessageReactionWithUser,
+  type RoomWithDetails, type MessageWithUser, type ActiveRoomMember 
+} from "@shared/schema";
 import { randomBytes } from "crypto";
 import { db, pool } from "./db";
 import { eq, and, desc, asc, sql, isNull, count } from "drizzle-orm";
@@ -34,6 +42,11 @@ export interface IStorage {
   deleteMessage(messageId: number): Promise<void>;
   getRoomMessages(roomId: number, limit?: number): Promise<MessageWithUser[]>;
   
+  // Message Reaction operations
+  addReaction(messageId: number, userId: number, emoji: string): Promise<MessageReaction>;
+  removeReaction(messageId: number, userId: number, emoji: string): Promise<void>;
+  getMessageReactions(messageId: number): Promise<MessageReactionWithUser[]>;
+  
   // Other operations
   generateInviteCode(): string;
 
@@ -46,10 +59,12 @@ export class MemStorage implements IStorage {
   private rooms: Map<number, Room>;
   private roomMembers: Map<number, RoomMember>;
   private messages: Map<number, Message>;
+  private messageReactions: Map<number, MessageReaction>;
   private nextUserId: number;
   private nextRoomId: number;
   private nextRoomMemberId: number;
   private nextMessageId: number;
+  private nextReactionId: number;
   sessionStore: any;
 
   constructor() {
@@ -57,10 +72,12 @@ export class MemStorage implements IStorage {
     this.rooms = new Map();
     this.roomMembers = new Map();
     this.messages = new Map();
+    this.messageReactions = new Map();
     this.nextUserId = 1;
     this.nextRoomId = 1;
     this.nextRoomMemberId = 1;
     this.nextMessageId = 1;
+    this.nextReactionId = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // prune expired entries every 24h
     });
@@ -303,14 +320,83 @@ export class MemStorage implements IStorage {
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .slice(-limit);
     
-    return roomMessages.map(message => {
+    return Promise.all(roomMessages.map(async message => {
       const user = this.users.get(message.userId);
+      const reactions = await this.getMessageReactions(message.id);
+      
       return {
         ...message,
         user: {
           id: user!.id,
           username: user!.username,
           displayName: user!.displayName
+        },
+        reactions
+      };
+    }));
+  }
+  
+  // Message Reaction operations
+  async addReaction(messageId: number, userId: number, emoji: string): Promise<MessageReaction> {
+    // Check if the message exists
+    const message = this.messages.get(messageId);
+    if (!message) {
+      throw new Error('Message not found');
+    }
+    
+    // Check if the user exists
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    
+    // Check if this exact reaction already exists
+    const existingReaction = Array.from(this.messageReactions.values()).find(
+      r => r.messageId === messageId && r.userId === userId && r.emoji === emoji
+    );
+    
+    if (existingReaction) {
+      return existingReaction;
+    }
+    
+    // Create a new reaction
+    const id = this.nextReactionId++;
+    const createdAt = new Date();
+    
+    const reaction: MessageReaction = {
+      id,
+      messageId,
+      userId,
+      emoji,
+      createdAt
+    };
+    
+    this.messageReactions.set(id, reaction);
+    return reaction;
+  }
+  
+  async removeReaction(messageId: number, userId: number, emoji: string): Promise<void> {
+    const reactionToRemove = Array.from(this.messageReactions.values()).find(
+      r => r.messageId === messageId && r.userId === userId && r.emoji === emoji
+    );
+    
+    if (reactionToRemove) {
+      this.messageReactions.delete(reactionToRemove.id);
+    }
+  }
+  
+  async getMessageReactions(messageId: number): Promise<MessageReactionWithUser[]> {
+    const reactions = Array.from(this.messageReactions.values())
+      .filter(reaction => reaction.messageId === messageId);
+    
+    return reactions.map(reaction => {
+      const user = this.users.get(reaction.userId)!;
+      return {
+        ...reaction,
+        user: {
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName
         }
       };
     });
@@ -611,8 +697,89 @@ export class DatabaseStorage implements IStorage {
     .orderBy(asc(messages.createdAt))
     .limit(limit);
 
-    return result.map(({ message, user }) => ({
-      ...message,
+    return Promise.all(result.map(async ({ message, user }) => {
+      const reactions = await this.getMessageReactions(message.id);
+      return {
+        ...message,
+        user,
+        reactions
+      };
+    }));
+  }
+  
+  // Message Reaction operations
+  async addReaction(messageId: number, userId: number, emoji: string): Promise<MessageReaction> {
+    // Check if the message exists
+    const message = await this.getMessage(messageId);
+    if (!message) {
+      throw new Error('Message not found');
+    }
+    
+    // Check if the user exists
+    const user = await this.getUser(userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    
+    try {
+      // Check if this reaction already exists (will fail because of unique constraint if it does)
+      const [reaction] = await db.insert(messageReactions)
+        .values({
+          messageId,
+          userId,
+          emoji,
+          createdAt: new Date()
+        })
+        .returning();
+      
+      return reaction;
+    } catch (error) {
+      // If we hit the unique constraint, just return the existing reaction
+      const [existingReaction] = await db.select()
+        .from(messageReactions)
+        .where(
+          and(
+            eq(messageReactions.messageId, messageId),
+            eq(messageReactions.userId, userId),
+            eq(messageReactions.emoji, emoji)
+          )
+        );
+      
+      if (existingReaction) {
+        return existingReaction;
+      }
+      
+      // If it was a different error, rethrow it
+      throw error;
+    }
+  }
+  
+  async removeReaction(messageId: number, userId: number, emoji: string): Promise<void> {
+    await db.delete(messageReactions)
+      .where(
+        and(
+          eq(messageReactions.messageId, messageId),
+          eq(messageReactions.userId, userId),
+          eq(messageReactions.emoji, emoji)
+        )
+      );
+  }
+  
+  async getMessageReactions(messageId: number): Promise<MessageReactionWithUser[]> {
+    const result = await db.select({
+      reaction: messageReactions,
+      user: {
+        id: users.id,
+        username: users.username,
+        displayName: users.displayName
+      }
+    })
+    .from(messageReactions)
+    .innerJoin(users, eq(messageReactions.userId, users.id))
+    .where(eq(messageReactions.messageId, messageId));
+    
+    return result.map(({ reaction, user }) => ({
+      ...reaction,
       user
     }));
   }
