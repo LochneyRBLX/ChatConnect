@@ -294,6 +294,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User profile endpoints
+  app.patch("/api/user/profile", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user!.id;
+      const { displayName, status, statusMessage, theme } = req.body;
+      
+      if (!displayName || typeof displayName !== 'string') {
+        return res.status(400).json({ message: "Display name is required" });
+      }
+      
+      // Update user profile
+      const user = await storage.updateUserProfile(userId, {
+        displayName,
+        status,
+        statusMessage,
+        theme
+      });
+      
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating user profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+  
+  app.patch("/api/user/avatar", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user!.id;
+      const { avatarUrl } = req.body;
+      
+      if (!avatarUrl || typeof avatarUrl !== 'string') {
+        return res.status(400).json({ message: "Avatar URL is required" });
+      }
+      
+      // Update user avatar
+      const user = await storage.updateUserAvatar(userId, avatarUrl);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating user avatar:", error);
+      res.status(500).json({ message: "Failed to update avatar" });
+    }
+  });
+
   // User status and theme endpoints
   app.patch("/api/user/status", isAuthenticated, async (req, res) => {
     try {
