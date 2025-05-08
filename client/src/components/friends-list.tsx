@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { UserStatus } from './user-status';
 
 interface FriendsListProps {
-  currentUser: User;
+  currentUser: Omit<User, "password">;
 }
 
 export default function FriendsList({ currentUser }: FriendsListProps) {
