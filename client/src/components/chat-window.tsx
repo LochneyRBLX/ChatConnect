@@ -10,7 +10,7 @@ import MessageItem from "@/components/message-item";
 
 interface ChatWindowProps {
   roomName: string;
-  currentUser: User;
+  currentUser: Omit<User, "password">;
 }
 
 export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {

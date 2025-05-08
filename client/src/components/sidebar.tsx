@@ -12,7 +12,7 @@ interface SidebarProps {
   rooms: Room[];
   onCreateRoom: () => void;
   onJoinRoom: () => void;
-  currentUser: User;
+  currentUser: Omit<User, "password">;
   onLogout: () => void;
   activeRoomId?: number;
 }

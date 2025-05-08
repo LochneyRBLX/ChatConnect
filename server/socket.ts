@@ -10,24 +10,15 @@ interface ClientInfo {
 
 export function setupWebSockets(server: HttpServer) {
   console.log('Setting up WebSocket server');
-  const wss = new WebSocketServer({ noServer: true });
-  const clients = new Map<WebSocket, ClientInfo>();
-
-  server.on('upgrade', (request, socket, head) => {
-    const { pathname } = parse(request.url || '', true);
-    console.log(`WebSocket upgrade request for path: ${pathname}`);
-    
-    // Handle websocket connections
-    if (pathname === '/ws') {
-      console.log('WebSocket connection attempt for /ws path');
-      wss.handleUpgrade(request, socket, head, (ws) => {
-        wss.emit('connection', ws, request);
-      });
-    } else {
-      console.log(`Rejecting WebSocket connection for invalid path: ${pathname}`);
-      socket.destroy();
-    }
+  // Create a WebSocket server directly with the path option
+  const wss = new WebSocketServer({ 
+    server, 
+    path: '/ws' 
   });
+  
+  const clients = new Map<WebSocket, ClientInfo>();
+  
+  console.log('WebSocket server configured with path: /ws');
 
   wss.on('connection', (ws: WebSocket) => {
     console.log('New WebSocket connection established');
