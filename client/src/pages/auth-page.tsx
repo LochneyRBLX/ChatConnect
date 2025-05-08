@@ -66,14 +66,14 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row">
+    <div className="min-h-screen w-full flex flex-col md:flex-row overflow-auto">
       {/* Hero section */}
-      <div className="w-full md:w-1/2 bg-primary-500 text-white p-8 flex items-center justify-center">
-        <div className="max-w-md mx-auto text-center">
+      <div className="w-full md:w-1/2 bg-primary-500 text-white p-8 flex items-center justify-center min-h-screen">
+        <div className="max-w-md mx-auto text-center py-8">
           <div className="mb-6 inline-block p-4 bg-white/10 rounded-full">
             <MessageSquareText className="h-12 w-12" />
           </div>
-          <h1 className="text-4xl font-bold mb-4">ChatRooms</h1>
+          <h1 className="text-4xl font-bold mb-4">ChillZone</h1>
           <p className="text-xl mb-6">
             Connect with friends and colleagues in private chatrooms. Create your own room or join existing ones with invite codes.
           </p>
@@ -102,14 +102,14 @@ export default function AuthPage() {
       </div>
 
       {/* Auth forms */}
-      <div className="w-full md:w-1/2 p-8 flex items-center justify-center relative">
+      <div className="w-full md:w-1/2 p-8 flex items-center justify-center relative min-h-screen">
         <div className="absolute top-4 right-4">
           <ThemeToggle />
         </div>
         
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center">Welcome to ChatRooms</CardTitle>
+            <CardTitle className="text-2xl font-bold text-center">Welcome to ChillZone</CardTitle>
             <CardDescription className="text-center">
               Sign in or create an account to get started
             </CardDescription>

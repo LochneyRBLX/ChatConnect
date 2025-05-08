@@ -116,8 +116,6 @@
 
   html, body, #root {
     @apply h-full w-full m-0 p-0;
-    height: 100vh;
-    max-height: 100vh;
   }
 
   body {
@@ -125,14 +123,10 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    position: fixed;
-    inset: 0;
   }
 
   #root {
     @apply flex flex-col;
     flex: 1;
-    overflow: hidden;
   }
 }
