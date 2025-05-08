@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RoomWithDetails } from "@shared/schema";
 import { Link, useLocation } from "wouter";
-import { Loader2, Plus, Link as LinkIcon } from "lucide-react";
+import { Loader2, Plus, Link as LinkIcon, MessageSquare } from "lucide-react";
 import { format, isToday, isYesterday } from "date-fns";
 import { Separator } from "@/components/ui/separator";
 import CreateRoomModal from "@/components/create-room-modal";
 import JoinRoomModal from "@/components/join-room-modal";
+import StartDmModal from "@/components/start-dm-modal";
 import Sidebar from "@/components/sidebar";
 import UserAvatar from "@/components/user-avatar";
 import ThemeToggle from "@/components/theme-toggle";
@@ -18,6 +19,7 @@ export default function HomePage() {
   const [, navigate] = useLocation();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
+  const [showStartDmModal, setShowStartDmModal] = useState(false);
 
   const {
     data: rooms = [],
@@ -63,6 +65,7 @@ export default function HomePage() {
           onJoinRoom={() => setShowJoinModal(true)}
           currentUser={user!}
           onLogout={handleLogout}
+          onStartDirectMessage={() => setShowStartDmModal(true)}
         />
       </div>
 
@@ -190,6 +193,9 @@ export default function HomePage() {
           <Button variant="outline" className="flex-1" onClick={() => setShowJoinModal(true)}>
             <LinkIcon className="mr-2 h-4 w-4" /> Join Room
           </Button>
+          <Button variant="secondary" className="flex-1" onClick={() => setShowStartDmModal(true)}>
+            <MessageSquare className="mr-2 h-4 w-4" /> Message
+          </Button>
         </div>
       </main>
 
@@ -204,6 +210,16 @@ export default function HomePage() {
         <JoinRoomModal
           onClose={() => setShowJoinModal(false)}
           onSuccess={handleJoinRoomSuccess}
+        />
+      )}
+      
+      {showStartDmModal && (
+        <StartDmModal
+          onClose={() => setShowStartDmModal(false)}
+          onSuccess={(userId) => {
+            setShowStartDmModal(false);
+            navigate(`/dm/${userId}`);
+          }}
         />
       )}
     </div>

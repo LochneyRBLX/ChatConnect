@@ -8,6 +8,7 @@ import HomePage from "@/pages/home-page";
 import AuthPage from "@/pages/auth-page";
 import ChatRoomPage from "@/pages/chat-room-page";
 import InvitePage from "@/pages/invite-page";
+import DirectMessagePage from "@/pages/direct-message-page";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { AuthProvider } from "@/hooks/use-auth";
 import { SocketProvider } from "@/hooks/use-socket";
@@ -18,6 +19,7 @@ function Router() {
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/room/:id" component={ChatRoomPage} />
       <ProtectedRoute path="/invite/:code" component={InvitePage} />
+      <ProtectedRoute path="/dm/:userId" component={DirectMessagePage} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>
