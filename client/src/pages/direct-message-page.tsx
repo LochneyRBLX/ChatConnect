@@ -1,0 +1,397 @@
+import { useState, useEffect, useRef } from "react";
+import { useParams, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { useSocket } from "@/hooks/use-socket";
+import { DirectMessageWithUser, User } from "@shared/schema";
+import { Loader2, ArrowLeft, Paperclip, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import Sidebar from "@/components/sidebar";
+import UserAvatar from "@/components/user-avatar";
+import MessageItem from "@/components/message-item";
+import EmojiPicker from "@/components/emoji-picker";
+import FileUploader from "@/components/file-uploader";
+import { format } from "date-fns";
+
+export default function DirectMessagePage() {
+  const { userId } = useParams();
+  const [, navigate] = useLocation();
+  const { user: currentUser, logoutMutation } = useAuth();
+  const { socket, connected } = useSocket();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [messageInput, setMessageInput] = useState("");
+  const [messages, setMessages] = useState<DirectMessageWithUser[]>([]);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [showFileUploader, setShowFileUploader] = useState(false);
+  const [attachmentId, setAttachmentId] = useState<number | null>(null);
+  
+  // Fetch rooms for the sidebar
+  const {
+    data: rooms = [],
+    refetch: refetchRooms
+  } = useQuery({
+    queryKey: ["/api/rooms"],
+  });
+  
+  // Fetch the other user's details
+  const {
+    data: otherUser,
+    isLoading: isLoadingUser,
+    isError: isErrorUser
+  } = useQuery<Omit<User, "password">>({
+    queryKey: [`/api/users/${userId}`],
+    enabled: !!userId,
+  });
+  
+  useEffect(() => {
+    if (socket && connected && userId) {
+      // Join the direct chat
+      socket.send(JSON.stringify({
+        type: 'join_direct_chat',
+        userId: parseInt(userId)
+      }));
+      
+      // Clean up when leaving
+      return () => {
+        socket.send(JSON.stringify({
+          type: 'leave_direct_chat'
+        }));
+      };
+    }
+  }, [socket, connected, userId]);
+  
+  useEffect(() => {
+    if (socket && connected) {
+      const handleMessage = (event: MessageEvent) => {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === 'direct_chat_history') {
+          setMessages(data.messages);
+          setTimeout(() => scrollToBottom(), 100);
+        } else if (data.type === 'direct_message') {
+          if (
+            data.message.senderId === parseInt(userId) || 
+            data.message.receiverId === parseInt(userId)
+          ) {
+            setMessages(prev => [...prev, data.message]);
+            
+            // Mark as read if the current user is the receiver
+            if (data.message.receiverId === currentUser.id && !data.message.isRead) {
+              socket.send(JSON.stringify({
+                type: 'mark_direct_message_read',
+                messageId: data.message.id
+              }));
+            }
+            
+            setTimeout(() => scrollToBottom(), 100);
+          }
+        } else if (data.type === 'direct_message_read') {
+          setMessages(prev => 
+            prev.map(m => 
+              m.id === data.messageId 
+                ? { ...m, isRead: true } 
+                : m
+            )
+          );
+        } else if (data.type === 'direct_message_updated') {
+          setMessages(prev =>
+            prev.map(m =>
+              m.id === data.message.id
+                ? data.message
+                : m
+            )
+          );
+        } else if (data.type === 'direct_message_deleted') {
+          setMessages(prev => prev.filter(m => m.id !== data.messageId));
+        }
+      };
+      
+      socket.addEventListener('message', handleMessage);
+      
+      return () => {
+        socket.removeEventListener('message', handleMessage);
+      };
+    }
+  }, [socket, connected, userId, currentUser?.id]);
+  
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+  
+  const handleSendMessage = () => {
+    if (!socket || !connected || !messageInput.trim()) return;
+    
+    socket.send(JSON.stringify({
+      type: 'direct_message',
+      receiverId: parseInt(userId),
+      content: messageInput.trim(),
+      attachmentId: attachmentId
+    }));
+    
+    setMessageInput("");
+    setAttachmentId(null);
+    setShowFileUploader(false);
+  };
+  
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+  
+  const handleEmojiSelect = (emoji: string) => {
+    setMessageInput(prev => prev + emoji);
+    setShowEmojiPicker(false);
+  };
+  
+  const handleFileUploaded = (id: number) => {
+    setAttachmentId(id);
+    setShowFileUploader(false);
+  };
+  
+  const handleDeleteMessage = (messageId: number) => {
+    if (!socket || !connected) return;
+    
+    socket.send(JSON.stringify({
+      type: 'delete_direct_message',
+      messageId
+    }));
+  };
+  
+  const handleEditMessage = (messageId: number, newContent: string) => {
+    if (!socket || !connected) return;
+    
+    socket.send(JSON.stringify({
+      type: 'edit_direct_message',
+      messageId,
+      content: newContent
+    }));
+  };
+  
+  // Group messages by date
+  const groupedMessages: { [date: string]: DirectMessageWithUser[] } = {};
+  messages.forEach(message => {
+    const date = format(new Date(message.createdAt), 'MMMM d, yyyy');
+    if (!groupedMessages[date]) {
+      groupedMessages[date] = [];
+    }
+    groupedMessages[date].push(message);
+  });
+  
+  return (
+    <div className="flex h-screen overflow-hidden">
+      {/* Sidebar for larger screens */}
+      <div className="hidden md:block">
+        <Sidebar
+          rooms={rooms}
+          onCreateRoom={() => {}}
+          onJoinRoom={() => {}}
+          currentUser={currentUser!}
+          onLogout={() => logoutMutation.mutate()}
+          activeDmUserId={parseInt(userId)}
+          onStartDirectMessage={() => {}}
+        />
+      </div>
+      
+      {/* Main content */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
+        {/* Header */}
+        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 flex items-center">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="mr-2 md:hidden"
+            onClick={() => navigate("/")}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          
+          {isLoadingUser ? (
+            <div className="flex items-center space-x-2">
+              <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 animate-pulse"></div>
+              <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+            </div>
+          ) : isErrorUser ? (
+            <div className="text-red-500">Failed to load user</div>
+          ) : (
+            <div className="flex items-center space-x-3">
+              <div className="relative">
+                <UserAvatar username={otherUser?.displayName || ''} />
+                <div className={`absolute bottom-0 right-0 w-3 h-3 ${
+                  otherUser?.status === 'ONLINE' ? 'status-online' :
+                  otherUser?.status === 'AWAY' ? 'status-away' :
+                  otherUser?.status === 'BUSY' ? 'status-busy' :
+                  'status-offline'
+                } rounded-full border-2 border-white dark:border-gray-800`}></div>
+              </div>
+              <div>
+                <p className="font-medium">{otherUser?.displayName}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {otherUser?.statusMessage || (
+                    <>
+                      <span className={`inline-block w-2 h-2 ${
+                        otherUser?.status === 'ONLINE' ? 'status-online' :
+                        otherUser?.status === 'AWAY' ? 'status-away' :
+                        otherUser?.status === 'BUSY' ? 'status-busy' :
+                        'status-offline'
+                      } rounded-full mr-1`}></span>
+                      {otherUser?.status === 'ONLINE' ? 'Online' :
+                       otherUser?.status === 'AWAY' ? 'Away' :
+                       otherUser?.status === 'BUSY' ? 'Busy' : 'Offline'}
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+          )}
+        </header>
+        
+        {/* Messages area */}
+        <ScrollArea className="flex-1 p-4">
+          {messages.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
+              {isLoadingUser ? (
+                <Loader2 className="h-6 w-6 animate-spin mb-2" />
+              ) : (
+                <>
+                  <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                  </div>
+                  <p className="text-lg font-medium mb-1">No messages yet</p>
+                  <p className="text-sm text-center">Say hello to start the conversation!</p>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {Object.keys(groupedMessages).map(date => (
+                <div key={date}>
+                  <div className="relative mb-4">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
+                    </div>
+                    <div className="relative flex justify-center">
+                      <span className="bg-gray-50 dark:bg-gray-900 px-2 text-xs text-gray-500 dark:text-gray-400">
+                        {date}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {groupedMessages[date].map((message) => (
+                      <div key={message.id} className={`flex ${message.senderId === currentUser?.id ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`max-w-[80%] ${message.senderId === currentUser?.id ? 'order-2' : 'order-1'}`}>
+                          <MessageItem
+                            message={{
+                              id: message.id,
+                              content: message.content,
+                              userId: message.senderId,
+                              createdAt: new Date(message.createdAt),
+                              isSystemMessage: false,
+                              edited: message.edited,
+                              user: {
+                                id: message.sender.id,
+                                username: message.sender.username,
+                                displayName: message.sender.displayName,
+                                status: message.sender.status,
+                                statusMessage: message.sender.statusMessage
+                              },
+                              attachment: message.attachment
+                            }}
+                            currentUserId={currentUser?.id || 0}
+                            onDeleteMessage={handleDeleteMessage}
+                            onEditMessage={handleEditMessage}
+                            showAvatar={message.senderId !== currentUser?.id}
+                            isDirectMessage={true}
+                            isRead={message.isRead}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </ScrollArea>
+        
+        {/* Input area */}
+        <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-3">
+          {showEmojiPicker && (
+            <div className="mb-2">
+              <EmojiPicker onEmojiSelect={handleEmojiSelect} />
+            </div>
+          )}
+          
+          {showFileUploader && (
+            <div className="mb-2">
+              <FileUploader onFileUploaded={handleFileUploaded} />
+            </div>
+          )}
+          
+          {attachmentId && (
+            <div className="mb-2 px-3 py-1.5 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-between">
+              <span className="text-sm">Attachment ready to send</span>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6"
+                onClick={() => setAttachmentId(null)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+          
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="flex-shrink-0"
+              onClick={() => {
+                setShowEmojiPicker(!showEmojiPicker);
+                setShowFileUploader(false);
+              }}
+            >
+              <span className="text-xl">😊</span>
+            </Button>
+            
+            <Button
+              variant="ghost"
+              size="icon"
+              className="flex-shrink-0"
+              onClick={() => {
+                setShowFileUploader(!showFileUploader);
+                setShowEmojiPicker(false);
+              }}
+            >
+              <Paperclip className="h-5 w-5" />
+            </Button>
+            
+            <Textarea
+              placeholder="Type a message..."
+              className="min-h-10 resize-none flex-1"
+              value={messageInput}
+              onChange={(e) => setMessageInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+            />
+            
+            <Button
+              className="flex-shrink-0"
+              onClick={handleSendMessage}
+              disabled={!messageInput.trim() && !attachmentId}
+            >
+              <Send className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
