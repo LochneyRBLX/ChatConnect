@@ -255,6 +255,83 @@ export function setupWebSockets(server: HttpServer) {
             type: 'message_deleted',
             messageId: data.messageId
           });
+        } else if (data.type === 'add_reaction') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1 || !client.roomId) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not in a room' }));
+            return;
+          }
+          
+          if (!data.messageId || !data.emoji) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid reaction request' }));
+            return;
+          }
+          
+          // Get the message
+          const message = await storage.getMessage(data.messageId);
+          
+          // Check if message exists and is in the current room
+          if (!message || message.roomId !== client.roomId) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'Cannot react to this message' 
+            }));
+            return;
+          }
+          
+          // Add the reaction
+          const reaction = await storage.addReaction(data.messageId, client.userId, data.emoji);
+          
+          // Get the user for the response
+          const user = await storage.getUser(client.userId);
+          
+          // Broadcast the reaction to all clients in the room
+          broadcastToRoom(client.roomId, {
+            type: 'reaction_added',
+            messageId: data.messageId,
+            reaction: {
+              ...reaction,
+              user: {
+                id: user!.id,
+                username: user!.username,
+                displayName: user!.displayName
+              }
+            }
+          });
+        } else if (data.type === 'remove_reaction') {
+          const client = clients.get(ws);
+          if (!client || client.userId === -1 || !client.roomId) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not in a room' }));
+            return;
+          }
+          
+          if (!data.messageId || !data.emoji) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid reaction removal request' }));
+            return;
+          }
+          
+          // Get the message
+          const message = await storage.getMessage(data.messageId);
+          
+          // Check if message exists and is in the current room
+          if (!message || message.roomId !== client.roomId) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'Cannot remove reaction from this message' 
+            }));
+            return;
+          }
+          
+          // Remove the reaction
+          await storage.removeReaction(data.messageId, client.userId, data.emoji);
+          
+          // Broadcast the reaction removal to all clients in the room
+          broadcastToRoom(client.roomId, {
+            type: 'reaction_removed',
+            messageId: data.messageId,
+            userId: client.userId,
+            emoji: data.emoji
+          });
         }
       } catch (err) {
         console.error('WebSocket message handling error:', err);

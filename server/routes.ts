@@ -190,5 +190,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Message edit and delete endpoints
+  app.patch("/api/messages/:id", isAuthenticated, async (req, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      const { content } = req.body;
+      
+      if (!content || typeof content !== 'string') {
+        return res.status(400).json({ message: "Content is required" });
+      }
+      
+      const message = await storage.getMessage(messageId);
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      
+      // Check if the user is the message author
+      if (message.userId !== req.user!.id) {
+        return res.status(403).json({ message: "You can only edit your own messages" });
+      }
+      
+      const updatedMessage = await storage.updateMessage(messageId, { content });
+      res.json(updatedMessage);
+    } catch (error) {
+      console.error("Error updating message:", error);
+      res.status(500).json({ message: "Failed to update message" });
+    }
+  });
+  
+  app.delete("/api/messages/:id", isAuthenticated, async (req, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      
+      const message = await storage.getMessage(messageId);
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      
+      // Check if the user is the message author
+      if (message.userId !== req.user!.id) {
+        return res.status(403).json({ message: "You can only delete your own messages" });
+      }
+      
+      await storage.deleteMessage(messageId);
+      res.sendStatus(200);
+    } catch (error) {
+      console.error("Error deleting message:", error);
+      res.status(500).json({ message: "Failed to delete message" });
+    }
+  });
+  
+  // Message reactions endpoints
+  app.post("/api/messages/:id/reactions", isAuthenticated, async (req, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      const userId = req.user!.id;
+      const { emoji } = req.body;
+      
+      if (!emoji || typeof emoji !== 'string') {
+        return res.status(400).json({ message: "Emoji is required" });
+      }
+      
+      const reaction = await storage.addReaction(messageId, userId, emoji);
+      res.status(201).json(reaction);
+    } catch (error) {
+      console.error("Error adding reaction:", error);
+      res.status(500).json({ message: "Failed to add reaction" });
+    }
+  });
+  
+  app.delete("/api/messages/:id/reactions/:emoji", isAuthenticated, async (req, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      const userId = req.user!.id;
+      const emoji = decodeURIComponent(req.params.emoji);
+      
+      await storage.removeReaction(messageId, userId, emoji);
+      res.sendStatus(200);
+    } catch (error) {
+      console.error("Error removing reaction:", error);
+      res.status(500).json({ message: "Failed to remove reaction" });
+    }
+  });
+  
+  app.get("/api/messages/:id/reactions", isAuthenticated, async (req, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      
+      const reactions = await storage.getMessageReactions(messageId);
+      res.json(reactions);
+    } catch (error) {
+      console.error("Error getting reactions:", error);
+      res.status(500).json({ message: "Failed to get reactions" });
+    }
+  });
+
   return httpServer;
 }

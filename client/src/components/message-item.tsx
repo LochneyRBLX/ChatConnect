@@ -9,7 +9,8 @@ import {
   Pencil, 
   Trash2, 
   Check, 
-  X 
+  X,
+  Smile 
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -19,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import MessageReactions from "@/components/message-reactions";
 
 interface MessageItemProps {
   message: MessageWithUser;
@@ -187,6 +189,9 @@ export default function MessageItem({
                     {message.edited && (
                       <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
                     )}
+                    {message.reactions && message.reactions.length > 0 && (
+                      <MessageReactions messageId={message.id} reactions={message.reactions} />
+                    )}
                   </>
                 )}
               </div>
@@ -218,6 +223,9 @@ export default function MessageItem({
           <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
           {message.edited && (
             <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
+          )}
+          {message.reactions && message.reactions.length > 0 && (
+            <MessageReactions messageId={message.id} reactions={message.reactions} />
           )}
         </div>
       </div>
