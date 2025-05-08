@@ -209,7 +209,7 @@ export default function ProfilePage() {
           <>
             <h1 className="text-3xl font-bold mb-2">{displayedUser?.displayName || 'User'}'s Profile</h1>
             <div className="flex space-x-3 mt-4">
-              <Link href={`/direct-message/${userId}`}>
+              <Link href={`/dm/${userId}`}>
                 <Button className="flex items-center gap-2">
                   <MessageSquare className="h-4 w-4" />
                   Send Message

@@ -78,7 +78,7 @@ export default function Sidebar({
       {/* User Profile */}
       <div className="p-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex flex-col space-y-3">
-          <Link href="/profile" className="flex items-center space-x-3 group">
+          <Link href="/profile" className="flex items-center space-x-3 group relative bg-gray-100 dark:bg-gray-700/50 p-2 rounded-lg hover:bg-primary-50 dark:hover:bg-primary-900/20">
             <div className="relative">
               <UserAvatar username={currentUser.displayName} avatarUrl={currentUser.avatarUrl} />
               <div className={`absolute bottom-0 right-0 w-3 h-3 ${
@@ -111,6 +111,9 @@ export default function Sidebar({
                   </>
                 )}
               </p>
+            </div>
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/5 dark:bg-white/5 rounded-lg transition-opacity">
+              <span className="text-xs font-medium text-primary">Edit Profile</span>
             </div>
           </Link>
           <StatusSelector />
