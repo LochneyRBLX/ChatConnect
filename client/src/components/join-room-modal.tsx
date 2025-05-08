@@ -49,9 +49,23 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
     
     // Check if it's a URL
     if (input.includes('/')) {
-      // Extract the last part of the URL or path which should be the code
-      const parts = input.split('/');
-      return parts[parts.length - 1];
+      // Try to parse URL
+      try {
+        const url = new URL(input);
+        // Check if it's an invite link
+        if (url.pathname.includes('/invite/')) {
+          const parts = url.pathname.split('/');
+          return parts[parts.length - 1];
+        } else {
+          // If not an invite link, just try to get the last path segment
+          const parts = url.pathname.split('/');
+          return parts[parts.length - 1];
+        }
+      } catch (e) {
+        // Not a valid URL, try to extract from path-like string
+        const parts = input.split('/');
+        return parts[parts.length - 1];
+      }
     }
     
     // Otherwise just return the raw code
