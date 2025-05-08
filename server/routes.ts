@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { setupWebSockets } from "./socket";
 import { setupDirectMessagesRoutes } from "./direct-messages";
+import { setupFriendsRoutes } from "./friends";
 import { insertRoomSchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
@@ -25,6 +26,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Set up direct messages routes
   setupDirectMessagesRoutes(app);
+  
+  // Set up friends routes
+  setupFriendsRoutes(app);
 
   // Middleware to check if user is authenticated
   const isAuthenticated = (req: any, res: any, next: any) => {
@@ -363,6 +367,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating user theme:", error);
       res.status(500).json({ message: "Failed to update theme" });
+    }
+  });
+  
+  // User search endpoint for finding friends
+  app.get("/api/users/search", isAuthenticated, async (req, res) => {
+    try {
+      const query = req.query.query as string;
+      
+      if (!query || query.length < 3) {
+        return res.status(400).json({ message: "Search query must be at least 3 characters long" });
+      }
+      
+      // Get all users except the current user
+      const allUsers = await storage.getUsers(req.user!.id);
+      
+      // Filter users based on the search query (username or display name)
+      const filteredUsers = allUsers.filter(user => 
+        user.username.toLowerCase().includes(query.toLowerCase()) || 
+        user.displayName.toLowerCase().includes(query.toLowerCase())
+      );
+      
+      // Return a limited number of results
+      const results = filteredUsers.slice(0, 10);
+      
+      res.json(results);
+    } catch (error) {
+      console.error("Error searching users:", error);
+      res.status(500).json({ message: "Failed to search users" });
     }
   });
 

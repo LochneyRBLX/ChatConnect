@@ -246,7 +246,8 @@ export class MemStorage implements IStorage {
       ...data,
       id,
       createdAt,
-      updatedAt
+      updatedAt,
+      status: data.status || FRIEND_STATUS.PENDING
     };
     
     this.friends.set(id, friendship);
@@ -298,22 +299,10 @@ export class MemStorage implements IStorage {
       friendship => friendship.friendId === userId && friendship.status === FRIEND_STATUS.PENDING
     );
     
-    // Combine all friendship data
-    const allFriendships = [
-      ...friendships1.map(f => ({ friendship: f, isRequester: true })),
-      ...friendships2.map(f => ({ friendship: f, isRequester: false })),
-      ...pendingRequests.map(f => ({ friendship: f, isRequester: false, isPending: true }))
-    ];
-    
-    // Transform to FriendWithUser type
-    return Promise.all(allFriendships.map(async ({ friendship, isRequester, isPending }) => {
-      // Get the friend's user data
-      const friendUserId = isRequester ? friendship.friendId : friendship.userId;
-      const friendUser = this.users.get(friendUserId);
-      
-      if (!friendUser) {
-        throw new Error('Friend user not found');
-      }
+    // Transform to FriendWithUser type for accepted friendships (as requester)
+    const friends1 = await Promise.all(friendships1.map(async (friendship) => {
+      const friendUser = this.users.get(friendship.friendId);
+      if (!friendUser) throw new Error('Friend user not found');
       
       return {
         ...friendship,
@@ -327,6 +316,45 @@ export class MemStorage implements IStorage {
         }
       };
     }));
+    
+    // Transform to FriendWithUser type for accepted friendships (as recipient)
+    const friends2 = await Promise.all(friendships2.map(async (friendship) => {
+      const friendUser = this.users.get(friendship.userId);
+      if (!friendUser) throw new Error('Friend user not found');
+      
+      return {
+        ...friendship,
+        friend: {
+          id: friendUser.id,
+          username: friendUser.username,
+          displayName: friendUser.displayName,
+          status: friendUser.status,
+          statusMessage: friendUser.statusMessage,
+          avatarUrl: friendUser.avatarUrl
+        }
+      };
+    }));
+    
+    // Transform to FriendWithUser type for pending requests
+    const pending = await Promise.all(pendingRequests.map(async (friendship) => {
+      const friendUser = this.users.get(friendship.userId);
+      if (!friendUser) throw new Error('Friend user not found');
+      
+      return {
+        ...friendship,
+        friend: {
+          id: friendUser.id,
+          username: friendUser.username,
+          displayName: friendUser.displayName,
+          status: friendUser.status,
+          statusMessage: friendUser.statusMessage,
+          avatarUrl: friendUser.avatarUrl
+        }
+      };
+    }));
+    
+    // Combine all friendship data
+    return [...friends1, ...friends2, ...pending];
   }
 
   // Room operations
