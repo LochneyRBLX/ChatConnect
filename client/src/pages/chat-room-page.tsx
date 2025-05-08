@@ -92,7 +92,7 @@ export default function ChatRoomPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen w-full overflow-hidden">
       {/* Sidebar for all screens */}
       <div className="block">
         <Sidebar 
@@ -106,7 +106,7 @@ export default function ChatRoomPage() {
       </div>
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <main className="flex-1 flex flex-col overflow-hidden min-h-0 bg-gray-50 dark:bg-gray-900">
         {/* Room header */}
         <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-3">

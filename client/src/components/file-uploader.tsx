@@ -38,9 +38,14 @@ export default function FileUploader({ onFileUploaded }: FileUploaderProps) {
         const res = await apiRequest("POST", "/api/attachments", formData);
         clearInterval(progressInterval);
         setUploadProgress(100);
-        return await res.json();
+        
+        // Debug upload response
+        const json = await res.json();
+        console.log("File upload response:", json);
+        return json;
       } catch (error) {
         clearInterval(progressInterval);
+        console.error("File upload error:", error);
         throw error;
       }
     },
