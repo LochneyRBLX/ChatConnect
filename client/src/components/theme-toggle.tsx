@@ -3,7 +3,8 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 export default function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  // Add default fallbacks in case ThemeProvider context is not available
+  const { theme = 'light', setTheme = () => {} } = useTheme();
   
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");

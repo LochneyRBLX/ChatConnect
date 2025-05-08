@@ -59,7 +59,8 @@ export default function ChatRoomPage() {
     return () => {
       leaveRoom();
     };
-  }, [roomId, joinRoom, leaveRoom]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId]);
 
   const handleBackToRooms = () => {
     navigate("/");
