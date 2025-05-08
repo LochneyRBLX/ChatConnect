@@ -22,7 +22,7 @@ interface MessageReactionsProps {
 
 export default function MessageReactions({ messageId, reactions }: MessageReactionsProps) {
   const { user } = useAuth();
-  const { sendMessage } = useSocket();
+  const { addReaction, removeReaction } = useSocket();
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
 
   // Group reactions by emoji
@@ -35,20 +35,12 @@ export default function MessageReactions({ messageId, reactions }: MessageReacti
   }, {} as Record<string, MessageReactionWithUser[]>);
 
   const handleAddReaction = (emoji: string) => {
-    sendMessage(JSON.stringify({
-      type: "add_reaction",
-      messageId,
-      emoji
-    }));
+    addReaction(messageId, emoji);
     setEmojiPickerOpen(false);
   };
 
   const handleRemoveReaction = (emoji: string) => {
-    sendMessage(JSON.stringify({
-      type: "remove_reaction",
-      messageId,
-      emoji
-    }));
+    removeReaction(messageId, emoji);
   };
 
   // Check if the current user has already reacted with a specific emoji

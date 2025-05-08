@@ -10,6 +10,8 @@ type SocketContextType = {
   sendMessage: (content: string) => void;
   editMessage: (messageId: number, content: string) => void;
   deleteMessage: (messageId: number) => void;
+  addReaction: (messageId: number, emoji: string) => void;
+  removeReaction: (messageId: number, emoji: string) => void;
   roomMessages: MessageWithUser[];
   activeMembers: ActiveRoomMember[];
   isLoading: boolean;
@@ -107,6 +109,45 @@ export function SocketProvider({ children }: { children: ReactNode }) {
             
           case 'active_members':
             setActiveMembers(data.members);
+            break;
+            
+          case 'reaction_added':
+            setRoomMessages(prev => 
+              prev.map(msg => {
+                if (msg.id === data.messageId) {
+                  // Create a new reactions array or use existing one
+                  const currentReactions = msg.reactions || [];
+                  // Avoid duplicating reactions
+                  const reactionExists = currentReactions.some(
+                    r => r.userId === data.reaction.userId && r.emoji === data.reaction.emoji
+                  );
+                  
+                  if (!reactionExists) {
+                    return {
+                      ...msg,
+                      reactions: [...currentReactions, data.reaction]
+                    };
+                  }
+                }
+                return msg;
+              })
+            );
+            break;
+            
+          case 'reaction_removed':
+            setRoomMessages(prev => 
+              prev.map(msg => {
+                if (msg.id === data.messageId && msg.reactions) {
+                  return {
+                    ...msg,
+                    reactions: msg.reactions.filter(
+                      r => !(r.userId === data.userId && r.emoji === data.emoji)
+                    )
+                  };
+                }
+                return msg;
+              })
+            );
             break;
             
           case 'error':
@@ -226,6 +267,40 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       messageId
     }));
   };
+  
+  const addReaction = (messageId: number, emoji: string) => {
+    if (!socketRef.current || !connected || !currentRoomId) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'add_reaction',
+      messageId,
+      emoji
+    }));
+  };
+  
+  const removeReaction = (messageId: number, emoji: string) => {
+    if (!socketRef.current || !connected || !currentRoomId) {
+      toast({
+        title: "Connection error",
+        description: "Not connected to chat server",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    socketRef.current.send(JSON.stringify({
+      type: 'remove_reaction',
+      messageId,
+      emoji
+    }));
+  };
 
   return (
     <SocketContext.Provider
@@ -236,6 +311,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         sendMessage,
         editMessage,
         deleteMessage,
+        addReaction,
+        removeReaction,
         roomMessages,
         activeMembers,
         isLoading
