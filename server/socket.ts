@@ -126,12 +126,13 @@ export function setupWebSockets(server: HttpServer) {
             }
           }
 
-          // Create the message
+          // Create the message with attachment if provided
           const message = await storage.createMessage({
             roomId: client.roomId,
             userId: client.userId,
             content: content,
-            isSystemMessage: false
+            isSystemMessage: false,
+            attachmentId: data.attachmentId || undefined
           });
           
           // Get the user for the response
@@ -397,12 +398,13 @@ export function setupWebSockets(server: HttpServer) {
           // Process content
           const content = data.content.slice(0, 500); // Limit message length
           
-          // Create the direct message
+          // Create the direct message with attachment if provided
           const message = await storage.createDirectMessage({
             senderId: client.userId,
             receiverId: receiverId,
             content: content,
-            isRead: false
+            isRead: false,
+            attachmentId: data.attachmentId || undefined
           });
           
           // Get the sender info for the response
