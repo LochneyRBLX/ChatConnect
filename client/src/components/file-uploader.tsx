@@ -42,6 +42,26 @@ export default function FileUploader({ onFileUploaded }: FileUploaderProps) {
         // Debug upload response
         const json = await res.json();
         console.log("File upload response:", json);
+        
+        // Add enhanced logging to check the URL is correct
+        if (json && json.fileUrl) {
+          // Verify URL is properly formed
+          const baseUrl = window.location.origin;
+          const absoluteUrl = json.fileUrl.startsWith('http') 
+            ? json.fileUrl 
+            : baseUrl + (json.fileUrl.startsWith('/') ? '' : '/') + json.fileUrl;
+            
+          console.log("File should be accessible at:", absoluteUrl);
+          
+          // Pre-load the image to verify it loads
+          if (json.fileType && json.fileType.startsWith('image/')) {
+            const img = new Image();
+            img.onload = () => console.log("Image pre-loaded successfully:", absoluteUrl);
+            img.onerror = (e) => console.error("Image pre-load failed:", absoluteUrl, e);
+            img.src = absoluteUrl;
+          }
+        }
+        
         return json;
       } catch (error) {
         clearInterval(progressInterval);
