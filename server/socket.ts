@@ -139,6 +139,13 @@ export function setupWebSockets(server: HttpServer) {
           
           console.log("Message created:", message);
           
+          // Fetch attachment if it exists to include in response
+          let attachment = undefined;
+          if (message.attachmentId) {
+            attachment = await storage.getAttachment(message.attachmentId);
+            console.log("Attachment fetched for message:", attachment);
+          }
+          
           // Get the user for the response
           const user = await storage.getUser(client.userId);
           
@@ -150,7 +157,8 @@ export function setupWebSockets(server: HttpServer) {
               username: user!.username,
               displayName: user!.displayName
             },
-            mentions: mentionedUsers
+            mentions: mentionedUsers,
+            attachment: attachment  // Include the attachment if it exists
           };
           
           broadcastToRoom(client.roomId, {
@@ -415,6 +423,13 @@ export function setupWebSockets(server: HttpServer) {
           
           console.log("Direct message created:", message);
           
+          // Fetch attachment if it exists to include in response
+          let attachment = undefined;
+          if (message.attachmentId) {
+            attachment = await storage.getAttachment(message.attachmentId);
+            console.log("Attachment fetched for direct message:", attachment);
+          }
+          
           // Get the sender info for the response
           const sender = await storage.getUser(client.userId);
           
@@ -427,7 +442,8 @@ export function setupWebSockets(server: HttpServer) {
               displayName: sender!.displayName,
               status: sender!.status,
               statusMessage: sender!.statusMessage
-            }
+            },
+            attachment: attachment  // Include the attachment if it exists
           };
           
           // Send to both sender and receiver
