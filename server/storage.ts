@@ -468,6 +468,144 @@ export class MemStorage implements IStorage {
     });
   }
   
+  // Direct Message operations
+  async createDirectMessage(insertMessage: InsertDirectMessage): Promise<DirectMessage> {
+    const id = this.nextDirectMessageId++;
+    const createdAt = new Date();
+    
+    const message: DirectMessage = {
+      ...insertMessage,
+      id,
+      createdAt,
+      isRead: false,
+      edited: false
+    };
+    
+    this.directMessages.set(id, message);
+    return message;
+  }
+
+  async getDirectMessage(messageId: number): Promise<DirectMessage | undefined> {
+    return this.directMessages.get(messageId);
+  }
+
+  async updateDirectMessage(messageId: number, updates: {content: string}): Promise<DirectMessage> {
+    const message = this.directMessages.get(messageId);
+    if (!message) {
+      throw new Error('Direct message not found');
+    }
+    
+    const updatedMessage: DirectMessage = {
+      ...message,
+      content: updates.content,
+      edited: true
+    };
+    
+    this.directMessages.set(messageId, updatedMessage);
+    return updatedMessage;
+  }
+
+  async deleteDirectMessage(messageId: number): Promise<void> {
+    this.directMessages.delete(messageId);
+  }
+
+  async markDirectMessageAsRead(messageId: number): Promise<DirectMessage> {
+    const message = this.directMessages.get(messageId);
+    if (!message) {
+      throw new Error('Direct message not found');
+    }
+    
+    const updatedMessage: DirectMessage = {
+      ...message,
+      isRead: true
+    };
+    
+    this.directMessages.set(messageId, updatedMessage);
+    return updatedMessage;
+  }
+
+  async getDirectMessages(userId1: number, userId2: number, limit: number = 50): Promise<DirectMessageWithUser[]> {
+    const messages = Array.from(this.directMessages.values())
+      .filter(msg => 
+        (msg.senderId === userId1 && msg.receiverId === userId2) || 
+        (msg.senderId === userId2 && msg.receiverId === userId1)
+      )
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .slice(-limit);
+    
+    return Promise.all(messages.map(async message => {
+      const sender = this.users.get(message.senderId)!;
+      let attachment = undefined;
+      
+      if (message.attachmentId) {
+        attachment = await this.getAttachment(message.attachmentId);
+      }
+      
+      return {
+        ...message,
+        sender: {
+          id: sender.id,
+          username: sender.username,
+          displayName: sender.displayName,
+          status: sender.status,
+          statusMessage: sender.statusMessage
+        },
+        attachment
+      };
+    }));
+  }
+
+  async getUserConversations(userId: number): Promise<DirectConversation[]> {
+    // Get all users this user has exchanged messages with
+    const messages = Array.from(this.directMessages.values())
+      .filter(msg => msg.senderId === userId || msg.receiverId === userId);
+    
+    // Get unique user IDs the current user has conversed with
+    const conversationUserIds = new Set<number>();
+    messages.forEach(msg => {
+      if (msg.senderId === userId) {
+        conversationUserIds.add(msg.receiverId);
+      } else {
+        conversationUserIds.add(msg.senderId);
+      }
+    });
+    
+    // Create conversation objects for each user
+    return Promise.all(Array.from(conversationUserIds).map(async otherUserId => {
+      const otherUser = this.users.get(otherUserId)!;
+      
+      // Get the most recent message between these users
+      const conversationMessages = messages
+        .filter(msg => 
+          (msg.senderId === userId && msg.receiverId === otherUserId) || 
+          (msg.senderId === otherUserId && msg.receiverId === userId)
+        )
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      
+      const lastMessage = conversationMessages.length > 0 ? conversationMessages[0] : undefined;
+      
+      // Count unread messages
+      const unreadCount = conversationMessages.filter(
+        msg => msg.senderId === otherUserId && !msg.isRead
+      ).length;
+      
+      return {
+        userId: otherUser.id,
+        username: otherUser.username,
+        displayName: otherUser.displayName,
+        status: otherUser.status,
+        statusMessage: otherUser.statusMessage,
+        lastMessage: lastMessage ? {
+          content: lastMessage.content,
+          createdAt: lastMessage.createdAt,
+          senderId: lastMessage.senderId,
+          isRead: lastMessage.isRead
+        } : undefined,
+        unreadCount
+      };
+    }));
+  }
+
   // Attachment operations
   async createAttachment(attachment: InsertAttachment): Promise<Attachment> {
     const id = this.nextAttachmentId++;
@@ -502,6 +640,170 @@ export class DatabaseStorage implements IStorage {
       pool,
       createTableIfMissing: true
     });
+  }
+  
+  // Direct Message operations
+  async createDirectMessage(insertMessage: InsertDirectMessage): Promise<DirectMessage> {
+    const [message] = await db.insert(directMessages)
+      .values(insertMessage)
+      .returning();
+    return message;
+  }
+
+  async getDirectMessage(messageId: number): Promise<DirectMessage | undefined> {
+    const result = await db.select()
+      .from(directMessages)
+      .where(eq(directMessages.id, messageId));
+    return result[0];
+  }
+
+  async updateDirectMessage(messageId: number, updates: {content: string}): Promise<DirectMessage> {
+    const [updatedMessage] = await db.update(directMessages)
+      .set({
+        content: updates.content,
+        edited: true
+      })
+      .where(eq(directMessages.id, messageId))
+      .returning();
+      
+    if (!updatedMessage) {
+      throw new Error('Direct message not found');
+    }
+    
+    return updatedMessage;
+  }
+
+  async deleteDirectMessage(messageId: number): Promise<void> {
+    await db.delete(directMessages)
+      .where(eq(directMessages.id, messageId));
+  }
+
+  async markDirectMessageAsRead(messageId: number): Promise<DirectMessage> {
+    const [updatedMessage] = await db.update(directMessages)
+      .set({ isRead: true })
+      .where(eq(directMessages.id, messageId))
+      .returning();
+      
+    if (!updatedMessage) {
+      throw new Error('Direct message not found');
+    }
+    
+    return updatedMessage;
+  }
+
+  async getDirectMessages(userId1: number, userId2: number, limit: number = 50): Promise<DirectMessageWithUser[]> {
+    const messages = await db.select({
+      message: directMessages,
+      sender: users
+    })
+    .from(directMessages)
+    .innerJoin(users, eq(directMessages.senderId, users.id))
+    .where(
+      or(
+        and(
+          eq(directMessages.senderId, userId1),
+          eq(directMessages.receiverId, userId2)
+        ),
+        and(
+          eq(directMessages.senderId, userId2),
+          eq(directMessages.receiverId, userId1)
+        )
+      )
+    )
+    .orderBy(asc(directMessages.createdAt))
+    .limit(limit);
+    
+    return Promise.all(messages.map(async ({ message, sender }) => {
+      let attachment = undefined;
+      
+      if (message.attachmentId) {
+        attachment = await this.getAttachment(message.attachmentId);
+      }
+      
+      return {
+        ...message,
+        sender: {
+          id: sender.id,
+          username: sender.username,
+          displayName: sender.displayName,
+          status: sender.status,
+          statusMessage: sender.statusMessage
+        },
+        attachment
+      };
+    }));
+  }
+
+  async getUserConversations(userId: number): Promise<DirectConversation[]> {
+    // Get all unique users this user has conversed with
+    const sentQuery = db.select({ otherId: directMessages.receiverId })
+      .from(directMessages)
+      .where(eq(directMessages.senderId, userId))
+      .groupBy(directMessages.receiverId);
+      
+    const receivedQuery = db.select({ otherId: directMessages.senderId })
+      .from(directMessages)
+      .where(eq(directMessages.receiverId, userId))
+      .groupBy(directMessages.senderId);
+    
+    const combinedQuery = union(sentQuery, receivedQuery);
+    
+    const conversationUserIds = await db.select()
+      .from(combinedQuery.as('combined'));
+    
+    // Get conversation details for each user
+    return Promise.all(conversationUserIds.map(async ({ otherId }) => {
+      const otherUser = await this.getUser(otherId);
+      if (!otherUser) {
+        throw new Error('User not found');
+      }
+      
+      // Get the most recent message
+      const [lastMessage] = await db.select()
+        .from(directMessages)
+        .where(
+          or(
+            and(
+              eq(directMessages.senderId, userId),
+              eq(directMessages.receiverId, otherId)
+            ),
+            and(
+              eq(directMessages.senderId, otherId),
+              eq(directMessages.receiverId, userId)
+            )
+          )
+        )
+        .orderBy(desc(directMessages.createdAt))
+        .limit(1);
+      
+      // Count unread messages
+      const [{ count: unreadCount }] = await db.select({
+        count: count()
+      })
+      .from(directMessages)
+      .where(
+        and(
+          eq(directMessages.senderId, otherId),
+          eq(directMessages.receiverId, userId),
+          eq(directMessages.isRead, false)
+        )
+      );
+      
+      return {
+        userId: otherUser.id,
+        username: otherUser.username,
+        displayName: otherUser.displayName,
+        status: otherUser.status,
+        statusMessage: otherUser.statusMessage,
+        lastMessage: lastMessage ? {
+          content: lastMessage.content,
+          createdAt: lastMessage.createdAt,
+          senderId: lastMessage.senderId,
+          isRead: lastMessage.isRead
+        } : undefined,
+        unreadCount: Number(unreadCount) || 0
+      };
+    }));
   }
 
   // User operations
