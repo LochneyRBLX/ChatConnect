@@ -1,7 +1,29 @@
-import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, boolean, jsonb } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// User status enum
+export const USER_STATUS = {
+  ONLINE: 'online',
+  AWAY: 'away',
+  BUSY: 'busy',
+  OFFLINE: 'offline'
+} as const;
+export type UserStatus = typeof USER_STATUS[keyof typeof USER_STATUS];
+
+// Theme options enum
+export const THEME_OPTIONS = {
+  DEFAULT: 'default',
+  DARK: 'dark',
+  LIGHT: 'light',
+  BLUE: 'blue',
+  PURPLE: 'purple',
+  GREEN: 'green',
+  ORANGE: 'orange',
+  RED: 'red'
+} as const;
+export type ThemeOption = typeof THEME_OPTIONS[keyof typeof THEME_OPTIONS];
 
 // User table
 export const users = pgTable("users", {
@@ -9,6 +31,9 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   displayName: text("display_name").notNull(),
+  status: text("status").default(USER_STATUS.OFFLINE).notNull(),
+  statusMessage: text("status_message"),
+  theme: text("theme").default(THEME_OPTIONS.DEFAULT).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -59,12 +84,32 @@ export const insertRoomMemberSchema = createInsertSchema(roomMembers).omit({
 export type InsertRoomMember = z.infer<typeof insertRoomMemberSchema>;
 export type RoomMember = typeof roomMembers.$inferSelect;
 
+// File attachments table
+export const attachments = pgTable("attachments", {
+  id: serial("id").primaryKey(),
+  fileName: text("file_name").notNull(),
+  fileType: text("file_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  fileUrl: text("file_url").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdBy: integer("created_by").notNull(),
+});
+
+export const insertAttachmentSchema = createInsertSchema(attachments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertAttachment = z.infer<typeof insertAttachmentSchema>;
+export type Attachment = typeof attachments.$inferSelect;
+
 // Message table
 export const messages = pgTable("messages", {
   id: serial("id").primaryKey(),
   roomId: integer("room_id").notNull(),
   userId: integer("user_id").notNull(),
   content: text("content").notNull(),
+  attachmentId: integer("attachment_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isSystemMessage: boolean("is_system_message").default(false).notNull(),
   edited: boolean("edited").default(false).notNull(),
@@ -97,8 +142,9 @@ export type MessageReaction = typeof messageReactions.$inferSelect;
 
 // Combined types for API responses
 export type MessageWithUser = Message & {
-  user: Pick<User, "id" | "username" | "displayName">;
+  user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
   reactions?: MessageReactionWithUser[];
+  attachment?: Attachment;
 };
 
 export type MessageReactionWithUser = MessageReaction & {
@@ -116,7 +162,7 @@ export type RoomWithDetails = Room & {
 };
 
 export type ActiveRoomMember = RoomMember & {
-  user: Pick<User, "id" | "username" | "displayName">;
+  user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
 };
 
 // Define table relationships
@@ -146,6 +192,13 @@ export const roomMembersRelations = relations(roomMembers, ({ one }) => ({
   })
 }));
 
+export const attachmentsRelations = relations(attachments, ({ one }) => ({
+  creator: one(users, {
+    fields: [attachments.createdBy],
+    references: [users.id]
+  })
+}));
+
 export const messagesRelations = relations(messages, ({ one, many }) => ({
   user: one(users, {
     fields: [messages.userId],
@@ -154,6 +207,10 @@ export const messagesRelations = relations(messages, ({ one, many }) => ({
   room: one(rooms, {
     fields: [messages.roomId],
     references: [rooms.id]
+  }),
+  attachment: one(attachments, {
+    fields: [messages.attachmentId],
+    references: [attachments.id]
   }),
   reactions: many(messageReactions)
 }));
