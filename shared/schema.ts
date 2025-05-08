@@ -78,8 +78,30 @@ export const insertMessageSchema = createInsertSchema(messages).omit({
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Message = typeof messages.$inferSelect;
 
+// Message Reactions table
+export const messageReactions = pgTable("message_reactions", {
+  id: serial("id").primaryKey(),
+  messageId: integer("message_id").notNull(),
+  userId: integer("user_id").notNull(),
+  emoji: text("emoji").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertMessageReactionSchema = createInsertSchema(messageReactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertMessageReaction = z.infer<typeof insertMessageReactionSchema>;
+export type MessageReaction = typeof messageReactions.$inferSelect;
+
 // Combined types for API responses
 export type MessageWithUser = Message & {
+  user: Pick<User, "id" | "username" | "displayName">;
+  reactions?: MessageReactionWithUser[];
+};
+
+export type MessageReactionWithUser = MessageReaction & {
   user: Pick<User, "id" | "username" | "displayName">;
 };
 
@@ -100,7 +122,8 @@ export type ActiveRoomMember = RoomMember & {
 // Define table relationships
 export const usersRelations = relations(users, ({ many }) => ({
   messages: many(messages),
-  roomMembers: many(roomMembers)
+  roomMembers: many(roomMembers),
+  messageReactions: many(messageReactions)
 }));
 
 export const roomsRelations = relations(rooms, ({ many, one }) => ({
@@ -123,7 +146,7 @@ export const roomMembersRelations = relations(roomMembers, ({ one }) => ({
   })
 }));
 
-export const messagesRelations = relations(messages, ({ one }) => ({
+export const messagesRelations = relations(messages, ({ one, many }) => ({
   user: one(users, {
     fields: [messages.userId],
     references: [users.id]
@@ -131,5 +154,17 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   room: one(rooms, {
     fields: [messages.roomId],
     references: [rooms.id]
+  }),
+  reactions: many(messageReactions)
+}));
+
+export const messageReactionsRelations = relations(messageReactions, ({ one }) => ({
+  message: one(messages, {
+    fields: [messageReactions.messageId],
+    references: [messages.id]
+  }),
+  user: one(users, {
+    fields: [messageReactions.userId],
+    references: [users.id]
   })
 }));
