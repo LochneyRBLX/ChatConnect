@@ -1,5 +1,5 @@
 import { 
-  messages, rooms, roomMembers, messageReactions, users, attachments,
+  messages, rooms, roomMembers, messageReactions, users, attachments, directMessages,
   type User, type InsertUser, 
   type Room, type InsertRoom, 
   type RoomMember, type InsertRoomMember, 
@@ -7,6 +7,7 @@ import {
   type MessageReaction, type InsertMessageReaction, type MessageReactionWithUser,
   type RoomWithDetails, type MessageWithUser, type ActiveRoomMember,
   type Attachment, type InsertAttachment,
+  type DirectMessage, type InsertDirectMessage, type DirectMessageWithUser, type DirectConversation,
   USER_STATUS, type UserStatus, type ThemeOption
 } from "@shared/schema";
 import { randomBytes } from "crypto";
@@ -46,6 +47,15 @@ export interface IStorage {
   deleteMessage(messageId: number): Promise<void>;
   getRoomMessages(roomId: number, limit?: number): Promise<MessageWithUser[]>;
   
+  // Direct Message operations
+  createDirectMessage(message: InsertDirectMessage): Promise<DirectMessage>;
+  getDirectMessage(messageId: number): Promise<DirectMessage | undefined>;
+  updateDirectMessage(messageId: number, updates: {content: string}): Promise<DirectMessage>;
+  deleteDirectMessage(messageId: number): Promise<void>;
+  markDirectMessageAsRead(messageId: number): Promise<DirectMessage>;
+  getDirectMessages(userId1: number, userId2: number, limit?: number): Promise<DirectMessageWithUser[]>;
+  getUserConversations(userId: number): Promise<DirectConversation[]>;
+  
   // Message Reaction operations
   addReaction(messageId: number, userId: number, emoji: string): Promise<MessageReaction>;
   removeReaction(messageId: number, userId: number, emoji: string): Promise<void>;
@@ -67,12 +77,14 @@ export class MemStorage implements IStorage {
   private rooms: Map<number, Room>;
   private roomMembers: Map<number, RoomMember>;
   private messages: Map<number, Message>;
+  private directMessages: Map<number, DirectMessage>;
   private messageReactions: Map<number, MessageReaction>;
   private attachments: Map<number, Attachment>;
   private nextUserId: number;
   private nextRoomId: number;
   private nextRoomMemberId: number;
   private nextMessageId: number;
+  private nextDirectMessageId: number;
   private nextReactionId: number;
   private nextAttachmentId: number;
   sessionStore: any;
@@ -82,12 +94,14 @@ export class MemStorage implements IStorage {
     this.rooms = new Map();
     this.roomMembers = new Map();
     this.messages = new Map();
+    this.directMessages = new Map();
     this.messageReactions = new Map();
     this.attachments = new Map();
     this.nextUserId = 1;
     this.nextRoomId = 1;
     this.nextRoomMemberId = 1;
     this.nextMessageId = 1;
+    this.nextDirectMessageId = 1;
     this.nextReactionId = 1;
     this.nextAttachmentId = 1;
     this.sessionStore = new MemoryStore({

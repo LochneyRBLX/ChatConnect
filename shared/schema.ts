@@ -140,11 +140,51 @@ export const insertMessageReactionSchema = createInsertSchema(messageReactions).
 export type InsertMessageReaction = z.infer<typeof insertMessageReactionSchema>;
 export type MessageReaction = typeof messageReactions.$inferSelect;
 
+// Direct Messages table
+export const directMessages = pgTable("direct_messages", {
+  id: serial("id").primaryKey(),
+  senderId: integer("sender_id").notNull(),
+  receiverId: integer("receiver_id").notNull(),
+  content: text("content").notNull(),
+  attachmentId: integer("attachment_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  isRead: boolean("is_read").default(false).notNull(),
+  edited: boolean("edited").default(false).notNull(),
+});
+
+export const insertDirectMessageSchema = createInsertSchema(directMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertDirectMessage = z.infer<typeof insertDirectMessageSchema>;
+export type DirectMessage = typeof directMessages.$inferSelect;
+
 // Combined types for API responses
 export type MessageWithUser = Message & {
   user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
   reactions?: MessageReactionWithUser[];
   attachment?: Attachment;
+};
+
+export type DirectMessageWithUser = DirectMessage & {
+  sender: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
+  attachment?: Attachment;
+};
+
+export type DirectConversation = {
+  userId: number;
+  username: string;
+  displayName: string;
+  status: string;
+  statusMessage?: string | null;
+  lastMessage?: {
+    content: string;
+    createdAt: Date;
+    senderId: number;
+    isRead: boolean;
+  };
+  unreadCount: number;
 };
 
 export type MessageReactionWithUser = MessageReaction & {
@@ -169,7 +209,9 @@ export type ActiveRoomMember = RoomMember & {
 export const usersRelations = relations(users, ({ many }) => ({
   messages: many(messages),
   roomMembers: many(roomMembers),
-  messageReactions: many(messageReactions)
+  messageReactions: many(messageReactions),
+  sentDirectMessages: many(directMessages, { relationName: "sender" }),
+  receivedDirectMessages: many(directMessages, { relationName: "receiver" })
 }));
 
 export const roomsRelations = relations(rooms, ({ many, one }) => ({
@@ -223,5 +265,22 @@ export const messageReactionsRelations = relations(messageReactions, ({ one }) =
   user: one(users, {
     fields: [messageReactions.userId],
     references: [users.id]
+  })
+}));
+
+export const directMessagesRelations = relations(directMessages, ({ one }) => ({
+  sender: one(users, {
+    fields: [directMessages.senderId],
+    references: [users.id],
+    relationName: "sender"
+  }),
+  receiver: one(users, {
+    fields: [directMessages.receiverId],
+    references: [users.id],
+    relationName: "receiver"
+  }),
+  attachment: one(attachments, {
+    fields: [directMessages.attachmentId],
+    references: [attachments.id]
   })
 }));
