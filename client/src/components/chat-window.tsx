@@ -17,7 +17,7 @@ interface ChatWindowProps {
 }
 
 export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
-  const { sendMessage, roomMessages, isLoading } = useSocket();
+  const { sendMessage, roomMessages, isLoading, isMuted, muteEndTime } = useSocket();
   const [message, setMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [charactersCount, setCharactersCount] = useState(0);
@@ -25,6 +25,30 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
   const [replyingTo, setReplyingTo] = useState<MessageWithUser | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const MAX_CHARACTERS = 500;
+  
+  // Format remaining mute time
+  const formatRemainingMuteTime = () => {
+    if (!muteEndTime) return "";
+    
+    const now = new Date();
+    if (now > muteEndTime) return "";
+    
+    const diffMs = muteEndTime.getTime() - now.getTime();
+    const diffSec = Math.floor(diffMs / 1000);
+    
+    if (diffSec < 60) {
+      return `${diffSec} second${diffSec !== 1 ? 's' : ''}`;
+    } else if (diffSec < 3600) {
+      const minutes = Math.floor(diffSec / 60);
+      return `${minutes} minute${minutes !== 1 ? 's' : ''}`;
+    } else if (diffSec < 86400) {
+      const hours = Math.floor(diffSec / 3600);
+      return `${hours} hour${hours !== 1 ? 's' : ''}`;
+    } else {
+      const days = Math.floor(diffSec / 86400);
+      return `${days} day${days !== 1 ? 's' : ''}`;
+    }
+  };
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
@@ -200,6 +224,17 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
             </Button>
           </div>
         )}
+        
+        {isMuted && (
+          <div className="mb-2 px-3 py-2 bg-red-50 dark:bg-red-900/20 rounded-lg border-l-4 border-red-500 flex items-center justify-between">
+            <div className="flex-1">
+              <p className="text-sm text-red-600 dark:text-red-400 font-medium">
+                You are muted in this chat{muteEndTime ? ` for ${formatRemainingMuteTime()}` : ''}
+              </p>
+            </div>
+          </div>
+        )}
+        
         <form className="flex items-end gap-2" onSubmit={handleSendMessage}>
           <FileUploader onFileUploaded={handleFileUploaded} />
           <div className="flex-1 bg-gray-100 dark:bg-gray-700 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-primary-500 dark:focus-within:ring-primary-400">

@@ -23,6 +23,8 @@ type SocketContextType = {
   directMessages: DirectMessageWithUser[];
   activeMembers: ActiveRoomMember[];
   isLoading: boolean;
+  isMuted: boolean;
+  muteEndTime: Date | null;
 };
 
 export const SocketContext = createContext<SocketContextType | null>(null);
@@ -37,8 +39,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [currentRoomId, setCurrentRoomId] = useState<number | null>(null);
   const [currentDirectChatUserId, setCurrentDirectChatUserId] = useState<number | null>(null);
+  const [isMuted, setIsMuted] = useState(false);
+  const [muteEndTime, setMuteEndTime] = useState<Date | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const muteCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Connect to WebSocket when user is authenticated
   useEffect(() => {
@@ -509,6 +514,41 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  // Check active_members for user mute status
+  useEffect(() => {
+    if (!user) return;
+    
+    const currentUserInRoom = activeMembers.find(member => 
+      member.userId === user.id && member.roomId === currentRoomId
+    );
+    
+    if (currentUserInRoom) {
+      setIsMuted(!!currentUserInRoom.isMuted);
+      setMuteEndTime(currentUserInRoom.muteEndTime ? new Date(currentUserInRoom.muteEndTime) : null);
+    } else {
+      setIsMuted(false);
+      setMuteEndTime(null);
+    }
+
+    // Setup interval to check if mute has expired
+    if (muteCheckIntervalRef.current) {
+      clearInterval(muteCheckIntervalRef.current);
+    }
+    
+    muteCheckIntervalRef.current = setInterval(() => {
+      if (muteEndTime && new Date() > muteEndTime) {
+        setIsMuted(false);
+        setMuteEndTime(null);
+      }
+    }, 1000);
+    
+    return () => {
+      if (muteCheckIntervalRef.current) {
+        clearInterval(muteCheckIntervalRef.current);
+      }
+    };
+  }, [activeMembers, currentRoomId, user, muteEndTime]);
+
   return (
     <SocketContext.Provider
       value={{
@@ -530,7 +570,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         roomMessages,
         directMessages,
         activeMembers,
-        isLoading
+        isLoading,
+        isMuted,
+        muteEndTime
       }}
     >
       {children}
