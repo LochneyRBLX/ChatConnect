@@ -514,6 +514,8 @@ export class MemStorage implements IStorage {
     isModerator?: boolean;
     isBanned?: boolean;
     isOwner?: boolean;
+    isMuted?: boolean;
+    muteEndTime?: string | null;
   }): Promise<RoomMember> {
     const member = Array.from(this.roomMembers.values()).find(
       m => m.roomId === roomId && m.userId === userId
@@ -533,6 +535,19 @@ export class MemStorage implements IStorage {
     
     if (updates.isOwner !== undefined) {
       member.isOwner = updates.isOwner;
+    }
+    
+    if (updates.isMuted !== undefined) {
+      member.isMuted = updates.isMuted === true;
+    }
+    
+    if (updates.muteEndTime !== undefined) {
+      // Convert string to Date if needed
+      if (updates.muteEndTime !== null && typeof updates.muteEndTime === 'string') {
+        member.muteEndTime = new Date(updates.muteEndTime);
+      } else {
+        member.muteEndTime = null;
+      }
     }
     
     member.lastActive = new Date();

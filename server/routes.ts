@@ -376,9 +376,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isModerator?: boolean;
         isBanned?: boolean;
         isOwner?: boolean;
+        isMuted?: boolean;
+        muteEndTime?: string | null;
       } = {};
       
       if (req.body.isModerator !== undefined) updates.isModerator = req.body.isModerator;
+      
+      // Handle mute status updates
+      if (req.body.isMuted !== undefined) {
+        updates.isMuted = req.body.isMuted;
+        // If the user is being muted, set the mute end time
+        if (req.body.isMuted === true && req.body.muteEndTime) {
+          updates.muteEndTime = req.body.muteEndTime;
+          console.log(`User ${targetUserId} muted until ${req.body.muteEndTime}`);
+        } else if (req.body.isMuted === false) {
+          // If the user is being unmuted, clear the mute end time
+          updates.muteEndTime = null;
+          console.log(`User ${targetUserId} unmuted`);
+        }
+      }
       
       // Handle ban status updates
       if (req.body.isBanned !== undefined) {

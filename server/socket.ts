@@ -121,9 +121,12 @@ export function setupWebSockets(server: HttpServer) {
             return;
           }
           
-          // Check if the user is still a member of the room (could have been banned)
-          const isMemberOfRoom = await storage.isUserInRoom(client.userId, client.roomId);
-          if (!isMemberOfRoom) {
+          // Get all the room members (we'll use this for multiple checks)
+          const roomMembers = await storage.getAllRoomMembers(client.roomId);
+          const memberData = roomMembers.find(m => m.userId === client.userId);
+          
+          // Check if user is still a member or if banned
+          if (!memberData || memberData.isBanned) {
             ws.send(JSON.stringify({ 
               type: 'error', 
               message: 'You cannot send messages to this room (you may have been banned or kicked)' 
@@ -140,10 +143,7 @@ export function setupWebSockets(server: HttpServer) {
           }
           
           // Check if the user is muted
-          const roomMembers = await storage.getAllRoomMembers(client.roomId);
-          const memberData = roomMembers.find(m => m.userId === client.userId);
-          
-          if (memberData?.isMuted) {
+          if (memberData.isMuted) {
             // Check if mute has expired
             if (memberData.muteEndTime) {
               const muteEndTime = new Date(memberData.muteEndTime);
