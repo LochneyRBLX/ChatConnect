@@ -1847,4 +1847,5 @@ export class DatabaseStorage implements IStorage {
 }
 
 // Use memory storage instead of database storage to resolve session issues
-export const storage = new MemStorage();
+// Use DatabaseStorage for persistent data between app restarts
+export const storage = new DatabaseStorage();
