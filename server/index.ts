@@ -1,6 +1,8 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { storage } from "./storage";
+import { hashPassword } from "./auth";
 
 const app = express();
 app.use(express.json());
@@ -36,8 +38,40 @@ app.use((req, res, next) => {
   next();
 });
 
+async function createTestUserIfNeeded() {
+  try {
+    console.log("Checking for test user...");
+    const testUser = await storage.getUserByUsername("test");
+    if (!testUser) {
+      console.log("Creating test user...");
+      const hashedPassword = await hashPassword("password");
+      const user = await storage.createUser({
+        username: "test",
+        displayName: "Test User",
+        password: hashedPassword,
+      });
+      console.log(`Test user created with ID: ${user.id}`);
+      return user;
+    } else {
+      console.log(`Test user already exists with ID: ${testUser.id}`);
+      return testUser;
+    }
+  } catch (error) {
+    console.error("Error creating test user:", error);
+    return null;
+  }
+}
+
 (async () => {
   const server = await registerRoutes(app);
+
+  // Create test user for development
+  if (app.get("env") === "development") {
+    const testUser = await createTestUserIfNeeded();
+    if (testUser) {
+      console.log(`Test user available. Username: test, Password: password, ID: ${testUser.id}`);
+    }
+  }
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
