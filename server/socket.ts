@@ -41,6 +41,28 @@ export function setupWebSockets(server: HttpServer) {
               console.log(`User authenticated successfully: ${user.username}`);
               clients.set(ws, { ...clients.get(ws)!, userId: user.id });
               ws.send(JSON.stringify({ type: 'auth_success' }));
+              
+              // Check for any room bans after authentication
+              try {
+                const userRooms = await storage.getRoomsForUser(user.id);
+                // Check each room that the user is a member of
+                for (const room of userRooms) {
+                  const allMembers = await storage.getAllRoomMembers(room.id);
+                  const memberRecord = allMembers.find(m => m.userId === user.id);
+                  
+                  // If the user is banned from this room, send a notification
+                  if (memberRecord && memberRecord.isBanned) {
+                    ws.send(JSON.stringify({
+                      type: 'banned_from_room',
+                      roomId: room.id,
+                      roomName: room.name,
+                      message: 'You are banned from this room'
+                    }));
+                  }
+                }
+              } catch (err) {
+                console.error('Error checking for room bans:', err);
+              }
             } else {
               console.log(`Authentication failed: User with ID ${data.userId} not found`);
               ws.send(JSON.stringify({ type: 'auth_error', message: 'Invalid user' }));
@@ -67,9 +89,11 @@ export function setupWebSockets(server: HttpServer) {
           const memberRecord = roomMembers.find(m => m.userId === client.userId);
           
           if (memberRecord?.isBanned) {
+            // Send a specific ban notice
             ws.send(JSON.stringify({ 
-              type: 'error', 
-              message: 'You have been banned from this room' 
+              type: 'banned_from_room', 
+              message: 'You have been banned from this room and cannot join or send messages',
+              roomId: data.roomId
             }));
             return;
           }

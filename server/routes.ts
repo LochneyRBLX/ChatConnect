@@ -400,10 +400,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.body.isBanned !== undefined) {
         updates.isBanned = req.body.isBanned;
         
-        // If user is being banned, also set them as inactive (effectively kicking them)
+        // If user is being banned, also set them as inactive and enforce removal via WebSockets
         if (req.body.isBanned === true) {
+          // Mark as inactive
           await storage.updateUserActiveStatus(targetUserId, roomId, false);
-          console.log(`User ${targetUserId} was banned and kicked from room ${roomId}`);
+          
+          // Add a system message about the ban
+          const banMessage = `${targetUserMember.user.displayName} has been banned from the room.`;
+          await storage.createMessage({
+            roomId: roomId,
+            userId: currentUserId, // Moderator/owner who issued the ban
+            content: banMessage,
+            isSystemMessage: true
+          });
+          
+          console.log(`User ${targetUserId} was banned from room ${roomId}`);
         }
       }
       
