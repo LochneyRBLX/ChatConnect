@@ -195,9 +195,16 @@ export default function RoomAdminPanel({
   // Log the members we received to debug
   console.log("All members returned from API:", members);
   
+  // Filter members into appropriate categories
   const activeMembers = members.filter(m => m.isActive && !m.isBanned);
   const inactiveMembers = members.filter(m => !m.isActive && !m.isBanned);
   const bannedMembers = members.filter(m => m.isBanned);
+  
+  // Debug the filtering
+  console.log("All members:", members);
+  console.log("Active members:", activeMembers);
+  console.log("Inactive members:", inactiveMembers);
+  console.log("Banned members:", bannedMembers);
   
   // Log how many members are in each category
   console.log(`Active: ${activeMembers.length}, Inactive: ${inactiveMembers.length}, Banned: ${bannedMembers.length}`);
@@ -224,10 +231,10 @@ export default function RoomAdminPanel({
           <TabsContent value="members" className="flex-1 overflow-hidden flex flex-col">
             <ScrollArea className="flex-1">
               <div className="space-y-4">
-                <div>
-                  <h3 className="text-sm font-medium mb-2 flex items-center">
+                <div className="rounded-md border border-green-500/30 bg-green-500/5 p-4">
+                  <h3 className="text-sm font-medium mb-2 flex items-center text-green-500">
                     Active Members
-                    <Badge variant="outline" className="ml-2">{activeMembers.length}</Badge>
+                    <Badge variant="outline" className="ml-2 border-green-500/30 text-green-500">{activeMembers.length}</Badge>
                   </h3>
                   {activeMembers.length > 0 ? (
                     <>
@@ -252,12 +259,10 @@ export default function RoomAdminPanel({
                   )}
                 </div>
                 
-                <Separator />
-                
-                <div>
-                  <h3 className="text-sm font-medium mb-2 flex items-center">
+                <div className="mt-4 rounded-md border border-orange-500/30 bg-orange-500/5 p-4">
+                  <h3 className="text-sm font-medium mb-2 flex items-center text-orange-500">
                     Inactive Members
-                    <Badge variant="outline" className="ml-2">{inactiveMembers.length}</Badge>
+                    <Badge variant="outline" className="ml-2 border-orange-500/30 text-orange-500">{inactiveMembers.length}</Badge>
                   </h3>
                   {inactiveMembers.length > 0 ? (
                     <>
@@ -282,12 +287,10 @@ export default function RoomAdminPanel({
                   )}
                 </div>
                 
-                <Separator />
-                
-                <div>
-                  <h3 className="text-sm font-medium mb-2 flex items-center">
+                <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-4">
+                  <h3 className="text-sm font-medium mb-2 flex items-center text-destructive">
                     Banned Members
-                    <Badge variant="outline" className="ml-2">{bannedMembers.length}</Badge>
+                    <Badge variant="outline" className="ml-2 border-destructive/30 text-destructive">{bannedMembers.length}</Badge>
                   </h3>
                   {bannedMembers.length > 0 ? (
                     <>
