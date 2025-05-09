@@ -14,6 +14,65 @@ import path from 'path';
 import fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 
+// Function to check and fix ownership of existing rooms
+async function fixRoomOwnership() {
+  try {
+    console.log("Checking for rooms that need ownership fixed...");
+    
+    // Get all rooms (we need to add this method to storage)
+    const allRooms = await storage.getAllRooms();
+    if (!allRooms || allRooms.length === 0) {
+      console.log("No rooms found to fix ownership");
+      return;
+    }
+    
+    console.log(`Found ${allRooms.length} rooms, checking ownership...`);
+    
+    for (const room of allRooms) {
+      // Get all members for this room
+      const members = await storage.getAllRoomMembers(room.id);
+      
+      // Check if there's any owner
+      const hasOwner = members.some(m => m.isOwner);
+      
+      if (!hasOwner) {
+        console.log(`Room ${room.id} (${room.name}) has no owner, fixing...`);
+        
+        // Get the room creator and make them the owner
+        if (room.createdBy) {
+          const isCreatorMember = members.some(m => m.userId === room.createdBy);
+          
+          if (isCreatorMember) {
+            // Creator is already a member, just make them owner and moderator
+            await storage.updateRoomMember(room.id, room.createdBy, {
+              isOwner: true,
+              isModerator: true
+            });
+            console.log(`Fixed: Made user ${room.createdBy} owner of room ${room.id}`);
+          } else {
+            // Creator is not a member, add them as owner and moderator
+            await storage.addUserToRoom({
+              roomId: room.id,
+              userId: room.createdBy,
+              isActive: false,
+              isOwner: true,
+              isModerator: true,
+              isBanned: false
+            });
+            console.log(`Fixed: Added user ${room.createdBy} as owner of room ${room.id}`);
+          }
+        } else {
+          console.log(`Warning: Room ${room.id} has no creator set, cannot fix ownership`);
+        }
+      }
+    }
+    
+    console.log("Room ownership check complete");
+  } catch (error) {
+    console.error("Error fixing room ownership:", error);
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication
   setupAuth(app);
@@ -114,6 +173,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       const room = await storage.createRoom(roomData);
+      
+      // Add the creator as a room owner and member
+      await storage.addUserToRoom({
+        roomId: room.id,
+        userId: req.user!.id,
+        isActive: true,
+        isOwner: true,  // Creator should be owner
+        isModerator: true  // Owner should be moderator by default
+      });
+      
       res.status(201).json(room);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -394,7 +463,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.addUserToRoom({
         roomId: room.id,
         userId: req.user!.id,
-        isActive: true
+        isActive: true,
+        isOwner: false,
+        isModerator: false,
+        isBanned: false
       });
       
       console.log("User successfully joined room");
