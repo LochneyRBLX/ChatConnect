@@ -69,7 +69,6 @@ export default function MessageHoverMenu({
       className={cn(
         menuPosition,
         "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
-        "!opacity-100", // TEMPORARY: Force visibility for debugging
         className
       )}
     >
