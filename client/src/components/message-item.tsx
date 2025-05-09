@@ -244,7 +244,7 @@ export default function MessageItem({
                 <MessageOptions />
               )}
               
-              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm relative">
+              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm relative group">
                 {isEditing ? (
                   <div className="space-y-2">
                     <Textarea
@@ -514,7 +514,7 @@ export default function MessageItem({
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
         </div>
         
-        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative group">
           <MessageHoverMenu 
             message={message} 
             isCurrentUser={isCurrentUserMessage}
@@ -654,17 +654,6 @@ export default function MessageItem({
           {message.edited && (
             <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
           )}
-          <div className="flex items-center gap-2 mt-1">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-6 w-6 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-              onClick={handleReplyClick}
-            >
-              <MessageSquare className="h-4 w-4" />
-              <span className="sr-only">Reply</span>
-            </Button>
-          </div>
           
           {message.reactions && message.reactions.length > 0 && (
             <MessageReactions 

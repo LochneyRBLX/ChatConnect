@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 // Common emoji categories and emojis
 const emojiCategories = [
@@ -33,10 +34,29 @@ const commonReactions = ['👍', '❤️', '😂', '😢', '😡', '🎉', '👏
 
 interface EmojiPickerProps {
   onSelect: (emoji: string) => void;
+  onClose?: () => void;
+  className?: string;
 }
 
-export default function EmojiPicker({ onSelect }: EmojiPickerProps) {
+export default function EmojiPicker({ onSelect, onClose, className }: EmojiPickerProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const pickerRef = useRef<HTMLDivElement>(null);
+  
+  // Close picker when clicking outside
+  useEffect(() => {
+    if (!onClose) return;
+    
+    const handleClickOutside = (event: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [onClose]);
   
   // Filter emojis based on search
   const filteredCategories = searchQuery.trim() === '' 
@@ -50,15 +70,27 @@ export default function EmojiPicker({ onSelect }: EmojiPickerProps) {
       })).filter(category => category.emojis.length > 0);
 
   return (
-    <div className="p-2 w-full max-w-xs">
-      <div className="relative mb-3">
-        <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
-        <Input
-          placeholder="Search emoji..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-8"
-        />
+    <div ref={pickerRef} className={cn("p-2 w-full max-w-xs bg-white dark:bg-gray-900 border rounded-md shadow-lg", className)}>
+      <div className="flex items-center justify-between mb-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
+          <Input
+            placeholder="Search emoji..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+        {onClose && (
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 ml-2" 
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
       </div>
 
       {searchQuery.trim() === '' && (

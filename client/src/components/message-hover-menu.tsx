@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Plus, Forward, MoreHorizontal } from 'lucide-react';
+import { Plus, Forward, CornerUpLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MessageWithUser } from '@shared/schema';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import EmojiPicker from '@/components/emoji-picker';
 import { useSocket } from '@/hooks/use-socket';
+import { useToast } from '@/hooks/use-toast';
 
 interface MessageHoverMenuProps {
   message: MessageWithUser;
@@ -21,13 +22,22 @@ export default function MessageHoverMenu({
   onForward,
   className
 }: MessageHoverMenuProps) {
-  const [showMenu, setShowMenu] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const { addReaction } = useSocket();
+  const { toast } = useToast();
   
   // Handle emoji selection
   const handleEmojiSelect = (emoji: string) => {
     if (message.id && addReaction) {
       addReaction(message.id, emoji);
+      setShowEmojiPicker(false);
+      
+      // Show a subtle toast notification
+      toast({
+        title: "Reaction added",
+        description: `You reacted with ${emoji}`,
+        duration: 1500,
+      });
     }
   };
   
@@ -35,6 +45,12 @@ export default function MessageHoverMenu({
   const handleForward = () => {
     if (onForward) {
       onForward(message);
+    } else {
+      toast({
+        title: "Coming soon",
+        description: "Message forwarding will be available soon!",
+        duration: 3000,
+      });
     }
   };
   
@@ -43,25 +59,34 @@ export default function MessageHoverMenu({
     onReply(message);
   };
 
+  // Position the menu differently based on whether it's the current user's message
+  const menuPosition = isCurrentUser 
+    ? "absolute right-0 top-0 transform translate-y-[-50%] translate-x-[-10px]" 
+    : "absolute left-0 top-0 transform translate-y-[-50%] translate-x-[-40px]";
+
   return (
     <div 
       className={cn(
-        "absolute right-0 top-0 transform translate-y-[-50%] flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
-        isCurrentUser ? "translate-x-[-20px]" : "translate-x-[10px]", 
+        menuPosition,
+        "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
         className
       )}
-      onMouseEnter={() => setShowMenu(true)}
-      onMouseLeave={() => setShowMenu(false)}
     >
       {/* Emoji reaction button */}
-      <Popover>
+      <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
         <PopoverTrigger asChild>
-          <button className="flex items-center justify-center h-7 w-7 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors">
+          <button 
+            className="flex items-center justify-center h-7 w-7 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
+            title="Add reaction"
+          >
             <Plus className="h-3.5 w-3.5 text-white" />
           </button>
         </PopoverTrigger>
-        <PopoverContent side="top" className="p-0 w-[300px]">
-          <EmojiPicker onSelect={handleEmojiSelect} />
+        <PopoverContent side="top" className="p-0">
+          <EmojiPicker 
+            onSelect={handleEmojiSelect} 
+            onClose={() => setShowEmojiPicker(false)}
+          />
         </PopoverContent>
       </Popover>
       
@@ -69,6 +94,7 @@ export default function MessageHoverMenu({
       <button 
         onClick={handleForward}
         className="flex items-center justify-center h-7 w-7 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
+        title="Forward message"
       >
         <Forward className="h-3.5 w-3.5 text-white" />
       </button>
@@ -77,8 +103,9 @@ export default function MessageHoverMenu({
       <button 
         onClick={handleReply}
         className="flex items-center justify-center h-7 w-7 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
+        title="Reply to message"
       >
-        <MoreHorizontal className="h-3.5 w-3.5 text-white" />
+        <CornerUpLeft className="h-3.5 w-3.5 text-white" />
       </button>
     </div>
   );
