@@ -443,8 +443,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const query = req.query.query as string;
       
-      if (!query || query.length < 3) {
-        return res.status(400).json({ message: "Search query must be at least 3 characters long" });
+      if (!query || query.length < 2) {
+        return res.status(400).json({ message: "Search query must be at least 2 characters long" });
       }
       
       // Get all users except the current user

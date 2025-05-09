@@ -34,12 +34,12 @@ export default function FriendsList({ currentUser }: FriendsListProps) {
   const { data: searchResults = [], isLoading: isSearching } = useQuery({
     queryKey: ['/api/users/search', userSearch],
     queryFn: async () => {
-      if (!userSearch || userSearch.length < 3) return [];
+      if (!userSearch || userSearch.length < 2) return [];
       const res = await fetch(`/api/users/search?query=${encodeURIComponent(userSearch)}`);
       if (!res.ok) throw new Error('Failed to search users');
       return res.json();
     },
-    enabled: userSearch.length >= 3
+    enabled: userSearch.length >= 2
   });
   
   // Create friend request mutation
@@ -151,7 +151,7 @@ export default function FriendsList({ currentUser }: FriendsListProps) {
             value={userSearch}
             onChange={(e) => setUserSearch(e.target.value)}
           />
-          {userSearch.length >= 3 && (
+          {userSearch.length >= 2 && (
             <div className="absolute z-10 mt-1 w-full bg-background rounded-md shadow-lg border border-border">
               {isSearching ? (
                 <div className="p-2 text-center">Searching...</div>

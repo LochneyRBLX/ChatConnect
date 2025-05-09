@@ -468,7 +468,7 @@ export default function MessageItem({
                     }
                     
                     // Add friend API call
-                    const response = await apiRequest('POST', `/api/friends`, { 
+                    const response = await apiRequest('POST', `/api/friends/request`, { 
                       friendId: message.user.id 
                     });
                     
