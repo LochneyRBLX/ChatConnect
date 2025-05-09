@@ -250,14 +250,16 @@ export function setupWebSockets(server: HttpServer) {
           }
 
           // Create the message with attachment if provided
-          console.log("Creating message with attachmentId:", data.attachmentId);
+          console.log("Creating message with attachmentId:", data.attachmentId, "replyToId:", data.replyToId);
           
+          // Create message with reply support
           const message = await storage.createMessage({
             roomId: client.roomId,
             userId: client.userId,
             content: content,
             isSystemMessage: false,
-            attachmentId: data.attachmentId || undefined
+            attachmentId: data.attachmentId || undefined,
+            replyToId: data.replyToId || undefined
           });
           
           console.log("Message created:", message);

@@ -13,7 +13,11 @@ import {
   Smile,
   MessageSquare,
   UserPlus,
-  User
+  User,
+  Plus,
+  Share,
+  Reply,
+  Forward
 } from "lucide-react";
 import MessageReply from "@/components/message-reply";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +37,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import MessageReactions from "@/components/message-reactions";
+import MessageHoverMenu from "@/components/message-hover-menu";
 
 interface MessageItemProps {
   message: MessageWithUser | any; // Using any temporarily to handle direct messages
@@ -234,12 +239,12 @@ export default function MessageItem({
               </span>
             </div>
             
-            <div className="flex items-start space-x-2">
+            <div className="flex items-start space-x-2 relative">
               {!isEditing && (
                 <MessageOptions />
               )}
               
-              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm">
+              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm relative">
                 {isEditing ? (
                   <div className="space-y-2">
                     <Textarea
@@ -270,6 +275,11 @@ export default function MessageItem({
                   </div>
                 ) : (
                   <>
+                    <MessageHoverMenu 
+                      message={message} 
+                      isCurrentUser={isCurrentUserMessage}
+                      onReply={handleReplyClick}
+                    />
                     {message.replyToId && (
                       <MessageReply replyToId={message.replyToId} className="mb-2" />
                     )}
