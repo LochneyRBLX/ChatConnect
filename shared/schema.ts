@@ -86,6 +86,8 @@ export const roomMembers = pgTable("room_members", {
   isModerator: boolean("is_moderator").default(false).notNull(),
   isOwner: boolean("is_owner").default(false).notNull(),
   isBanned: boolean("is_banned").default(false).notNull(),
+  isMuted: boolean("is_muted").default(false),
+  muteEndTime: timestamp("mute_end_time"),
 });
 
 export const insertRoomMemberSchema = createInsertSchema(roomMembers).omit({
