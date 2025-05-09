@@ -185,7 +185,7 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
               </div>
             </div>
           </div>
-          <EmojiPicker onEmojiSelect={handleEmojiSelect} />
+          <EmojiPicker onSelect={handleEmojiSelect} />
           <Button 
             type="submit" 
             size="icon"

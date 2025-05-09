@@ -348,7 +348,7 @@ export default function DirectMessagePage() {
           <div className="chat-input bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-3">
             {showEmojiPicker && (
               <div className="mb-2">
-                <EmojiPicker onEmojiSelect={handleEmojiSelect} />
+                <EmojiPicker onSelect={handleEmojiSelect} />
               </div>
             )}
             

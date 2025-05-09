@@ -396,7 +396,12 @@ export default function MessageItem({
                       <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
                     )}
                     {message.reactions && message.reactions.length > 0 && (
-                      <MessageReactions messageId={message.id} reactions={message.reactions} />
+                      <MessageReactions 
+                        messageId={message.id} 
+                        reactions={message.reactions} 
+                        roomId={message.roomId} 
+                        userId={currentUserId || 0} 
+                      />
                     )}
                   </>
                 )}
@@ -615,7 +620,12 @@ export default function MessageItem({
             <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
           )}
           {message.reactions && message.reactions.length > 0 && (
-            <MessageReactions messageId={message.id} reactions={message.reactions} />
+            <MessageReactions 
+              messageId={message.id} 
+              reactions={message.reactions} 
+              roomId={message.roomId} 
+              userId={currentUserId || 0} 
+            />
           )}
         </div>
       </div>
