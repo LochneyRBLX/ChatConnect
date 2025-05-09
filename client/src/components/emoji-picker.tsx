@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
@@ -173,6 +173,22 @@ type EmojiPickerProps = {
 }
 
 export function EmojiPicker({ onSelect, onClose, className }: EmojiPickerProps) {
+  // Add a ref to detect clicks outside of the component
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+  
+  // Handle clicking outside of the component
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node) && onClose) {
+        onClose();
+      }
+    }
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [onClose]);
   const [activeTab, setActiveTab] = useState<string>('Frequent');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -190,7 +206,7 @@ export function EmojiPicker({ onSelect, onClose, className }: EmojiPickerProps) 
     : categories[activeTab as keyof typeof categories] || [];
   
   return (
-    <div className={cn('w-64 bg-background border rounded-lg shadow-md overflow-hidden', className)}>
+    <div ref={emojiPickerRef} className={cn('w-64 bg-background border rounded-lg shadow-md overflow-hidden', className)}>
       <div className="p-2 border-b">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />

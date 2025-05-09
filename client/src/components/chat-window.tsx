@@ -23,6 +23,7 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
   const [charactersCount, setCharactersCount] = useState(0);
   const [currentAttachmentId, setCurrentAttachmentId] = useState<number | null>(null);
   const [replyingTo, setReplyingTo] = useState<MessageWithUser | null>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const MAX_CHARACTERS = 500;
 
   // Scroll to bottom when new messages arrive
@@ -217,7 +218,29 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
               </div>
             </div>
           </div>
-          <EmojiPicker onSelect={handleEmojiSelect} />
+          <div className="relative">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="rounded-full"
+              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+            >
+              <span className="text-xl">😊</span>
+            </Button>
+            
+            {showEmojiPicker && (
+              <div className="absolute bottom-12 right-0 z-10">
+                <EmojiPicker 
+                  onSelect={(emoji) => {
+                    handleEmojiSelect(emoji);
+                    setShowEmojiPicker(false);
+                  }}
+                  onClose={() => setShowEmojiPicker(false)}
+                />
+              </div>
+            )}
+          </div>
           <Button 
             type="submit" 
             size="icon"
