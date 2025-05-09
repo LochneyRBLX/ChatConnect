@@ -107,9 +107,28 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
   const joinRoomMutation = useMutation({
     mutationFn: async (code: string) => {
       console.log("Joining room with code:", code);
-      const res = await apiRequest("POST", `/api/invite/${encodeURIComponent(code)}/join`, {});
-      const data = await res.json();
+      
+      // Use fetch directly so we can handle HTTP errors like 403 properly
+      const response = await fetch(`/api/invite/${encodeURIComponent(code)}/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+      
+      const data = await response.json();
       console.log("Join room response:", data);
+      
+      // Handle specific error cases
+      if (!response.ok) {
+        if (response.status === 403) {
+          throw new Error("You are banned from this room and cannot join");
+        } else {
+          throw new Error(data.message || "Failed to join room");
+        }
+      }
+      
       return data;
     },
     onSuccess: (data) => {
@@ -124,7 +143,7 @@ export default function JoinRoomModal({ onClose, onSuccess }: JoinRoomModalProps
     onError: (error: Error) => {
       console.error("Error joining room:", error);
       toast({
-        title: "Error joining room",
+        title: "Access Denied",
         description: error.message,
         variant: "destructive",
       });

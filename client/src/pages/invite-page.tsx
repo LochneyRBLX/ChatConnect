@@ -61,8 +61,25 @@ export default function InvitePage() {
     
     setJoining(true);
     try {
-      const response = await apiRequest("POST", `/api/invite/${params.code}/join`, {});
+      // Use fetch directly to better handle specific HTTP error codes
+      const response = await fetch(`/api/invite/${params.code}/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include'
+      });
+      
       const data = await response.json();
+      
+      // Handle non-successful responses
+      if (!response.ok) {
+        if (response.status === 403) {
+          throw new Error("You are banned from this room and cannot join");
+        } else {
+          throw new Error(data.message || "Failed to join room");
+        }
+      }
       
       toast({
         title: "Room joined",
@@ -74,10 +91,17 @@ export default function InvitePage() {
     } catch (error) {
       console.error("Error joining room:", error);
       toast({
-        title: "Failed to join room",
+        title: "Access Denied",
         description: error instanceof Error ? error.message : "Please try again later",
         variant: "destructive",
       });
+      
+      // If the user is banned, take them back to the home page
+      if (error instanceof Error && error.message.includes("banned")) {
+        setTimeout(() => {
+          navigate("/");
+        }, 2000);
+      }
     } finally {
       setJoining(false);
     }

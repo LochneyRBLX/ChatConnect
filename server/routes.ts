@@ -562,19 +562,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log("Found room:", room.id, room.name);
       
-      const isUserInRoom = await storage.isUserInRoom(req.user!.id, room.id);
-      if (isUserInRoom) {
-        console.log("User already in room");
-        return res.json({ message: "Already a member of this room", roomId: room.id });
-      }
-      
-      // Check if user was previously banned from this room
+      // First check if the user is banned from this room
       const allMembers = await storage.getAllRoomMembers(room.id);
       const existingMember = allMembers.find(m => m.userId === req.user!.id);
       
       if (existingMember && existingMember.isBanned) {
         console.log("User is banned from this room and cannot rejoin");
         return res.status(403).json({ message: "You are banned from this room and cannot join" });
+      }
+      
+      // If not banned, check if they're already a member
+      const isUserInRoom = existingMember !== undefined;
+      if (isUserInRoom) {
+        console.log("User already in room");
+        return res.json({ message: "Already a member of this room", roomId: room.id });
       }
       
       // Add user to room
