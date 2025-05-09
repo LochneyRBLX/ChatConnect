@@ -29,41 +29,53 @@ async function fixRoomOwnership() {
     console.log(`Found ${allRooms.length} rooms, checking ownership...`);
     
     for (const room of allRooms) {
+      console.log(`Checking room ${room.id} (${room.name})...`);
+      
       // Get all members for this room
       const members = await storage.getAllRoomMembers(room.id);
+      console.log(`Room ${room.id} has ${members.length} members`);
       
       // Check if there's any owner
       const hasOwner = members.some(m => m.isOwner);
+      console.log(`Room ${room.id} has owner: ${hasOwner}`);
       
-      if (!hasOwner) {
-        console.log(`Room ${room.id} (${room.name}) has no owner, fixing...`);
+      // Force set the creator as owner regardless of current state
+      if (room.createdBy) {
+        console.log(`Room creator is user ${room.createdBy}, ensuring they have owner rights`);
+        const isCreatorMember = members.some(m => m.userId === room.createdBy);
         
-        // Get the room creator and make them the owner
-        if (room.createdBy) {
-          const isCreatorMember = members.some(m => m.userId === room.createdBy);
+        if (isCreatorMember) {
+          // Find the creator's member record
+          const creatorMember = members.find(m => m.userId === room.createdBy);
+          console.log(`Creator member found: ${JSON.stringify(creatorMember)}`);
           
-          if (isCreatorMember) {
-            // Creator is already a member, just make them owner and moderator
-            await storage.updateRoomMember(room.id, room.createdBy, {
-              isOwner: true,
-              isModerator: true
-            });
-            console.log(`Fixed: Made user ${room.createdBy} owner of room ${room.id}`);
-          } else {
-            // Creator is not a member, add them as owner and moderator
-            await storage.addUserToRoom({
-              roomId: room.id,
-              userId: room.createdBy,
-              isActive: false,
-              isOwner: true,
-              isModerator: true,
-              isBanned: false
-            });
-            console.log(`Fixed: Added user ${room.createdBy} as owner of room ${room.id}`);
-          }
+          // Creator is already a member, just make them owner and moderator
+          console.log(`Updating user ${room.createdBy} to be owner of room ${room.id}`);
+          await storage.updateRoomMember(room.id, room.createdBy, {
+            isOwner: true,
+            isModerator: true
+          });
+          console.log(`Fixed: Made user ${room.createdBy} owner of room ${room.id}`);
+          
+          // Double-check that it worked
+          const updatedMembers = await storage.getAllRoomMembers(room.id);
+          const updatedCreator = updatedMembers.find(m => m.userId === room.createdBy);
+          console.log(`After update, creator has isOwner=${updatedCreator?.isOwner} and isModerator=${updatedCreator?.isModerator}`);
         } else {
-          console.log(`Warning: Room ${room.id} has no creator set, cannot fix ownership`);
+          // Creator is not a member, add them as owner and moderator
+          console.log(`Creator is not a member, adding them to room ${room.id}`);
+          await storage.addUserToRoom({
+            roomId: room.id,
+            userId: room.createdBy,
+            isActive: false,
+            isOwner: true,
+            isModerator: true,
+            isBanned: false
+          });
+          console.log(`Fixed: Added user ${room.createdBy} as owner of room ${room.id}`);
         }
+      } else {
+        console.log(`Warning: Room ${room.id} has no creator set, cannot fix ownership`);
       }
     }
     
