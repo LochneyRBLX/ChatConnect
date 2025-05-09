@@ -195,16 +195,34 @@ export default function RoomAdminPanel({
   // Log the members we received to debug
   console.log("All members returned from API:", members);
   
+  // Add detailed debugging for the members
+  console.log("Raw members from API/WebSocket:", members);
+  if (members.length > 0) {
+    console.log("First member details:", {
+      userId: members[0].userId,
+      isActive: members[0].isActive,
+      isBanned: members[0].isBanned,
+      isModerator: members[0].isModerator,
+      isOwner: members[0].isOwner
+    });
+  }
+
+  // Ensure all members have isBanned property (set to false if undefined)
+  const normalizedMembers = members.map(m => ({
+    ...m,
+    isBanned: m.isBanned === true
+  }));
+  
   // Filter members into appropriate categories
-  const activeMembers = members.filter(m => m.isActive && !m.isBanned);
-  const inactiveMembers = members.filter(m => !m.isActive && !m.isBanned);
-  const bannedMembers = members.filter(m => m.isBanned);
+  const activeMembers = normalizedMembers.filter(m => m.isActive && !m.isBanned);
+  const inactiveMembers = normalizedMembers.filter(m => !m.isActive && !m.isBanned);
+  const bannedMembers = normalizedMembers.filter(m => m.isBanned === true);
   
   // Debug the filtering
-  console.log("All members:", members);
-  console.log("Active members:", activeMembers);
-  console.log("Inactive members:", inactiveMembers);
-  console.log("Banned members:", bannedMembers);
+  console.log("Normalized members:", normalizedMembers);
+  console.log("Active members:", activeMembers.length);
+  console.log("Inactive members:", inactiveMembers.length);
+  console.log("Banned members:", bannedMembers.length);
   
   // Log how many members are in each category
   console.log(`Active: ${activeMembers.length}, Inactive: ${inactiveMembers.length}, Banned: ${bannedMembers.length}`);
@@ -233,6 +251,7 @@ export default function RoomAdminPanel({
               <div className="space-y-4">
                 <div className="rounded-md border border-green-500/30 bg-green-500/5 p-4">
                   <h3 className="text-sm font-medium mb-2 flex items-center text-green-500">
+                    <Shield className="h-4 w-4 mr-1" />
                     Active Members
                     <Badge variant="outline" className="ml-2 border-green-500/30 text-green-500">{activeMembers.length}</Badge>
                   </h3>
@@ -261,6 +280,7 @@ export default function RoomAdminPanel({
                 
                 <div className="mt-4 rounded-md border border-orange-500/30 bg-orange-500/5 p-4">
                   <h3 className="text-sm font-medium mb-2 flex items-center text-orange-500">
+                    <UserMinus className="h-4 w-4 mr-1" />
                     Inactive Members
                     <Badge variant="outline" className="ml-2 border-orange-500/30 text-orange-500">{inactiveMembers.length}</Badge>
                   </h3>
@@ -289,6 +309,7 @@ export default function RoomAdminPanel({
                 
                 <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-4">
                   <h3 className="text-sm font-medium mb-2 flex items-center text-destructive">
+                    <Ban className="h-4 w-4 mr-1" />
                     Banned Members
                     <Badge variant="outline" className="ml-2 border-destructive/30 text-destructive">{bannedMembers.length}</Badge>
                   </h3>
@@ -342,8 +363,23 @@ interface MemberItemProps {
 }
 
 function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: MemberItemProps) {
+  // Determine card style based on member status
+  let cardClassNames = "flex items-center justify-between p-3 rounded-md border ";
+  
+  if (member.isBanned) {
+    cardClassNames += "bg-destructive/5 border-destructive/30";
+  } else if (member.isOwner) {
+    cardClassNames += "bg-primary/5 border-primary/30";
+  } else if (member.isModerator) {
+    cardClassNames += "bg-blue-500/5 border-blue-500/30";
+  } else if (member.isActive) {
+    cardClassNames += "bg-green-500/5 border-green-500/30";
+  } else {
+    cardClassNames += "bg-secondary/20 border-secondary/30";
+  }
+  
   return (
-    <div className="flex items-center justify-between p-2 rounded-md bg-secondary/20">
+    <div className={cardClassNames}>
       <div className="flex items-center gap-2">
         <UserAvatar 
           username={member.user.displayName}
