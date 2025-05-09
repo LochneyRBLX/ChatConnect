@@ -38,50 +38,56 @@ img.message-image {
   background-color: #ef4444;
 }
 
-/* Fix black void in chat layouts */
+/* Fix black void in chat layouts - Improved version */
 .app-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  max-height: 100vh;
   width: 100%;
   overflow: hidden;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
 }
 
 .sidebar-content-layout {
   display: flex;
   flex: 1;
-  min-height: 0;
-  height: 100%;
+  height: calc(100vh - 0px);
+  overflow: hidden;
+  position: relative;
 }
 
 .content-area {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 0;
-  height: 100%;
   overflow: hidden;
+  height: 100%;
+  position: relative;
 }
 
 .chat-container {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
   flex: 1;
-  position: relative;
   overflow: hidden;
+  position: relative;
+  height: 100%;
 }
 
 .chat-messages {
-  flex: 1 1 auto;
+  flex: 1;
   overflow-y: auto;
-  min-height: 0;
   padding: 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  margin-bottom: auto;
+  position: relative;
+  min-height: 0;
   overflow-anchor: none;
 }
 
@@ -89,16 +95,19 @@ img.message-image {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  min-height: 100%;
+  margin-top: auto;
+  padding-bottom: 8px;
+  width: 100%;
 }
 
 .chat-input {
   flex-shrink: 0;
   padding: 1rem;
-  border-top: 1px solid var(--border);
-  background-color: var(--background);
+  border-top: 1px solid hsl(var(--border));
+  background-color: hsl(var(--background));
   position: relative;
   z-index: 10;
+  width: 100%;
 }
 
 /* Force proper height calculations */

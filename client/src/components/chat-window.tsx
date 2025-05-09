@@ -92,16 +92,16 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
   }, {} as Record<string, typeof roomMessages>);
 
   return (
-    <div className="flex-1 flex flex-col h-full">
+    <div className="chat-container">
       {/* Messages area with fixed height and proper scrolling */}
-      <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50 dark:bg-gray-900">
+      <div className="chat-messages">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ml-2">Loading messages...</span>
           </div>
         ) : roomMessages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center p-6">
+          <div className="chat-messages-inner flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center mb-4">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-primary-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -113,41 +113,43 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
             </p>
           </div>
         ) : (
-          Object.entries(groupedMessages).map(([date, messages]) => (
-            <div key={date} className="space-y-4">
-              {/* Date separator */}
-              <div className="flex justify-center">
-                <div className="bg-gray-100 dark:bg-gray-800 rounded-full px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
-                  {(() => {
-                    try {
-                      const dateObj = new Date(date);
-                      return !isNaN(dateObj.getTime()) 
-                        ? format(dateObj, 'EEEE, MMMM d, yyyy')
-                        : 'Unknown date';
-                    } catch (e) {
-                      return 'Unknown date';
-                    }
-                  })()}
+          <div className="chat-messages-inner">
+            {Object.entries(groupedMessages).map(([date, messages]) => (
+              <div key={date} className="space-y-4 w-full">
+                {/* Date separator */}
+                <div className="flex justify-center">
+                  <div className="bg-gray-100 dark:bg-gray-800 rounded-full px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
+                    {(() => {
+                      try {
+                        const dateObj = new Date(date);
+                        return !isNaN(dateObj.getTime()) 
+                          ? format(dateObj, 'EEEE, MMMM d, yyyy')
+                          : 'Unknown date';
+                      } catch (e) {
+                        return 'Unknown date';
+                      }
+                    })()}
+                  </div>
                 </div>
+                
+                {/* Messages */}
+                {messages.map((msg, index) => (
+                  <MessageItem
+                    key={msg.id}
+                    message={msg}
+                    isCurrentUser={msg.user.id === currentUser.id}
+                    showUserInfo={index === 0 || messages[index - 1]?.user.id !== msg.user.id}
+                  />
+                ))}
               </div>
-              
-              {/* Messages */}
-              {messages.map((msg, index) => (
-                <MessageItem
-                  key={msg.id}
-                  message={msg}
-                  isCurrentUser={msg.user.id === currentUser.id}
-                  showUserInfo={index === 0 || messages[index - 1]?.user.id !== msg.user.id}
-                />
-              ))}
-            </div>
-          ))
+            ))}
+            <div ref={messagesEndRef} id="messages-end" />
+          </div>
         )}
-        <div ref={messagesEndRef} id="messages-end" />
       </div>
       
       {/* Message input area */}
-      <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3">
+      <div className="chat-input">
         {currentAttachmentId && (
           <div className="mb-2 px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded flex items-center justify-between">
             <span className="text-sm">Attachment ready to send</span>
