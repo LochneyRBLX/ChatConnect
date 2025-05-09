@@ -1,7 +1,8 @@
 import { useAuth } from '@/hooks/use-auth';
-import { Redirect } from 'wouter';
+import { Redirect, Link } from 'wouter';
 import FriendsList from '@/components/friends-list';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Home } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function FriendsPage() {
   const { user, isLoading } = useAuth();
@@ -20,7 +21,16 @@ export default function FriendsPage() {
   
   return (
     <div className="container mx-auto h-screen py-6">
-      <div className="grid grid-cols-1 h-full border rounded-lg overflow-hidden">
+      <div className="flex justify-between items-center mb-4">
+        <h1 className="text-2xl font-bold">Friends</h1>
+        <Link href="/">
+          <Button variant="ghost" size="sm" className="flex items-center gap-2">
+            <Home className="h-4 w-4" />
+            Home
+          </Button>
+        </Link>
+      </div>
+      <div className="grid grid-cols-1 h-[calc(100%-60px)] border rounded-lg overflow-hidden">
         <FriendsList currentUser={user} />
       </div>
     </div>

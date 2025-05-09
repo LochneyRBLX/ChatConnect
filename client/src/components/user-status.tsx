@@ -9,7 +9,10 @@ interface UserStatusProps {
 export function UserStatus({ status, className = '' }: UserStatusProps) {
   let color;
   
-  switch (status) {
+  // Normalize status to lowercase for consistent comparison
+  const normalizedStatus = status?.toLowerCase();
+  
+  switch (normalizedStatus) {
     case USER_STATUS.ONLINE:
       color = 'text-green-500';
       break;

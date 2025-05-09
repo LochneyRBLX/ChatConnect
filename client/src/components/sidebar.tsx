@@ -82,9 +82,9 @@ export default function Sidebar({
             <div className="relative">
               <UserAvatar username={currentUser.displayName} avatarUrl={currentUser.avatarUrl} />
               <div className={`absolute bottom-0 right-0 w-3 h-3 ${
-                currentUser.status === 'ONLINE' ? 'status-online' :
-                currentUser.status === 'AWAY' ? 'status-away' :
-                currentUser.status === 'BUSY' ? 'status-busy' :
+                currentUser.status?.toLowerCase() === 'online' ? 'status-online' :
+                currentUser.status?.toLowerCase() === 'away' ? 'status-away' :
+                currentUser.status?.toLowerCase() === 'busy' ? 'status-busy' :
                 'status-offline'
               } rounded-full border-2 border-white dark:border-gray-800`}></div>
             </div>
@@ -100,14 +100,14 @@ export default function Sidebar({
                 {currentUser.statusMessage || (
                   <>
                     <span className={`inline-block w-2 h-2 ${
-                      currentUser.status === 'ONLINE' ? 'status-online' :
-                      currentUser.status === 'AWAY' ? 'status-away' :
-                      currentUser.status === 'BUSY' ? 'status-busy' :
+                      currentUser.status?.toLowerCase() === 'online' ? 'status-online' :
+                      currentUser.status?.toLowerCase() === 'away' ? 'status-away' :
+                      currentUser.status?.toLowerCase() === 'busy' ? 'status-busy' :
                       'status-offline'
                     } rounded-full`}></span>
-                    {currentUser.status === 'ONLINE' ? 'Online' : 
-                     currentUser.status === 'AWAY' ? 'Away' : 
-                     currentUser.status === 'BUSY' ? 'Busy' : 'Offline'}
+                    {currentUser.status?.toLowerCase() === 'online' ? 'Online' : 
+                     currentUser.status?.toLowerCase() === 'away' ? 'Away' : 
+                     currentUser.status?.toLowerCase() === 'busy' ? 'Busy' : 'Offline'}
                   </>
                 )}
               </p>
@@ -248,9 +248,9 @@ export default function Sidebar({
                       <div className="relative flex-shrink-0">
                         <UserAvatar username={conversation.username} size="default" />
                         <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 ${
-                          conversation.status === 'ONLINE' ? 'status-online' :
-                          conversation.status === 'AWAY' ? 'status-away' :
-                          conversation.status === 'BUSY' ? 'status-busy' :
+                          conversation.status?.toLowerCase() === 'online' ? 'status-online' :
+                          conversation.status?.toLowerCase() === 'away' ? 'status-away' :
+                          conversation.status?.toLowerCase() === 'busy' ? 'status-busy' :
                           'status-offline'
                         } rounded-full border-2 border-white dark:border-gray-800`}></div>
                         {conversation.unreadCount > 0 && (
@@ -342,9 +342,9 @@ export default function Sidebar({
             <div className="relative">
               <UserAvatar username={currentUser.displayName} avatarUrl={currentUser.avatarUrl} size="xs" />
               <div className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 ${
-                currentUser.status === 'ONLINE' ? 'status-online' :
-                currentUser.status === 'AWAY' ? 'status-away' :
-                currentUser.status === 'BUSY' ? 'status-busy' :
+                currentUser.status?.toLowerCase() === 'online' ? 'status-online' :
+                currentUser.status?.toLowerCase() === 'away' ? 'status-away' :
+                currentUser.status?.toLowerCase() === 'busy' ? 'status-busy' :
                 'status-offline'
               } rounded-full border-2 border-white dark:border-gray-800`}></div>
             </div>

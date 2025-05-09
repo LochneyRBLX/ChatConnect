@@ -33,24 +33,25 @@ export default function OnlineUsers({
     
     // Then by status
     const statusPriority = { 
-      ONLINE: 0, 
-      AWAY: 1, 
-      BUSY: 2, 
-      OFFLINE: 3 
+      online: 0, 
+      away: 1, 
+      busy: 2, 
+      offline: 3 
     };
-    const statusA = statusPriority[a.user.status as keyof typeof statusPriority] || 4;
-    const statusB = statusPriority[b.user.status as keyof typeof statusPriority] || 4;
+    const statusA = statusPriority[(a.user.status?.toLowerCase() as keyof typeof statusPriority)] || 4;
+    const statusB = statusPriority[(b.user.status?.toLowerCase() as keyof typeof statusPriority)] || 4;
     
     return statusA - statusB;
   });
   
   // Get status indicator color
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'ONLINE': return 'bg-green-500';
-      case 'AWAY': return 'bg-yellow-500';
-      case 'BUSY': return 'bg-red-500';
-      case 'OFFLINE': return 'bg-gray-500';
+    const normalizedStatus = status?.toLowerCase();
+    switch (normalizedStatus) {
+      case 'online': return 'bg-green-500';
+      case 'away': return 'bg-yellow-500';
+      case 'busy': return 'bg-red-500';
+      case 'offline': return 'bg-gray-500';
       default: return 'bg-gray-500';
     }
   };
@@ -126,11 +127,12 @@ export default function OnlineUsers({
 }
 
 function getStatusText(status: string): string {
-  switch (status) {
-    case 'ONLINE': return 'Online';
-    case 'AWAY': return 'Away';
-    case 'BUSY': return 'Busy';
-    case 'OFFLINE': return 'Offline';
-    default: return status;
+  const normalizedStatus = status?.toLowerCase();
+  switch (normalizedStatus) {
+    case 'online': return 'Online';
+    case 'away': return 'Away';
+    case 'busy': return 'Busy';
+    case 'offline': return 'Offline';
+    default: return status || 'Offline';
   }
 }
