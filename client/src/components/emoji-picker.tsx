@@ -5,32 +5,93 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Common emoji categories and emojis
+// More comprehensive set of emojis for full grid layout
 const emojiCategories = [
   {
-    name: 'Smileys',
-    emojis: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '🥲', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘']
+    name: 'Smileys & Emotions',
+    emojis: [
+      '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '🥲', '☺️', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘',
+      '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🥸', '🤩', '🥳', '😏', '😒', '😞', '😔',
+      '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶',
+      '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😬', '🙄', '😯', '😦', '😧', '😮',
+      '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '😈', '👿', '👹',
+      '👺', '🤡', '💩', '👻', '💀', '☠️', '👽', '👾', '🤖', '🎃', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿', '😾'
+    ]
   },
   {
-    name: 'Hands',
-    emojis: ['👍', '👎', '👌', '✌️', '🤞', '🤙', '👋', '🤚', '🖐️', '✋', '🖖', '👏', '🙌', '🤝', '💪', '🤲', '🤟', '🤘']
+    name: 'Gestures & People',
+    emojis: [
+      '👋', '🤚', '🖐', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️',
+      '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💅', '🤳', '💪', '🦾', '🦵', '🦿',
+      '🦶', '👣', '👂', '🦻', '👃', '🫀', '🫁', '🧠', '🦷', '🦴', '👀', '👁', '👅', '👄', '💋', '🩸', '👶', '👧', '🧒',
+      '👦', '👩', '🧑', '👨', '👱‍♀️', '👱', '👨‍🦰', '👨‍🦱', '👨‍🦳', '👨‍🦲', '👩‍🦰', '👩‍🦱', '👩‍🦳', '👩‍🦲', '👴', '👵',
+      '🧓', '👲', '👳‍♀️', '👳', '👮‍♀️', '👮', '👷‍♀️', '👷', '💂‍♀️', '💂', '🕵️‍♀️', '🕵️', '👩‍⚕️', '👨‍⚕️', '👩‍🌾', '👨‍🌾',
+      '👩‍🍳', '👨‍🍳', '👩‍🎓', '👨‍🎓', '👩‍🎤', '👨‍🎤', '👩‍🏫', '👨‍🏫', '👩‍🏭', '👨‍🏭', '👩‍💻', '👨‍💻', '👩‍💼', '👨‍💼',
+      '👩‍🔧', '👨‍🔧', '👩‍🔬', '👨‍🔬', '👩‍🎨', '👨‍🎨', '👩‍🚒', '👨‍🚒', '👩‍✈️', '👨‍✈️', '👩‍🚀', '👨‍🚀', '👸', '🤴', '👰',
+      '🤵', '🦸‍♀️', '🦸', '🦹‍♀️', '🦹', '🧙‍♀️', '🧙', '🧝‍♀️', '🧝', '🧛‍♀️', '🧛', '🧟‍♀️', '🧟', '🧞‍♀️', '🧞', '🧜‍♀️', '🧜',
+      '👗', '👘', '🥻', '🩴', '🩱', '🩲', '🩳', '👚', '👕', '👖', '🧣', '🧤', '🧥', '🧦', '👒', '🎩', '🎓'
+    ]
   },
   {
-    name: 'Animals',
-    emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐺', '🦄', '🐴']
+    name: 'Animals & Nature',
+    emojis: [
+      '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐻‍❄️', '🐨', '🐯', '🦁', '🐮', '🐷', '🐽', '🐸', '🐵', '🙈',
+      '🙉', '🙊', '🐒', '🐔', '🐧', '🐦', '🐤', '🐣', '🐥', '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛',
+      '🦋', '🐌', '🐞', '🐜', '🦟', '🦗', '🕷', '🕸', '🦂', '🦀', '🦑', '🐙', '🦐', '🦞', '🦈', '🐠', '🐟', '🐡', '🐬',
+      '🦭', '🐆', '🐅', '🐊', '🦓', '🦍', '🦧', '🐘', '🦣', '🦛', '🦏', '🐪', '🐫', '🦒', '🦘', '🦬', '🐃', '🐂', '🐄',
+      '🐎', '🐖', '🐏', '🐑', '🦙', '🐐', '🦌', '🐕', '🐩', '🦮', '🐕‍🦺', '🐈', '🐈‍⬛', '🐓', '🦃', '🦤', '🦚', '🦜',
+      '🦢', '🦩', '🕊', '🐇', '🦝', '🦨', '🦡', '🦫', '🦦', '🦥', '🐁', '🐀', '🐿', '🦔', '🐾', '🐉', '🐲'
+    ]
   },
   {
-    name: 'Food',
-    emojis: ['🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅', '🥑', '🍔']
+    name: 'Food & Drink',
+    emojis: [
+      '🍇', '🍈', '🍉', '🍊', '🍋', '🍌', '🍍', '🥭', '🍎', '🍏', '🍐', '🍑', '🍒', '🍓', '🫐', '🥝', '🍅', '🫒',
+      '🥥', '🥑', '🍆', '🥔', '🥕', '🌽', '🌶️', '🫑', '🥒', '🥬', '🥦', '🧄', '🧅', '🍄', '🥜', '🌰', '🍞', '🥐', '🥖',
+      '🫓', '🥨', '🥯', '🥞', '🧇', '🧀', '🍖', '🍗', '🥩', '🥓', '🍔', '🍟', '🍕', '🌭', '🥪', '🌮', '🌯', '🫔', '🥙',
+      '🧆', '🥚', '🍳', '🥘', '🍲', '🫕', '🥣', '🥗', '🍿', '🧈', '🧂', '🥫', '🍱', '🍘', '🍙', '🍚', '🍛', '🍜', '🍝',
+      '🍠', '🍢', '🍣', '🍤', '🍥', '🥮', '🍡', '🥟', '🥠', '🥡', '🦀', '🦞', '🦐', '🦑', '🦪', '🍦', '🍧', '🍨', '🍩',
+      '🍪', '🎂', '🍰', '🧁', '🥧', '🍫', '🍬', '🍭', '🍮', '🍯', '🍼', '🥛', '☕', '🫖', '🍵', '🍶', '🍾', '🍷', '🍸',
+      '🍹', '🍺', '🍻', '🥃', '🥤', '🧋', '🧃', '🧉', '🧊', '🥢', '🍽️', '🍴', '🥄'
+    ]
   },
   {
-    name: 'Activities',
-    emojis: ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🎱', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🥅', '⛳', '🎮']
+    name: 'Activities & Objects',
+    emojis: [
+      '⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🪀', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🪃',
+      '🥅', '⛳', '🪁', '🏹', '🎣', '🤿', '🥊', '🥋', '🎽', '🛹', '🛼', '🛷', '⛸️', '🥌', '🎿', '⛷️', '🏂', '🪂', '🏋️‍♀️',
+      '🏋️', '🤼‍♀️', '🤼', '🤸‍♀️', '🤸', '⛹️‍♀️', '⛹️', '🤺', '🤾‍♀️', '🤾', '🏌️‍♀️', '🏌️', '🏇', '🧘‍♀️', '🧘', '🏄‍♀️',
+      '🏄', '🏊‍♀️', '🏊', '🤽‍♀️', '🤽', '🚣‍♀️', '🚣', '🧗‍♀️', '🧗', '🚵‍♀️', '🚵', '🚴‍♀️', '🚴', '🏆', '🥇', '🥈',
+      '🥉', '🏅', '🎖️', '🏵️', '🎗️', '🎪', '🤹‍♀️', '🤹', '🎭', '🩰', '🎨', '🎬', '🎤', '🎧', '🎼', '🎹', '🥁', '🪘',
+      '🎷', '🎺', '🪗', '🎸', '🪕', '🎻', '🎲', '♟️', '🎯', '🎳', '🎮', '🎰', '🧩', '🚗', '🚕', '🚙', '🚌', '🚎', '🏎️',
+      '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🦯', '🦽', '🦼', '🛴', '🚲', '🛵', '🏍️', '🛺', '🚨', '🚔', '🚍'
+    ]
+  },
+  {
+    name: 'Symbols',
+    emojis: [
+      '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝',
+      '💟', '☮️', '✝️', '☪️', '🕉️', '☸️', '✡️', '🔯', '🕎', '☯️', '☦️', '🛐', '⛎', '♈', '♉', '♊', '♋', '♌', '♍', '♎',
+      '♏', '♐', '♑', '♒', '♓', '🆔', '⚛️', '🉑', '☢️', '☣️', '📴', '📳', '🈶', '🈚', '🈸', '🈺', '🈷️', '✴️', '🆚', '💮',
+      '🉐', '㊙️', '㊗️', '🈴', '🈵', '🈹', '🈲', '🅰️', '🅱️', '🆎', '🆑', '🅾️', '🆘', '❌', '⭕', '🛑', '⛔', '📛', '🚫',
+      '💯', '💢', '♨️', '🚷', '🚯', '🚳', '🚱', '🔞', '📵', '🚭', '❗', '❕', '❓', '❔', '‼️', '⁉️', '🔅', '🔆', '〽️',
+      '⚠️', '🚸', '🔱', '⚜️', '🔰', '♻️', '✅', '🈯', '💹', '❇️', '✳️', '❎', '🌐', '💠', 'Ⓜ️', '🌀', '💤', '🏧', '🚾',
+      '♿', '🅿️', '🛗', '🈳', '🈂️', '🛂', '🛃', '🛄', '🛅', '🚹', '🚺', '🚼', '⚧', '🚻', '🚮', '🎦', '📶', '🈁', '🔣',
+      'ℹ️', '🔤', '🔡', '🔠', '🆖', '🆗', '🆙', '🆒', '🆕', '🆓', '0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣',
+      '8️⃣', '9️⃣', '🔟', '🔢', '#️⃣', '*️⃣', '⏏️', '▶️', '⏸️', '⏺️', '⏭️', '⏮️', '⏩', '⏪', '⏫', '⏬', '◀️', '🔼', '🔽',
+      '➡️', '⬅️', '⬆️', '⬇️', '↗️', '↘️', '↙️', '↖️', '↕️', '↔️', '↪️', '↩️', '⤴️', '⤵️', '🔀', '🔁', '🔂', '🔄', '🔃',
+      '🎵', '🎶', '➕', '➖', '➗', '✖️', '♾️', '💲', '💱', '™️', '©️', '®️', '〰️', '➰', '➿', '🔚', '🔙', '🔛', '🔝', '🔜',
+      '✔️', '☑️', '🔘', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚫', '⚪', '🟤', '🔺', '🔻', '🔸', '🔹', '🔶', '🔷', '🔳', '🔲'
+    ]
   }
 ];
 
-// Common reaction emojis that are displayed at the top
-const commonReactions = ['👍', '❤️', '😂', '😢', '😡', '🎉', '👏', '🙏'];
+// Common reaction emojis displayed at the top 
+const commonReactions = [
+  '👍', '❤️', '😂', '🎉', '😍', '👏', '🙏', '🔥',
+  '🥰', '✨', '🤔', '😊', '🙌', '👀', '👌', '🤣',
+  '😭', '😢', '🥺', '😅', '🤩', '🥳', '✅', '🙄'
+];
 
 interface EmojiPickerProps {
   onSelect: (emoji: string) => void;
@@ -70,7 +131,7 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
       })).filter(category => category.emojis.length > 0);
 
   return (
-    <div ref={pickerRef} className={cn("p-2 w-full max-w-xs bg-white dark:bg-gray-900 border rounded-md shadow-lg", className)}>
+    <div ref={pickerRef} className={cn("p-2 w-full max-w-md bg-white dark:bg-gray-800 border rounded-md shadow-lg", className)}>
       <div className="flex items-center justify-between mb-3">
         <div className="relative flex-1">
           <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
@@ -78,14 +139,14 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
             placeholder="Search emoji..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8"
+            className="pl-8 bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600"
           />
         </div>
         {onClose && (
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 ml-2" 
+            className="h-8 w-8 ml-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" 
             onClick={onClose}
           >
             <X className="h-4 w-4" />
@@ -95,14 +156,14 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
 
       {searchQuery.trim() === '' && (
         <div className="mb-3">
-          <h4 className="text-sm font-medium mb-2 text-gray-500">Frequently Used</h4>
-          <div className="flex flex-wrap gap-1">
+          <h4 className="text-xs font-medium mb-2 text-gray-500 dark:text-gray-400">Frequently Used</h4>
+          <div className="grid grid-cols-8 gap-1">
             {commonReactions.map((emoji, index) => (
               <Button
                 key={index}
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                 onClick={() => onSelect(emoji)}
               >
                 <span className="text-lg">{emoji}</span>
@@ -112,20 +173,21 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
         </div>
       )}
 
-      <ScrollArea className="h-56 rounded-md">
+      <ScrollArea className="h-64 rounded-md">
         <div className="p-1">
           {filteredCategories.map((category, categoryIndex) => (
             category.emojis.length > 0 && (
-              <div key={categoryIndex} className="mb-3">
-                <h4 className="text-sm font-medium mb-2 text-gray-500">{category.name}</h4>
-                <div className="flex flex-wrap gap-1">
+              <div key={categoryIndex} className="mb-4">
+                <h4 className="text-xs font-medium mb-2 text-gray-500 dark:text-gray-400">{category.name}</h4>
+                <div className="grid grid-cols-8 gap-1">
                   {category.emojis.map((emoji, emojiIndex) => (
                     <Button
                       key={`${categoryIndex}-${emojiIndex}`}
                       variant="ghost"
                       size="sm"
-                      className="h-8 w-8 p-0 hover:bg-accent hover:text-accent-foreground"
+                      className="h-8 w-8 p-0 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                       onClick={() => onSelect(emoji)}
+                      title={emoji}
                     >
                       <span className="text-lg">{emoji}</span>
                     </Button>

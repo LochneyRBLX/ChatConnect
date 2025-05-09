@@ -75,9 +75,21 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
     const userReacted = groupedReactions[emoji]?.some(r => r.userId === userId);
     
     if (userReacted) {
+      // Remove the reaction and show feedback
       removeReactionMutation.mutate(emoji);
+      toast({
+        title: "Reaction removed",
+        description: `Removed ${emoji} reaction`,
+        duration: 1500
+      });
     } else {
+      // Add the reaction and show feedback
       addReactionMutation.mutate(emoji);
+      toast({
+        title: "Reaction added",
+        description: `Added ${emoji} reaction`,
+        duration: 1500
+      });
     }
   };
   

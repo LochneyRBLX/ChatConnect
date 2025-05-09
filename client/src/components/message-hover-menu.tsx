@@ -89,7 +89,7 @@ export default function MessageHoverMenu({
             <Plus className="h-3.5 w-3.5 text-white" />
           </button>
         </PopoverTrigger>
-        <PopoverContent side="top" className="p-0">
+        <PopoverContent side="top" align="start" sideOffset={16} className="p-0 border-gray-300 dark:border-gray-600">
           <EmojiPicker 
             onSelect={handleEmojiSelect} 
             onClose={() => setShowEmojiPicker(false)}
