@@ -84,9 +84,6 @@ export default function RoomAdminPanel({
   // Use initialMembers from WebSocket if available, otherwise use API data
   const members = initialMembers?.length > 0 ? initialMembers : apiMembers;
   
-  // Log member sources for debugging
-  console.log("Using members from:", initialMembers?.length > 0 ? "WebSocket" : "API");
-  
   // Get current user's permissions
   const currentUserMember = members.find(m => m.userId === currentUserId);
   const isCurrentUserOwner = currentUserMember?.isOwner || false;
@@ -205,21 +202,6 @@ export default function RoomAdminPanel({
     muteMutation.mutate({ userId, minutes });
   };
   
-  // Log the members we received to debug
-  console.log("All members returned from API:", members);
-  
-  // Add detailed debugging for the members
-  console.log("Raw members from API/WebSocket:", members);
-  if (members.length > 0) {
-    console.log("First member details:", {
-      userId: members[0].userId,
-      isActive: members[0].isActive,
-      isBanned: members[0].isBanned,
-      isModerator: members[0].isModerator,
-      isOwner: members[0].isOwner
-    });
-  }
-
   // Normalize members to ensure all properties are consistent
   const normalizedMembers = members.map(m => ({
     ...m,
@@ -250,18 +232,9 @@ export default function RoomAdminPanel({
   const activeMembers = normalizedMembers.filter(m => m.isActive && !m.isBanned).sort(sortByRole);
   const inactiveMembers = normalizedMembers.filter(m => !m.isActive && !m.isBanned).sort(sortByRole);
   
-  // Debug the filtering
-  console.log("Normalized members:", normalizedMembers);
-  console.log("Active members:", activeMembers.length);
-  console.log("Inactive members:", inactiveMembers.length);
-  console.log("Banned members:", bannedMembers.length);
-  
-  // Log how many members are in each category
-  console.log(`Active: ${activeMembers.length}, Inactive: ${inactiveMembers.length}, Banned: ${bannedMembers.length}`);
-  
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="min-w-[350px] w-[90vw] sm:max-w-[600px] max-h-[85vh] overflow-hidden flex flex-col">
+      <DialogContent className="min-w-[350px] w-[90vw] sm:max-w-[600px] max-h-[85vh] overflow-hidden flex flex-col" data-admin-panel="true" data-is-owner={isCurrentUserOwner ? 'true' : 'false'}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
@@ -290,7 +263,7 @@ export default function RoomAdminPanel({
                   {activeMembers.length > 0 ? (
                     <>
                       <p className="text-xs text-muted-foreground mb-2">
-                        These users are currently in the room. Use the shield icon to add/remove moderator status.
+                        These users are currently in the room. {isCurrentUserOwner ? "Use the hammer icon to add/remove moderator status." : ""}
                       </p>
                       <div className="space-y-2">
                         {activeMembers.map((member) => (
@@ -300,7 +273,7 @@ export default function RoomAdminPanel({
                             canModify={canModifyMember(member)}
                             onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
                             onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
-                            onKick={() => handleMuteUser(member.userId, 30)}
+                            onMute={(minutes) => handleMuteUser(member.userId, minutes)}
                             isCurrentUserOwner={isCurrentUserOwner}
                           />
                         ))}
@@ -320,7 +293,7 @@ export default function RoomAdminPanel({
                   {inactiveMembers.length > 0 ? (
                     <>
                       <p className="text-xs text-muted-foreground mb-2">
-                        These users have left the room but can return. Click the shield icon to toggle moderator status.
+                        These users have left the room but can return. {isCurrentUserOwner ? "Click the hammer icon to toggle moderator status." : ""}
                       </p>
                       <div className="space-y-2">
                         {inactiveMembers.map((member) => (
@@ -330,7 +303,8 @@ export default function RoomAdminPanel({
                             canModify={canModifyMember(member)}
                             onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
                             onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
-                            onKick={() => handleKickUser(member.userId)}
+                            onMute={(minutes) => handleMuteUser(member.userId, minutes)}
+                            isCurrentUserOwner={isCurrentUserOwner}
                           />
                         ))}
                       </div>
@@ -359,7 +333,8 @@ export default function RoomAdminPanel({
                             canModify={canModifyMember(member)}
                             onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
                             onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
-                            onKick={() => handleKickUser(member.userId)}
+                            onMute={(minutes) => handleMuteUser(member.userId, minutes)}
+                            isCurrentUserOwner={isCurrentUserOwner}
                           />
                         ))}
                       </div>
@@ -392,20 +367,14 @@ interface MemberItemProps {
   canModify: boolean;
   onToggleMod: () => void;
   onToggleBan: () => void;
-  onKick: () => void;
+  onMute: (minutes: number) => void;
   isCurrentUserOwner: boolean;
 }
 
-function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick, isCurrentUserOwner }: MemberItemProps) {
+function MemberItem({ member, canModify, onToggleMod, onToggleBan, onMute, isCurrentUserOwner }: MemberItemProps) {
   const [showMuteDialog, setShowMuteDialog] = useState(false);
   const [muteTime, setMuteTime] = useState("30");
   const { toast } = useToast();
-  
-  // Get current user's permissions from parent component
-  const currentUserMember = useMemo(() => {
-    const roomAdminPanel = document.querySelector('[data-admin-panel="true"]');
-    return roomAdminPanel?.getAttribute('data-is-owner') === 'true';
-  }, []);
   
   // Determine card style based on member status
   let cardClassNames = "flex items-center justify-between p-3 rounded-md border ";
@@ -425,11 +394,7 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick, isCur
   const handleMute = () => {
     // Convert the muteTime string to a number
     const minutesToMute = parseInt(muteTime, 10);
-    
-    toast({
-      title: "User Muted",
-      description: `${member.user.displayName} has been muted for ${minutesToMute} minutes`,
-    });
+    onMute(minutesToMute);
     setShowMuteDialog(false);
   };
   

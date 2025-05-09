@@ -27,11 +27,17 @@ export default function OnlineUsers({
 }: OnlineUsersProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   
-  // Sort members: current user first, then online, then away, then busy, then offline
+  // Sort members: current user first, then by role (owner, mod), then online, then away, then busy, then offline
   const sortedMembers = [...activeMembers].sort((a, b) => {
     // Current user first
     if (a.user.id === currentUserId) return -1;
     if (b.user.id === currentUserId) return 1;
+    
+    // Then by role: owner first, then moderators
+    if (a.isOwner && !b.isOwner) return -1;
+    if (!a.isOwner && b.isOwner) return 1;
+    if (a.isModerator && !b.isModerator) return -1;
+    if (!a.isModerator && b.isModerator) return 1;
     
     // Then by status
     const statusPriority = { 
@@ -43,7 +49,12 @@ export default function OnlineUsers({
     const statusA = statusPriority[(a.user.status?.toLowerCase() as keyof typeof statusPriority)] || 4;
     const statusB = statusPriority[(b.user.status?.toLowerCase() as keyof typeof statusPriority)] || 4;
     
-    return statusA - statusB;
+    if (statusA !== statusB) {
+      return statusA - statusB;
+    }
+    
+    // Finally by display name
+    return a.user.displayName.localeCompare(b.user.displayName);
   });
   
   // Get status indicator color
