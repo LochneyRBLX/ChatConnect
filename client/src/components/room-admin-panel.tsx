@@ -231,6 +231,9 @@ export default function RoomAdminPanel({
                     Inactive Members
                     <Badge variant="outline" className="ml-2">{inactiveMembers.length}</Badge>
                   </h3>
+                  <div className="text-xs text-muted-foreground mb-2">
+                    Debug: Found {members.length} total members, {inactiveMembers.length} inactive
+                  </div>
                   {inactiveMembers.length > 0 ? (
                     <div className="space-y-2">
                       {inactiveMembers.map((member) => (

@@ -195,6 +195,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Use getAllRoomMembers to get both active and inactive members
       const members = await storage.getAllRoomMembers(roomId);
+      
+      // Log the member data for debugging
+      console.log(`Room ${roomId} members:`, members.map(m => ({
+        userId: m.userId,
+        isActive: m.isActive,
+        username: m.user.username
+      })));
+      
       res.json(members);
     } catch (error) {
       console.error("Error fetching room members:", error);
