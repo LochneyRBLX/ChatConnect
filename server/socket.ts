@@ -766,6 +766,51 @@ export function setupWebSockets(server: HttpServer) {
       }
     });
   }
+  
+  // Function to handle when a user is banned from a room
+  async function handleUserBanned(roomId: number, bannedUserId: number, roomName: string) {
+    console.log(`Handling ban for user ${bannedUserId} in room ${roomId}`);
+    
+    // 1. Notify all clients in the room about the ban
+    broadcastToRoom(roomId, {
+      type: 'user_banned',
+      userId: bannedUserId,
+      roomId: roomId,
+      roomName: roomName
+    });
+    
+    // 2. Force disconnect banned user from the room if they're currently connected
+    clients.forEach((client, ws) => {
+      if (client.userId === bannedUserId && client.roomId === roomId && ws.readyState === WebSocket.OPEN) {
+        console.log(`Found banned user's connection, forcing disconnect from room ${roomId}`);
+        
+        // Update client data to remove them from the room
+        clients.set(ws, { ...client, roomId: null });
+        
+        // Send ban notification to the user
+        ws.send(JSON.stringify({
+          type: 'banned_from_room',
+          roomId: roomId,
+          roomName: roomName,
+          message: 'You have been banned from this room and can no longer access it'
+        }));
+      }
+    });
+    
+    // 3. Mark the user as inactive in the room
+    await storage.updateUserActiveStatus(bannedUserId, roomId, false);
+    
+    // 4. Broadcast updated member list to all clients in the room
+    const updatedMembers = await storage.getAllRoomMembers(roomId);
+    broadcastToRoom(roomId, {
+      type: 'active_members',
+      members: updatedMembers
+    });
+  }
 
-  return wss;
+  // Expose the needed functions
+  return {
+    server: wss,
+    handleUserBanned
+  };
 }
