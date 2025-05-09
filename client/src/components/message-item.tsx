@@ -41,6 +41,7 @@ interface MessageItemProps {
   isRead?: boolean;
   onDeleteMessage?: (messageId: number) => void;
   onEditMessage?: (messageId: number, content: string) => void;
+  onReply?: (message: MessageWithUser) => void;
   isCurrentUser?: boolean;
   showUserInfo?: boolean;
 }
@@ -53,6 +54,7 @@ export default function MessageItem({
   isRead,
   onDeleteMessage,
   onEditMessage,
+  onReply,
   isCurrentUser,
   showUserInfo
 }: MessageItemProps) {

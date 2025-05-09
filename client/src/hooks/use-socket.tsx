@@ -8,7 +8,7 @@ type SocketContextType = {
   socket: WebSocket | null;
   joinRoom: (roomId: number) => void;
   leaveRoom: () => void;
-  sendMessage: (content: string, attachmentId?: number | null) => void;
+  sendMessage: (content: string, attachmentId?: number | null, replyToId?: number | null) => void;
   editMessage: (messageId: number, content: string) => void;
   deleteMessage: (messageId: number) => void;
   addReaction: (messageId: number, emoji: string) => void;
@@ -296,7 +296,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     setActiveMembers([]);
   };
 
-  const sendMessage = (content: string, attachmentId?: number | null) => {
+  const sendMessage = (content: string, attachmentId?: number | null, replyToId?: number | null) => {
     if (!socketRef.current || !connected || !currentRoomId) {
       toast({
         title: "Connection error",
@@ -313,7 +313,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     const messageData = {
       type: 'message',
       content,
-      attachmentId: attachmentId || null
+      attachmentId: attachmentId || null,
+      replyToId: replyToId || null
     };
     
     console.log("WebSocket sending message:", messageData);

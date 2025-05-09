@@ -175,6 +175,30 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
             </Button>
           </div>
         )}
+        
+        {replyingTo && (
+          <div className="mb-2 px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded-lg border-l-4 border-primary flex items-start justify-between">
+            <div className="flex-1">
+              <p className="text-xs text-primary font-medium mb-1">
+                Replying to {replyingTo.user.displayName}
+              </p>
+              <p className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                {replyingTo.content.length > 50 
+                  ? replyingTo.content.substring(0, 50) + "..." 
+                  : replyingTo.content}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0 rounded-full"
+              onClick={() => setReplyingTo(null)}
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Cancel reply</span>
+            </Button>
+          </div>
+        )}
         <form className="flex items-end gap-2" onSubmit={handleSendMessage}>
           <FileUploader onFileUploaded={handleFileUploaded} />
           <div className="flex-1 bg-gray-100 dark:bg-gray-700 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-primary-500 dark:focus-within:ring-primary-400">

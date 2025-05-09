@@ -1,52 +1,51 @@
-import React from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
-import { MessageWithUser } from '@shared/schema';
+import { MessageWithUser } from "@shared/schema";
+import { useQuery } from "@tanstack/react-query";
+import { getQueryFn } from "@/lib/queryClient";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 
-type MessageReplyProps = {
-  message: {
-    id: number;
-    content: string;
-    user: {
-      id: number;
-      username: string;
-      displayName: string;
-      avatarUrl: string | null;
-    }
-  };
+interface MessageReplyProps {
+  replyToId?: number | null;
   className?: string;
 }
 
-export function MessageReply({ message, className }: MessageReplyProps) {
-  if (!message) return null;
+export default function MessageReply({ replyToId, className = "" }: MessageReplyProps) {
+  // If no replyToId, don't fetch anything
+  if (!replyToId) return null;
   
-  const { user, content } = message;
+  const { data: repliedMessage, isLoading } = useQuery<MessageWithUser>({
+    queryKey: ['/api/messages', replyToId],
+    queryFn: getQueryFn(),
+    enabled: !!replyToId,
+  });
   
-  // Truncate message content if it's too long
-  const truncatedContent = content.length > 100 
-    ? `${content.substring(0, 100)}...` 
-    : content;
+  if (isLoading) {
+    return (
+      <div className={`px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border-l-2 border-gray-300 dark:border-gray-700 my-1 ${className}`}>
+        <Skeleton className="h-4 w-1/3 mb-1" />
+        <Skeleton className="h-3 w-2/3" />
+      </div>
+    );
+  }
+  
+  if (!repliedMessage) {
+    return (
+      <div className={`px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border-l-2 border-gray-300 dark:border-gray-700 my-1 text-xs text-gray-500 dark:text-gray-400 ${className}`}>
+        Original message was deleted
+      </div>
+    );
+  }
   
   return (
-    <div className={cn('flex items-start gap-2 p-2 rounded-md bg-muted/50 mb-1 border-l-2 border-primary', className)}>
-      <Avatar className="h-5 w-5 mr-1">
-        <AvatarImage src={user?.avatarUrl || undefined} alt={user?.displayName || user?.username} />
-        <AvatarFallback className="text-xs">{user?.displayName?.[0] || user?.username?.[0] || '?'}</AvatarFallback>
-      </Avatar>
-      
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-sm text-foreground/90">
-            {user?.displayName || user?.username}
-          </span>
-        </div>
-        
-        <p className="text-xs text-muted-foreground break-words line-clamp-1">
-          {truncatedContent}
+    <div className={`px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border-l-2 border-primary my-1 ${className}`}>
+      <p className="text-xs text-primary font-medium mb-0.5">
+        Reply to {repliedMessage.user.displayName}
+      </p>
+      <ScrollArea className="max-h-20 overflow-auto">
+        <p className="text-xs text-gray-600 dark:text-gray-300">
+          {repliedMessage.content || (repliedMessage.attachment ? "(attachment)" : "(empty message)")}
         </p>
-      </div>
+      </ScrollArea>
     </div>
   );
 }
-
-export default MessageReply;
