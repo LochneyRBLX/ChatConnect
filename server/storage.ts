@@ -55,6 +55,11 @@ export interface IStorage {
   isUserInRoom(userId: number, roomId: number): Promise<boolean>;
   updateUserActiveStatus(userId: number, roomId: number, isActive: boolean): Promise<void>;
   getActiveRoomMembers(roomId: number): Promise<ActiveRoomMember[]>;
+  updateRoomMember(roomId: number, userId: number, updates: {
+    isModerator?: boolean;
+    isBanned?: boolean;
+  }): Promise<RoomMember>;
+  removeUserFromRoom(roomId: number, userId: number): Promise<void>;
   
   // Message operations
   createMessage(message: InsertMessage): Promise<Message>;
@@ -512,6 +517,56 @@ export class MemStorage implements IStorage {
         });
       }
     }
+  }
+  
+  async updateRoomMember(roomId: number, userId: number, updates: {
+    isModerator?: boolean;
+    isBanned?: boolean;
+  }): Promise<RoomMember> {
+    const member = Array.from(this.roomMembers.values()).find(
+      m => m.roomId === roomId && m.userId === userId
+    );
+    
+    if (!member) {
+      throw new Error(`Member not found for user ${userId} in room ${roomId}`);
+    }
+    
+    if (updates.isModerator !== undefined) {
+      member.isModerator = updates.isModerator;
+    }
+    
+    if (updates.isBanned !== undefined) {
+      member.isBanned = updates.isBanned;
+    }
+    
+    member.lastActive = new Date();
+    return member;
+  }
+  
+  async removeUserFromRoom(roomId: number, userId: number): Promise<void> {
+    const memberIndex = Array.from(this.roomMembers.values()).findIndex(
+      m => m.roomId === roomId && m.userId === userId
+    );
+    
+    if (memberIndex === -1) {
+      throw new Error(`Member not found for user ${userId} in room ${roomId}`);
+    }
+    
+    // Get the array of members
+    const members = Array.from(this.roomMembers.values());
+    
+    // Get the member's ID and remove from the map
+    const member = members[memberIndex];
+    this.roomMembers.delete(member.id);
+    
+    // Add system message for user being removed
+    const user = this.users.get(userId);
+    await this.createMessage({
+      roomId,
+      userId,
+      content: `${user?.displayName || "A user"} was removed from the room`,
+      isSystemMessage: true
+    });
   }
 
   async getActiveRoomMembers(roomId: number): Promise<ActiveRoomMember[]> {
