@@ -1124,7 +1124,8 @@ export class DatabaseStorage implements IStorage {
           username: sender.username,
           displayName: sender.displayName,
           status: sender.status,
-          statusMessage: sender.statusMessage
+          statusMessage: sender.statusMessage,
+          avatarUrl: sender.avatarUrl
         },
         attachment
       };
@@ -1448,7 +1449,8 @@ export class DatabaseStorage implements IStorage {
         username: users.username,
         displayName: users.displayName,
         status: users.status,
-        statusMessage: users.statusMessage
+        statusMessage: users.statusMessage,
+        avatarUrl: users.avatarUrl
       }
     })
     .from(roomMembers)
