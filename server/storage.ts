@@ -1383,13 +1383,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRoomsForUser(userId: number): Promise<RoomWithDetails[]> {
-    // Get rooms the user is a member of
+    // Get rooms the user is a member of, but not banned from
     const userRooms = await db.select({
       room: rooms
     })
     .from(rooms)
     .innerJoin(roomMembers, eq(rooms.id, roomMembers.roomId))
-    .where(eq(roomMembers.userId, userId));
+    .where(and(
+      eq(roomMembers.userId, userId),
+      eq(roomMembers.isBanned, false)
+    ));
 
     // Map rooms to include details
     return Promise.all(userRooms.map(async ({ room }) => {
