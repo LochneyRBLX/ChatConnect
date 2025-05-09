@@ -410,7 +410,7 @@ export class MemStorage implements IStorage {
 
   async getRoomsForUser(userId: number): Promise<RoomWithDetails[]> {
     const userRoomIds = Array.from(this.roomMembers.values())
-      .filter(member => member.userId === userId)
+      .filter(member => member.userId === userId && !member.isBanned)
       .map(member => member.roomId);
     
     return Promise.all(
