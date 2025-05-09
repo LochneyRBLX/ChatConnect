@@ -527,7 +527,8 @@ export class MemStorage implements IStorage {
           username: user!.username,
           displayName: user!.displayName,
           status: user!.status,
-          statusMessage: user!.statusMessage
+          statusMessage: user!.statusMessage,
+          avatarUrl: user!.avatarUrl
         }
       };
     });
@@ -669,7 +670,8 @@ export class MemStorage implements IStorage {
           username: user.username,
           displayName: user.displayName,
           status: user.status,
-          statusMessage: user.statusMessage
+          statusMessage: user.statusMessage,
+          avatarUrl: user.avatarUrl
         }
       };
     });
@@ -1498,7 +1500,8 @@ export class DatabaseStorage implements IStorage {
         username: users.username,
         displayName: users.displayName,
         status: users.status,
-        statusMessage: users.statusMessage
+        statusMessage: users.statusMessage,
+        avatarUrl: users.avatarUrl
       }
     })
     .from(messages)
@@ -1510,16 +1513,37 @@ export class DatabaseStorage implements IStorage {
     return Promise.all(result.map(async ({ message, user }) => {
       const reactions = await this.getMessageReactions(message.id);
       let attachment = undefined;
+      let replyTo = undefined;
       
       if (message.attachmentId) {
         attachment = await this.getAttachment(message.attachmentId);
+      }
+      
+      if (message.replyToId) {
+        const replyMessage = await this.getMessage(message.replyToId);
+        if (replyMessage) {
+          const replyUser = await this.getUser(replyMessage.userId);
+          if (replyUser) {
+            replyTo = {
+              id: replyMessage.id,
+              content: replyMessage.content,
+              user: {
+                id: replyUser.id,
+                username: replyUser.username,
+                displayName: replyUser.displayName,
+                avatarUrl: replyUser.avatarUrl
+              }
+            };
+          }
+        }
       }
       
       return {
         ...message,
         user,
         reactions,
-        attachment
+        attachment,
+        replyTo
       };
     }));
   }
@@ -1590,7 +1614,8 @@ export class DatabaseStorage implements IStorage {
         username: users.username,
         displayName: users.displayName,
         status: users.status,
-        statusMessage: users.statusMessage
+        statusMessage: users.statusMessage,
+        avatarUrl: users.avatarUrl
       }
     })
     .from(messageReactions)

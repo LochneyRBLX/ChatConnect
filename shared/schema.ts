@@ -206,7 +206,7 @@ export type MessageWithUser = Message & {
 };
 
 export type DirectMessageWithUser = DirectMessage & {
-  sender: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
+  sender: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage" | "avatarUrl">;
   attachment?: Attachment;
 };
 
@@ -226,7 +226,7 @@ export type DirectConversation = {
 };
 
 export type MessageReactionWithUser = MessageReaction & {
-  user: Pick<User, "id" | "username" | "displayName">;
+  user: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
 };
 
 export type RoomWithDetails = Room & {
@@ -240,7 +240,7 @@ export type RoomWithDetails = Room & {
 };
 
 export type ActiveRoomMember = RoomMember & {
-  user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
+  user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage" | "avatarUrl">;
 };
 
 export type FriendWithUser = Friend & {
