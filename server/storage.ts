@@ -1516,6 +1516,67 @@ export class DatabaseStorage implements IStorage {
       user
     }));
   }
+  
+  async updateRoomMember(roomId: number, userId: number, updates: {
+    isModerator?: boolean;
+    isBanned?: boolean;
+  }): Promise<RoomMember> {
+    const updateData: any = {};
+    if (updates.isModerator !== undefined) updateData.isModerator = updates.isModerator;
+    if (updates.isBanned !== undefined) updateData.isBanned = updates.isBanned;
+    updateData.lastActive = new Date();
+    
+    const [updatedMember] = await db
+      .update(roomMembers)
+      .set(updateData)
+      .where(
+        and(
+          eq(roomMembers.roomId, roomId),
+          eq(roomMembers.userId, userId)
+        )
+      )
+      .returning();
+      
+    if (!updatedMember) {
+      throw new Error(`Member not found for user ${userId} in room ${roomId}`);
+    }
+    
+    return updatedMember;
+  }
+  
+  async removeUserFromRoom(roomId: number, userId: number): Promise<void> {
+    // Find the member first to ensure they exist
+    const memberResult = await db.select()
+      .from(roomMembers)
+      .where(
+        and(
+          eq(roomMembers.roomId, roomId),
+          eq(roomMembers.userId, userId)
+        )
+      );
+      
+    if (memberResult.length === 0) {
+      throw new Error(`Member not found for user ${userId} in room ${roomId}`);
+    }
+    
+    // Delete the member
+    await db.delete(roomMembers)
+      .where(
+        and(
+          eq(roomMembers.roomId, roomId),
+          eq(roomMembers.userId, userId)
+        )
+      );
+    
+    // Add system message for user being removed
+    const user = await this.getUser(userId);
+    await this.createMessage({
+      roomId,
+      userId,
+      content: `${user?.displayName || "A user"} was removed from the room`,
+      isSystemMessage: true
+    });
+  }
 
   // Message operations
   async createMessage(insertMessage: InsertMessage): Promise<Message> {

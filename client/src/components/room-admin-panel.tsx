@@ -85,7 +85,7 @@ export default function RoomAdminPanel({
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/members`] });
+      queryClient.invalidateQueries({queryKey: [`/api/rooms/${roomId}/members`]});
       refetch();
       toast({
         title: "User updated",
@@ -112,7 +112,7 @@ export default function RoomAdminPanel({
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/members`] });
+      queryClient.invalidateQueries({queryKey: [`/api/rooms/${roomId}/members`]});
       refetch();
       toast({
         title: "User updated",
@@ -139,7 +139,7 @@ export default function RoomAdminPanel({
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/members`] });
+      queryClient.invalidateQueries({queryKey: [`/api/rooms/${roomId}/members`]});
       refetch();
       toast({
         title: "User removed",
@@ -301,7 +301,7 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
         <UserAvatar 
           username={member.user.displayName}
           avatarUrl={member.user.avatarUrl}
-          size="sm"
+          size="small"
           status={member.isActive ? member.user.status : "offline"}
         />
         <div>
