@@ -258,7 +258,8 @@ export default function RoomAdminPanel({
     isBanned: !!m.isBanned,
     isActive: !!m.isActive,
     isModerator: !!m.isModerator,
-    isOwner: !!m.isOwner
+    isOwner: !!m.isOwner,
+    isMuted: !!m.isMuted
   }));
   
   // Helper to sort by role: owner first, then moderators, then regular users
@@ -323,6 +324,7 @@ export default function RoomAdminPanel({
                             onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
                             onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
                             onMute={(minutes) => handleMuteUser(member.userId, minutes)}
+                            onUnmute={() => handleUnmuteUser(member.userId)}
                             isCurrentUserOwner={isCurrentUserOwner}
                           />
                         ))}
@@ -353,6 +355,7 @@ export default function RoomAdminPanel({
                             onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
                             onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
                             onMute={(minutes) => handleMuteUser(member.userId, minutes)}
+                            onUnmute={() => handleUnmuteUser(member.userId)}
                             isCurrentUserOwner={isCurrentUserOwner}
                           />
                         ))}
@@ -383,6 +386,7 @@ export default function RoomAdminPanel({
                             onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
                             onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
                             onMute={(minutes) => handleMuteUser(member.userId, minutes)}
+                            onUnmute={() => handleUnmuteUser(member.userId)}
                             isCurrentUserOwner={isCurrentUserOwner}
                           />
                         ))}
@@ -479,9 +483,9 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onMute, onUnm
               </Badge>
             )}
             {member.isMuted && !member.isBanned && (
-              <Badge variant="outline" className="text-xs px-1 py-0 h-4 flex items-center gap-0.5 text-orange-500 border-orange-500/30">
+              <Badge variant="outline" className="text-xs px-1 py-0 h-4 flex items-center gap-0.5 text-orange-500 border-orange-500/30 whitespace-nowrap">
                 <MessageSquareOff className="h-3 w-3" />
-                Muted
+                Muted {member.muteEndTime ? `until ${new Date(member.muteEndTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}` : ''}
               </Badge>
             )}
           </div>
@@ -539,13 +543,13 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onMute, onUnm
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 hover:bg-orange-500/10"
-                      onClick={() => setShowMuteDialog(true)}
+                      onClick={member.isMuted ? (onUnmute ? onUnmute : undefined) : () => setShowMuteDialog(true)}
                     >
-                      <MessageSquareOff className="h-4 w-4 text-orange-500" />
+                      <MessageSquareOff className={`h-4 w-4 ${member.isMuted ? 'text-orange-500' : 'text-muted-foreground'}`} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    Mute User
+                    {member.isMuted ? 'Unmute User' : 'Mute User'}
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
