@@ -463,9 +463,15 @@ export class MemStorage implements IStorage {
     );
     
     if (existing) {
-      // If they are, just update their active status
-      existing.isActive = insertMember.isActive ?? true;
+      // Update member data with new values
+      existing.isActive = insertMember.isActive ?? existing.isActive;
+      existing.isModerator = insertMember.isModerator ?? existing.isModerator;
+      existing.isOwner = insertMember.isOwner ?? existing.isOwner;
+      existing.isBanned = insertMember.isBanned ?? existing.isBanned;
       existing.lastActive = new Date();
+      
+      console.log(`IMPORTANT: Updated member ${insertMember.userId} in room ${insertMember.roomId}: isOwner=${existing.isOwner}, isModerator=${existing.isModerator}`);
+      
       return existing;
     }
     
@@ -1452,14 +1458,20 @@ export class DatabaseStorage implements IStorage {
       );
 
     if (existingMember.length > 0) {
-      // Update the existing member - ensure isActive has a value (default to true)
+      // Update the existing member with all provided fields
       const [updated] = await db.update(roomMembers)
         .set({
-          isActive: insertMember.isActive ?? true,
+          isActive: insertMember.isActive ?? existingMember[0].isActive,
+          isOwner: insertMember.isOwner ?? existingMember[0].isOwner,
+          isModerator: insertMember.isModerator ?? existingMember[0].isModerator,
+          isBanned: insertMember.isBanned ?? existingMember[0].isBanned,
           lastActive: new Date()
         })
         .where(eq(roomMembers.id, existingMember[0].id))
         .returning();
+      
+      console.log(`IMPORTANT: Updated DB member ${insertMember.userId} in room ${insertMember.roomId}: isOwner=${updated.isOwner}, isModerator=${updated.isModerator}`);
+      
       return updated;
     }
 
