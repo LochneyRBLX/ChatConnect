@@ -163,7 +163,7 @@ const EMOJI_CATEGORIES = {
 // Most commonly used emojis
 const FREQUENT_EMOJIS = [
   '👍', '❤️', '😂', '🙏', '🥰', '😍', '🤔', '👌', '👏', '🔥', '🎉', '🤣', 
-  '🙄', '😊', '👀', '🥺', '🤩', '✨', '😁', '🎂'
+  '🙄', '😊', '👀', '🥺', '🤩', '✨', '😁', '🎂', '🎀'
 ];
 
 type EmojiPickerProps = {

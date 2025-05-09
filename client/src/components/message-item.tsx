@@ -428,7 +428,7 @@ export default function MessageItem({
           </div>
         </div>
         {shouldShowUserInfo && (
-          <UserAvatar username={message.user.displayName} size="small" />
+          <UserAvatar username={message.user.displayName} avatarUrl={message.user.avatarUrl} size="small" />
         )}
       </div>
     );
@@ -437,7 +437,7 @@ export default function MessageItem({
   return (
     <div className="flex items-start space-x-3">
       {shouldShowUserInfo ? (
-        <UserAvatar username={message.user.displayName} size="small" />
+        <UserAvatar username={message.user.displayName} avatarUrl={message.user.avatarUrl} size="small" />
       ) : (
         <div className="w-8 h-8 flex-shrink-0"></div> // Placeholder for alignment
       )}
