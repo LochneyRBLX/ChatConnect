@@ -268,7 +268,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.body.isModerator !== undefined) updates.isModerator = req.body.isModerator;
       if (req.body.isBanned !== undefined) updates.isBanned = req.body.isBanned;
       
-      // Perform the update in storage
+      // For testing: Allow setting isActive status directly
+      if (req.body.isActive !== undefined) {
+        // Use the updateUserActiveStatus method
+        console.log(`Setting user ${targetUserId} active status to: ${req.body.isActive}`);
+        await storage.updateUserActiveStatus(targetUserId, roomId, req.body.isActive);
+      }
+      
+      // Perform the other updates in storage
       await storage.updateRoomMember(roomId, targetUserId, updates);
       
       // Get updated member data
