@@ -114,6 +114,30 @@ export function setupWebSockets(server: HttpServer) {
             return;
           }
           
+          // Check if the user is banned from the room
+          try {
+            // Get all the room members
+            const allMembers = await storage.getAllRoomMembers(client.roomId);
+            // Find the current user's room membership
+            const userMembership = allMembers.find(m => m.userId === client.userId);
+            
+            // If user is banned, reject the message
+            if (userMembership && userMembership.isBanned) {
+              ws.send(JSON.stringify({ 
+                type: 'error', 
+                message: 'You are banned from this room and cannot send messages' 
+              }));
+              return;
+            }
+          } catch (error) {
+            console.error("Error checking if user is banned:", error);
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'Failed to check permissions' 
+            }));
+            return;
+          }
+          
           // Process content for @mentions
           const content = data.content.slice(0, 500); // Limit message length
           const mentionedUsers = [];
