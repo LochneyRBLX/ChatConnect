@@ -509,7 +509,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const upload = multer({ 
     storage: multerStorage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    // No file size limit 
     fileFilter: (req: Express.Request, file: Express.Multer.File, cb: Function) => {
       // Accept images, videos, PDFs, and text files
       const fileTypes = /jpeg|jpg|png|gif|webp|mp4|webm|pdf|txt/;

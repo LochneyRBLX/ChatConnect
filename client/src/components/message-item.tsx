@@ -337,6 +337,13 @@ export default function MessageItem({
                             />
                             <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
                               {message.attachment.fileName}
+                              <a 
+                                href={message.attachment.fileUrl} 
+                                download={message.attachment.fileName}
+                                className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
+                              >
+                                Download
+                              </a>
                             </div>
                           </div>
                         ) : message.attachment.fileType.startsWith('video/') ? (
@@ -346,8 +353,15 @@ export default function MessageItem({
                               controls
                               className="max-w-full rounded-lg max-h-[300px]"
                             />
-                            <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
+                            <div className="text-xs text-gray-500 mt-1 truncate max-w-full flex items-center">
                               {message.attachment.fileName}
+                              <a 
+                                href={message.attachment.fileUrl} 
+                                download={message.attachment.fileName}
+                                className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
+                              >
+                                Download
+                              </a>
                             </div>
                           </div>
                         ) : (
@@ -580,8 +594,15 @@ export default function MessageItem({
                       }
                     }}
                   />
-                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
+                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full flex items-center">
                     {message.attachment.fileName}
+                    <a 
+                      href={message.attachment.fileUrl} 
+                      download={message.attachment.fileName}
+                      className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
+                    >
+                      Download
+                    </a>
                   </div>
                 </div>
               ) : message.attachment.fileType.startsWith('video/') ? (
@@ -591,8 +612,15 @@ export default function MessageItem({
                     controls
                     className="max-w-full rounded-lg max-h-[300px]"
                   />
-                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
+                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full flex items-center">
                     {message.attachment.fileName}
+                    <a 
+                      href={message.attachment.fileUrl} 
+                      download={message.attachment.fileName}
+                      className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
+                    >
+                      Download
+                    </a>
                   </div>
                 </div>
               ) : (
