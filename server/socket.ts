@@ -31,13 +31,22 @@ export function setupWebSockets(server: HttpServer) {
         const data = JSON.parse(message.toString());
         
         if (data.type === 'auth') {
-          // Authenticate user
-          const user = await storage.getUser(data.userId);
-          if (user) {
-            clients.set(ws, { ...clients.get(ws)!, userId: user.id });
-            ws.send(JSON.stringify({ type: 'auth_success' }));
-          } else {
-            ws.send(JSON.stringify({ type: 'auth_error', message: 'Invalid user' }));
+          // Authenticate user - attempt with more detailed error handling
+          try {
+            console.log(`Attempting to authenticate user with ID: ${data.userId}`);
+            const user = await storage.getUser(data.userId);
+            
+            if (user) {
+              console.log(`User authenticated successfully: ${user.username}`);
+              clients.set(ws, { ...clients.get(ws)!, userId: user.id });
+              ws.send(JSON.stringify({ type: 'auth_success' }));
+            } else {
+              console.log(`Authentication failed: User with ID ${data.userId} not found`);
+              ws.send(JSON.stringify({ type: 'auth_error', message: 'Invalid user' }));
+            }
+          } catch (error) {
+            console.error('Error during authentication:', error);
+            ws.send(JSON.stringify({ type: 'auth_error', message: 'Authentication error' }));
           }
         } else if (data.type === 'join_room') {
           const client = clients.get(ws);

@@ -3,6 +3,13 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
+    console.error(`API Error: ${res.status} - ${text}`);
+    
+    // For 401 unauthorized errors, you may want to clear stored user data
+    if (res.status === 401) {
+      console.warn('Authentication error detected');
+    }
+    
     throw new Error(`${res.status}: ${text}`);
   }
 }
