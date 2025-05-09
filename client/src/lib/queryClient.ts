@@ -68,3 +68,12 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Make queryClient available in window for global access
+declare global {
+  interface Window {
+    queryClient: typeof queryClient;
+  }
+}
+
+window.queryClient = queryClient;

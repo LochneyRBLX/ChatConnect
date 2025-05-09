@@ -2,6 +2,7 @@ import { createContext, ReactNode, useContext, useEffect, useRef, useState } fro
 import { useToast } from "./use-toast";
 import { useAuth } from "./use-auth";
 import { ActiveRoomMember, DirectMessageWithUser, MessageWithUser } from "@shared/schema";
+import { queryClient } from "../lib/queryClient";
 
 type SocketContextType = {
   connected: boolean;
@@ -229,6 +230,27 @@ export function SocketProvider({ children }: { children: ReactNode }) {
                   description: data.message,
                   variant: "destructive",
                 });
+                break;
+                
+              case 'banned_from_room':
+                // Notify the user they've been banned
+                toast({
+                  title: "Access Denied",
+                  description: data.message || "You have been banned from this room",
+                  variant: "destructive",
+                });
+                
+                // Force leave the room
+                if (currentRoomId === data.roomId) {
+                  setCurrentRoomId(null);
+                  setRoomMessages([]);
+                  setActiveMembers([]);
+                }
+                
+                // Use react-query cache invalidation to refresh the room list
+                // This will trigger a room list reload and the banned room won't appear
+                // since the server is filtering it out
+                queryClient.invalidateQueries({ queryKey: ['/api/rooms'] });
                 break;
                 
               default:
