@@ -193,14 +193,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const room = await storage.createRoom(roomData);
       
+      console.log(`Creating room: ID=${room.id}, Name=${room.name}, Created by user ${req.user!.id}`);
+      
       // Add the creator as a room owner and member
-      await storage.addUserToRoom({
+      const addedMember = await storage.addUserToRoom({
         roomId: room.id,
         userId: req.user!.id,
         isActive: true,
         isOwner: true,  // Creator should be owner
         isModerator: true  // Owner should be moderator by default
       });
+      
+      console.log(`Room creator permissions: isOwner=${addedMember.isOwner}, isModerator=${addedMember.isModerator}`);
+      
+      // Double-check that the permissions were properly set
+      const allMembers = await storage.getAllRoomMembers(room.id);
+      const creatorMember = allMembers.find(m => m.userId === req.user!.id);
+      
+      console.log(`Verification check - creator member: ${JSON.stringify(creatorMember)}`);
       
       res.status(201).json(room);
     } catch (error) {
