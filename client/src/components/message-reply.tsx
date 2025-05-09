@@ -17,6 +17,8 @@ export default function MessageReply({ replyToId, className = "" }: MessageReply
     queryKey: ['/api/messages', replyToId],
     queryFn: getQueryFn({ on401: 'returnNull' }),
     enabled: !!replyToId,
+    retry: 1, // Only retry once if there's an error
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
   
   if (isLoading) {

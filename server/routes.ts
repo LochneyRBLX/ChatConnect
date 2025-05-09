@@ -309,6 +309,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Get message by ID endpoint
+  app.get("/api/messages/:id", isAuthenticated, async (req, res) => {
+    try {
+      const messageId = parseInt(req.params.id);
+      const message = await storage.getMessage(messageId);
+      
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+
+      // Make sure the user has access to this message
+      const isUserInRoom = await storage.isUserInRoom(req.user!.id, message.roomId);
+      if (!isUserInRoom) {
+        return res.status(403).json({ message: "You do not have access to this message" });
+      }
+
+      // Get the user information for the message
+      const user = await storage.getUser(message.userId);
+      if (!user) {
+        return res.status(404).json({ message: "Message author not found" });
+      }
+
+      // Return message with user data
+      const messageWithUser = {
+        ...message,
+        user: {
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName,
+          status: user.status,
+          statusMessage: user.statusMessage,
+          avatarUrl: user.avatarUrl
+        }
+      };
+
+      res.json(messageWithUser);
+    } catch (error) {
+      console.error("Error getting message:", error);
+      res.status(500).json({ message: "Failed to get message" });
+    }
+  });
+  
   // Message reactions endpoints
   app.post("/api/messages/:id/reactions", isAuthenticated, async (req, res) => {
     try {

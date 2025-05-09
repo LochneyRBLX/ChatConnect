@@ -748,6 +748,15 @@ export class MemStorage implements IStorage {
     
     return Promise.all(messages.map(async message => {
       const sender = this.users.get(message.senderId)!;
+      const senderData = {
+        id: sender.id,
+        username: sender.username,
+        displayName: sender.displayName,
+        status: sender.status,
+        statusMessage: sender.statusMessage,
+        avatarUrl: sender.avatarUrl
+      };
+      
       let attachment = undefined;
       
       if (message.attachmentId) {
