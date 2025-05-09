@@ -26,6 +26,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import MessageReactions from "@/components/message-reactions";
 
 interface MessageItemProps {
@@ -416,22 +421,77 @@ export default function MessageItem({
       )}
       <div className="flex-1 space-y-2">
         <div className="flex items-baseline">
-          <button className="font-medium text-sm hover:text-primary hover:underline focus:outline-none focus:text-primary focus:underline cursor-pointer" 
-            onClick={() => {
-              // Open user profile or friend actions menu
-              const userElement = document.getElementById(`user-actions-${message.user.id}`);
-              if (userElement) {
-                userElement.classList.toggle('hidden');
-              }
-            }}
-          >
-            {message.user.displayName}
-            <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
-          </button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="font-medium text-sm hover:text-primary hover:underline focus:outline-none focus:text-primary focus:underline cursor-pointer">
+                {message.user.displayName}
+                <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-3">
+              <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
+                <UserAvatar username={message.user.displayName} size="small" />
+                <div>
+                  <div className="font-medium">{message.user.displayName}</div>
+                  <div className="text-xs text-gray-500">@{message.user.username}</div>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1">
+                <button 
+                  className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2"
+                  onClick={() => navigate(`/dm/${message.user.id}`)}
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  Send Direct Message
+                </button>
+                <button 
+                  className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2"
+                  onClick={async () => {
+                    try {
+                      const response = await apiRequest('POST', `/api/friends/request`, { 
+                        friendId: message.user.id 
+                      });
+                      
+                      if (response.ok) {
+                        toast({
+                          title: "Friend request sent",
+                          description: `Friend request sent to ${message.user.displayName}`,
+                        });
+                      } else {
+                        const data = await response.json();
+                        toast({
+                          title: "Error",
+                          description: data.message || "Failed to send friend request",
+                          variant: "destructive"
+                        });
+                      }
+                    } catch (error) {
+                      console.error("Error sending friend request:", error);
+                      toast({
+                        title: "Error",
+                        description: "Failed to send friend request",
+                        variant: "destructive"
+                      });
+                    }
+                  }}
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Add Friend
+                </button>
+                <button 
+                  className="text-sm text-left px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md flex items-center gap-2"
+                  onClick={() => navigate(`/profile/${message.user.id}`)}
+                >
+                  <User className="w-4 h-4" />
+                  View Profile
+                </button>
+              </div>
+            </PopoverContent>
+          </Popover>
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
         </div>
         
-        {/* Hidden user actions menu that appears when username is clicked */}
+        {/* No longer needed - replaced with Popover above */}
         <div id={`user-actions-${message.user.id}`} className="hidden mb-2 p-2 bg-white dark:bg-gray-800 rounded-md shadow-md border border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
               <UserAvatar username={message.user.displayName} size="small" />
