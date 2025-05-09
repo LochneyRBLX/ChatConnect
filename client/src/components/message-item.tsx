@@ -632,6 +632,18 @@ export default function MessageItem({
           {message.edited && (
             <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
           )}
+          <div className="flex items-center gap-2 mt-1">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-6 w-6 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+              onClick={handleReplyClick}
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span className="sr-only">Reply</span>
+            </Button>
+          </div>
+          
           {message.reactions && message.reactions.length > 0 && (
             <MessageReactions 
               messageId={message.id} 

@@ -15,7 +15,7 @@ export default function MessageReply({ replyToId, className = "" }: MessageReply
   
   const { data: repliedMessage, isLoading } = useQuery<MessageWithUser>({
     queryKey: ['/api/messages', replyToId],
-    queryFn: getQueryFn(),
+    queryFn: getQueryFn({ on401: 'returnNull' }),
     enabled: !!replyToId,
   });
   
