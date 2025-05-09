@@ -193,7 +193,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "You are not a member of this room" });
       }
       
-      const members = await storage.getActiveRoomMembers(roomId);
+      // Use getAllRoomMembers to get both active and inactive members
+      const members = await storage.getAllRoomMembers(roomId);
       res.json(members);
     } catch (error) {
       console.error("Error fetching room members:", error);
@@ -225,7 +226,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Get all room members to check permissions
-      const members = await storage.getActiveRoomMembers(roomId);
+      const members = await storage.getAllRoomMembers(roomId);
       
       // Check if the current user is a moderator or owner
       const currentUserMember = members.find(m => m.userId === currentUserId);
@@ -263,7 +264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateRoomMember(roomId, targetUserId, updates);
       
       // Get updated member data
-      const updatedMembers = await storage.getActiveRoomMembers(roomId);
+      const updatedMembers = await storage.getAllRoomMembers(roomId);
       const updatedMember = updatedMembers.find(m => m.userId === targetUserId);
       
       res.json(updatedMember);
@@ -297,7 +298,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Get all room members to check permissions
-      const members = await storage.getActiveRoomMembers(roomId);
+      const members = await storage.getAllRoomMembers(roomId);
       
       // Check if the current user is a moderator or owner
       const currentUserMember = members.find(m => m.userId === currentUserId);

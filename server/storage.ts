@@ -55,6 +55,7 @@ export interface IStorage {
   isUserInRoom(userId: number, roomId: number): Promise<boolean>;
   updateUserActiveStatus(userId: number, roomId: number, isActive: boolean): Promise<void>;
   getActiveRoomMembers(roomId: number): Promise<ActiveRoomMember[]>;
+  getAllRoomMembers(roomId: number): Promise<ActiveRoomMember[]>;
   updateRoomMember(roomId: number, userId: number, updates: {
     isModerator?: boolean;
     isBanned?: boolean;
@@ -574,6 +575,27 @@ export class MemStorage implements IStorage {
       .filter(member => member.roomId === roomId && member.isActive);
     
     return activeMembers.map(member => {
+      const user = this.users.get(member.userId);
+      return {
+        ...member,
+        user: {
+          id: user!.id,
+          username: user!.username,
+          displayName: user!.displayName,
+          status: user!.status,
+          statusMessage: user!.statusMessage,
+          avatarUrl: user!.avatarUrl
+        }
+      };
+    });
+  }
+
+  async getAllRoomMembers(roomId: number): Promise<ActiveRoomMember[]> {
+    // Get all members of the room regardless of active status
+    const allMembers = Array.from(this.roomMembers.values())
+      .filter(member => member.roomId === roomId);
+    
+    return allMembers.map(member => {
       const user = this.users.get(member.userId);
       return {
         ...member,
@@ -1510,6 +1532,28 @@ export class DatabaseStorage implements IStorage {
         eq(roomMembers.isActive, true)
       )
     );
+
+    return result.map(({ member, user }) => ({
+      ...member,
+      user
+    }));
+  }
+  
+  async getAllRoomMembers(roomId: number): Promise<ActiveRoomMember[]> {
+    const result = await db.select({
+      member: roomMembers,
+      user: {
+        id: users.id,
+        username: users.username,
+        displayName: users.displayName,
+        status: users.status,
+        statusMessage: users.statusMessage,
+        avatarUrl: users.avatarUrl
+      }
+    })
+    .from(roomMembers)
+    .innerJoin(users, eq(roomMembers.userId, users.id))
+    .where(eq(roomMembers.roomId, roomId));
 
     return result.map(({ member, user }) => ({
       ...member,
