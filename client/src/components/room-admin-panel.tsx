@@ -207,16 +207,21 @@ export default function RoomAdminPanel({
     });
   }
 
-  // Ensure all members have isBanned property (set to false if undefined)
+  // Normalize members to ensure all properties are consistent
   const normalizedMembers = members.map(m => ({
     ...m,
-    isBanned: m.isBanned === true
+    // Ensure these are boolean values, not undefined or null
+    isBanned: !!m.isBanned,
+    isActive: !!m.isActive,
+    isModerator: !!m.isModerator,
+    isOwner: !!m.isOwner
   }));
   
   // Filter members into appropriate categories
+  // Banned members take priority over other categories
+  const bannedMembers = normalizedMembers.filter(m => m.isBanned === true);
   const activeMembers = normalizedMembers.filter(m => m.isActive && !m.isBanned);
   const inactiveMembers = normalizedMembers.filter(m => !m.isActive && !m.isBanned);
-  const bannedMembers = normalizedMembers.filter(m => m.isBanned === true);
   
   // Debug the filtering
   console.log("Normalized members:", normalizedMembers);
@@ -229,7 +234,7 @@ export default function RoomAdminPanel({
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="min-w-[350px] sm:max-w-[550px] max-h-[80vh] overflow-hidden flex flex-col">
+      <DialogContent className="min-w-[350px] w-[90vw] sm:max-w-[600px] max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
@@ -247,8 +252,8 @@ export default function RoomAdminPanel({
           </TabsList>
           
           <TabsContent value="members" className="flex-1 overflow-hidden flex flex-col">
-            <ScrollArea className="flex-1">
-              <div className="space-y-4">
+            <ScrollArea className="flex-1" scrollHideDelay={300} type="always">
+              <div className="space-y-4 pr-4 max-h-[60vh] overflow-auto">
                 <div className="rounded-md border border-green-500/30 bg-green-500/5 p-4">
                   <h3 className="text-sm font-medium mb-2 flex items-center text-green-500">
                     <Shield className="h-4 w-4 mr-1" />
@@ -388,7 +393,7 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
           status={member.isActive ? member.user.status : "offline"}
         />
         <div>
-          <p className="text-sm font-medium flex items-center gap-1">
+          <div className="text-sm font-medium flex items-center gap-1">
             {member.user.displayName}
             {member.isOwner && (
               <Badge variant="default" className="text-xs px-1 py-0 h-4">Owner</Badge>
@@ -399,7 +404,7 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
             {member.isBanned && (
               <Badge variant="destructive" className="text-xs px-1 py-0 h-4">Banned</Badge>
             )}
-          </p>
+          </div>
           <p className="text-xs text-muted-foreground">@{member.user.username}</p>
         </div>
       </div>
