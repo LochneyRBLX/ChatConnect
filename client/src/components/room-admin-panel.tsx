@@ -172,16 +172,28 @@ export default function RoomAdminPanel({
   // Mutation to mute a user in the room
   const muteMutation = useMutation({
     mutationFn: async ({ userId, minutes }: { userId: number, minutes: number }) => {
-      // For now, just show a toast - in the future, this would send a mute command to the server
-      toast({
-        title: "User muted",
-        description: `User has been muted for ${minutes} minutes.`,
-      });
-      return { success: true };
+      // Create a timestamp for when the mute should end
+      const muteEndTime = new Date();
+      muteEndTime.setMinutes(muteEndTime.getMinutes() + minutes);
+      
+      // Send the mute request to the server
+      const res = await apiRequest(
+        "PATCH", 
+        `/api/rooms/${roomId}/members/${userId}`,
+        { 
+          isMuted: true,
+          muteEndTime: muteEndTime.toISOString()
+        }
+      );
+      return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: [`/api/rooms/${roomId}/members`]});
       refetch();
+      toast({
+        title: "User muted",
+        description: "User has been muted and cannot send messages.",
+      });
     },
     onError: (error: Error) => {
       toast({

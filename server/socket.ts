@@ -61,6 +61,18 @@ export function setupWebSockets(server: HttpServer) {
             ws.send(JSON.stringify({ type: 'error', message: 'Room not found' }));
             return;
           }
+          
+          // Check if the user is banned from the room
+          const roomMembers = await storage.getAllRoomMembers(data.roomId);
+          const memberRecord = roomMembers.find(m => m.userId === client.userId);
+          
+          if (memberRecord?.isBanned) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'You have been banned from this room' 
+            }));
+            return;
+          }
 
           const isUserInRoom = await storage.isUserInRoom(client.userId, room.id);
           if (!isUserInRoom) {
@@ -107,6 +119,59 @@ export function setupWebSockets(server: HttpServer) {
           if (!client || client.userId === -1 || !client.roomId) {
             ws.send(JSON.stringify({ type: 'error', message: 'Not in a room' }));
             return;
+          }
+          
+          // Check if the user is still a member of the room (could have been banned)
+          const isMemberOfRoom = await storage.isUserInRoom(client.userId, client.roomId);
+          if (!isMemberOfRoom) {
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'You cannot send messages to this room (you may have been banned or kicked)' 
+            }));
+            
+            // Force client to leave the room
+            clients.set(ws, { ...client, roomId: null });
+            // Notify client they've been removed
+            ws.send(JSON.stringify({ 
+              type: 'room_removed', 
+              message: 'You have been removed from this room' 
+            }));
+            return;
+          }
+          
+          // Check if the user is muted
+          const roomMembers = await storage.getAllRoomMembers(client.roomId);
+          const memberData = roomMembers.find(m => m.userId === client.userId);
+          
+          if (memberData?.isMuted) {
+            // Check if mute has expired
+            if (memberData.muteEndTime) {
+              const muteEndTime = new Date(memberData.muteEndTime);
+              const now = new Date();
+              
+              if (now < muteEndTime) {
+                // User is still muted
+                ws.send(JSON.stringify({ 
+                  type: 'error', 
+                  message: 'You are muted in this room',
+                  muteEndTime: memberData.muteEndTime
+                }));
+                return;
+              } else {
+                // Mute has expired, remove it
+                await storage.updateRoomMember(client.roomId, client.userId, { 
+                  isMuted: false,
+                  muteEndTime: null
+                });
+              }
+            } else {
+              // Indefinite mute
+              ws.send(JSON.stringify({ 
+                type: 'error', 
+                message: 'You are muted in this room' 
+              }));
+              return;
+            }
           }
 
           if (!data.content || data.content.trim() === '') {
