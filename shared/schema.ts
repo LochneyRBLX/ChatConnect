@@ -83,6 +83,9 @@ export const roomMembers = pgTable("room_members", {
   joinedAt: timestamp("joined_at").defaultNow().notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   lastActive: timestamp("last_active").defaultNow().notNull(),
+  isModerator: boolean("is_moderator").default(false).notNull(),
+  isOwner: boolean("is_owner").default(false).notNull(),
+  isBanned: boolean("is_banned").default(false).notNull(),
 });
 
 export const insertRoomMemberSchema = createInsertSchema(roomMembers).omit({
@@ -120,6 +123,7 @@ export const messages = pgTable("messages", {
   userId: integer("user_id").notNull(),
   content: text("content").notNull(),
   attachmentId: integer("attachment_id"),
+  replyToId: integer("reply_to_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isSystemMessage: boolean("is_system_message").default(false).notNull(),
   edited: boolean("edited").default(false).notNull(),
@@ -191,9 +195,14 @@ export type DirectMessage = typeof directMessages.$inferSelect;
 
 // Combined types for API responses
 export type MessageWithUser = Message & {
-  user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage">;
+  user: Pick<User, "id" | "username" | "displayName" | "status" | "statusMessage" | "avatarUrl">;
   reactions?: MessageReactionWithUser[];
   attachment?: Attachment;
+  replyTo?: {
+    id: number;
+    content: string;
+    user: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
+  };
 };
 
 export type DirectMessageWithUser = DirectMessage & {
