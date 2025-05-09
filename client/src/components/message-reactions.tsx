@@ -1,122 +1,142 @@
-import { useState } from "react";
-import { MessageReactionWithUser } from "@shared/schema";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import UserAvatar from "@/components/user-avatar";
-import { Smile, Plus } from "lucide-react";
-import { useSocket } from "@/hooks/use-socket";
-import { useAuth } from "@/hooks/use-auth";
-import { cn } from "@/lib/utils";
+import React, { useState } from 'react';
+import { MessageReactionWithUser } from '@shared/schema';
+import { useMutation } from '@tanstack/react-query';
+import { apiRequest, queryClient } from '@/lib/queryClient';
+import { cn } from '@/lib/utils';
+import EmojiPicker from '@/components/emoji-picker';
+import { Button } from '@/components/ui/button';
+import { Plus, Smile } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useToast } from '@/hooks/use-toast';
 
-// Common emoji set for reactions
-const commonEmojis = ["👍", "❤️", "😂", "😮", "😢", "👏", "🎉", "🔥"];
+const COMMON_EMOJIS = ['👍', '❤️', '😂', '🎉', '👏', '🔥'];
 
-interface MessageReactionsProps {
+type MessageReactionsProps = {
   messageId: number;
+  roomId: number;
   reactions: MessageReactionWithUser[];
+  userId: number;
+  className?: string;
 }
 
-export default function MessageReactions({ messageId, reactions }: MessageReactionsProps) {
-  const { user } = useAuth();
-  const { addReaction, removeReaction } = useSocket();
-  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
-
+export function MessageReactions({ messageId, roomId, reactions, userId, className }: MessageReactionsProps) {
+  const { toast } = useToast();
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  
   // Group reactions by emoji
-  const groupedReactions = reactions.reduce((acc, reaction) => {
+  const groupedReactions = reactions.reduce<Record<string, MessageReactionWithUser[]>>((acc, reaction) => {
     if (!acc[reaction.emoji]) {
       acc[reaction.emoji] = [];
     }
     acc[reaction.emoji].push(reaction);
     return acc;
-  }, {} as Record<string, MessageReactionWithUser[]>);
-
-  const handleAddReaction = (emoji: string) => {
-    addReaction(messageId, emoji);
-    setEmojiPickerOpen(false);
+  }, {});
+  
+  const addReactionMutation = useMutation({
+    mutationFn: async (emoji: string) => {
+      const res = await apiRequest('POST', `/api/rooms/${roomId}/messages/${messageId}/reactions`, { emoji });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/messages`] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error adding reaction',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  const removeReactionMutation = useMutation({
+    mutationFn: async (emoji: string) => {
+      const res = await apiRequest('DELETE', `/api/rooms/${roomId}/messages/${messageId}/reactions/${emoji}`, {});
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/messages`] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error removing reaction',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  const handleEmojiSelect = (emoji: string) => {
+    addReactionMutation.mutate(emoji);
+    setShowEmojiPicker(false);
   };
-
-  const handleRemoveReaction = (emoji: string) => {
-    removeReaction(messageId, emoji);
+  
+  const handleReactionClick = (emoji: string) => {
+    const userReacted = groupedReactions[emoji]?.some(r => r.userId === userId);
+    
+    if (userReacted) {
+      removeReactionMutation.mutate(emoji);
+    } else {
+      addReactionMutation.mutate(emoji);
+    }
   };
-
-  // Check if the current user has already reacted with a specific emoji
-  const hasUserReactedWith = (emoji: string) => {
-    return groupedReactions[emoji]?.some(reaction => reaction.userId === user?.id);
+  
+  const getReactionUsers = (emoji: string) => {
+    return groupedReactions[emoji]?.map(r => r.user.displayName || r.user.username).join(', ');
   };
-
-  // Check if there are any reactions to display
-  const hasExistingReactions = Object.keys(groupedReactions).length > 0;
-
+  
   return (
-    <div className="flex flex-wrap gap-1 mt-1">
-      {Object.entries(groupedReactions).map(([emoji, reactions]) => (
-        <Popover key={emoji}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className={cn(
-                "h-6 px-2 rounded-full text-xs flex items-center gap-1",
-                hasUserReactedWith(emoji) && "bg-primary/10"
-              )}
-              onClick={() => {
-                // Toggle the reaction
-                if (hasUserReactedWith(emoji)) {
-                  handleRemoveReaction(emoji);
-                } else {
-                  handleAddReaction(emoji);
-                }
-              }}
-            >
-              <span>{emoji}</span>
-              <span>{reactions.length}</span>
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-2" align="start">
-            <div className="text-xs font-medium mb-1">Reacted with {emoji}</div>
-            <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
-              {reactions.map((reaction) => (
-                <div key={reaction.id} className="flex items-center gap-2">
-                  <UserAvatar username={reaction.user.username} size="small" />
-                  <span className="text-sm">{reaction.user.displayName}</span>
-                </div>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
-      ))}
-
-      {/* Only show the reaction button on hover */}
-      <Popover open={emojiPickerOpen} onOpenChange={setEmojiPickerOpen}>
-        <PopoverTrigger asChild>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="h-6 w-6 p-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            <Smile className="h-4 w-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-2" align="start">
-          <div className="grid grid-cols-4 gap-1">
-            {commonEmojis.map((emoji) => (
-              <Button
-                key={emoji}
-                variant="ghost"
-                size="sm"
-                className="h-8 w-8 p-0"
-                onClick={() => handleAddReaction(emoji)}
-              >
-                {emoji}
-              </Button>
-            ))}
+    <div className={cn('flex flex-wrap gap-1.5 mt-1', className)}>
+      {Object.entries(groupedReactions).map(([emoji, users]) => {
+        const userReacted = users.some(r => r.userId === userId);
+        
+        return (
+          <TooltipProvider key={emoji}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className={cn(
+                    'h-6 px-2 text-xs rounded-full',
+                    userReacted && 'bg-primary/20 hover:bg-primary/30'
+                  )}
+                  onClick={() => handleReactionClick(emoji)}
+                >
+                  <span className="mr-1">{emoji}</span>
+                  <span>{users.length}</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{getReactionUsers(emoji)}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        );
+      })}
+      
+      <div className="relative">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 w-6 p-0 rounded-full"
+          onClick={() => setShowEmojiPicker(prev => !prev)}
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </Button>
+        
+        {showEmojiPicker && (
+          <div className="absolute bottom-8 right-0 z-10">
+            <EmojiPicker 
+              onSelect={handleEmojiSelect} 
+              onClose={() => setShowEmojiPicker(false)} 
+              className="shadow-md"
+            />
           </div>
-        </PopoverContent>
-      </Popover>
+        )}
+      </div>
     </div>
   );
 }
+
+export default MessageReactions;
