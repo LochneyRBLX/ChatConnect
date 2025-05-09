@@ -49,6 +49,7 @@ export interface IStorage {
   getRoomById(id: number): Promise<Room | undefined>;
   getRoomByInviteCode(inviteCode: string): Promise<Room | undefined>;
   getRoomsForUser(userId: number): Promise<RoomWithDetails[]>;
+  getAllRooms(): Promise<Room[]>;
   
   // Room member operations
   addUserToRoom(member: InsertRoomMember): Promise<RoomMember>;
@@ -1371,6 +1372,10 @@ export class DatabaseStorage implements IStorage {
       .from(rooms)
       .where(eq(rooms.inviteCode, inviteCode));
     return result[0];
+  }
+
+  async getAllRooms(): Promise<Room[]> {
+    return await db.select().from(rooms);
   }
 
   async getRoomsForUser(userId: number): Promise<RoomWithDetails[]> {
