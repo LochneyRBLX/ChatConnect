@@ -15,6 +15,7 @@ import {
   UserPlus,
   User
 } from "lucide-react";
+import MessageReply from "@/components/message-reply";
 import { Textarea } from "@/components/ui/textarea";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -269,6 +270,9 @@ export default function MessageItem({
                   </div>
                 ) : (
                   <>
+                    {message.replyToId && (
+                      <MessageReply replyToId={message.replyToId} className="mb-2" />
+                    )}
                     {message.attachment && (
                       <div className="mb-2">
                         {message.attachment.fileType.startsWith('image/') ? (

@@ -34,7 +34,7 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
   
   const addReactionMutation = useMutation({
     mutationFn: async (emoji: string) => {
-      const res = await apiRequest('POST', `/api/rooms/${roomId}/messages/${messageId}/reactions`, { emoji });
+      const res = await apiRequest('POST', `/api/messages/${messageId}/reactions`, { emoji });
       return await res.json();
     },
     onSuccess: () => {
@@ -51,7 +51,7 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
   
   const removeReactionMutation = useMutation({
     mutationFn: async (emoji: string) => {
-      const res = await apiRequest('DELETE', `/api/rooms/${roomId}/messages/${messageId}/reactions/${emoji}`, {});
+      const res = await apiRequest('DELETE', `/api/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`, {});
       return await res.json();
     },
     onSuccess: () => {
