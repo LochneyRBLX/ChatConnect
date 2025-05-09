@@ -116,9 +116,9 @@ export default function StartDmModal({ onClose, onSuccess }: StartDmModalProps) 
                   <div className="relative">
                     <UserAvatar username={user.displayName} size="small" />
                     <div className={`absolute bottom-0 right-0 w-2 h-2 ${
-                      user.status === 'ONLINE' ? 'status-online' :
-                      user.status === 'AWAY' ? 'status-away' :
-                      user.status === 'BUSY' ? 'status-busy' :
+                      user.status?.toLowerCase() === 'online' ? 'status-online' :
+                      user.status?.toLowerCase() === 'away' ? 'status-away' :
+                      user.status?.toLowerCase() === 'busy' ? 'status-busy' :
                       'status-offline'
                     } rounded-full border-2 border-white dark:border-gray-800`}></div>
                   </div>
