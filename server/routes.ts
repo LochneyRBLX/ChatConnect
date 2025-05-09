@@ -353,6 +353,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to get reactions" });
     }
   });
+  
+  // New API endpoints for message replies
+  app.post("/api/rooms/:roomId/messages", isAuthenticated, async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.roomId);
+      const userId = req.user!.id;
+      const { content, attachmentId, replyToId } = req.body;
+      
+      if ((!content || content.trim() === '') && !attachmentId) {
+        return res.status(400).json({ message: "Message content or attachment is required" });
+      }
+      
+      const isUserInRoom = await storage.isUserInRoom(userId, roomId);
+      if (!isUserInRoom) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      // Create the message with optional replyToId
+      const message = await storage.createMessage({
+        roomId,
+        userId,
+        content: content || '',
+        attachmentId,
+        replyToId: replyToId ? parseInt(replyToId) : undefined
+      });
+      
+      res.status(201).json(message);
+    } catch (error) {
+      console.error("Error creating message with reply:", error);
+      res.status(500).json({ message: "Failed to create message" });
+    }
+  });
 
   // User profile endpoints
   app.patch("/api/user/profile", isAuthenticated, async (req, res) => {

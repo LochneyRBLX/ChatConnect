@@ -1,14 +1,15 @@
 import { useSocket } from "@/hooks/use-socket";
 import { useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
-import { User } from "@shared/schema";
+import { MessageWithUser, User } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
 import MessageItem from "@/components/message-item";
 import EmojiPicker from "@/components/emoji-picker";
 import FileUploader from "@/components/file-uploader";
+import MessageReply from "@/components/message-reply";
 
 interface ChatWindowProps {
   roomName: string;
@@ -21,6 +22,7 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [charactersCount, setCharactersCount] = useState(0);
   const [currentAttachmentId, setCurrentAttachmentId] = useState<number | null>(null);
+  const [replyingTo, setReplyingTo] = useState<MessageWithUser | null>(null);
   const MAX_CHARACTERS = 500;
 
   // Scroll to bottom when new messages arrive
@@ -35,19 +37,25 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
     if (message.trim() || currentAttachmentId) {
       console.log("Sending message with attachment:", {
         messageText: message,
-        attachmentId: currentAttachmentId
+        attachmentId: currentAttachmentId,
+        replyToId: replyingTo?.id
       });
       
-      sendMessage(message, currentAttachmentId);
+      sendMessage(message, currentAttachmentId, replyingTo?.id);
       setMessage("");
       setCharactersCount(0);
       setCurrentAttachmentId(null);
+      setReplyingTo(null);
     }
   };
   
   const handleEmojiSelect = (emoji: string) => {
     setMessage(prev => prev + emoji);
     setCharactersCount(prev => prev + emoji.length);
+  };
+  
+  const handleReply = (messageToReply: MessageWithUser) => {
+    setReplyingTo(messageToReply);
   };
   
   const handleFileUploaded = (attachmentId: number) => {
