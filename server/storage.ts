@@ -1579,10 +1579,12 @@ export class DatabaseStorage implements IStorage {
   async updateRoomMember(roomId: number, userId: number, updates: {
     isModerator?: boolean;
     isBanned?: boolean;
+    isOwner?: boolean;
   }): Promise<RoomMember> {
     const updateData: any = {};
     if (updates.isModerator !== undefined) updateData.isModerator = updates.isModerator;
     if (updates.isBanned !== undefined) updateData.isBanned = updates.isBanned;
+    if (updates.isOwner !== undefined) updateData.isOwner = updates.isOwner;
     updateData.lastActive = new Date();
     
     const [updatedMember] = await db

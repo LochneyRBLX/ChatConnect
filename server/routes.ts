@@ -314,7 +314,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if the current user is a moderator or owner
       const currentUserMember = members.find(m => m.userId === currentUserId);
-      if (!currentUserMember || (!currentUserMember.isModerator && !currentUserMember.isOwner)) {
+      if (!currentUserMember) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      // Log the current user's permissions for debugging
+      console.log(`Current user (${currentUserId}) permissions: isOwner=${currentUserMember.isOwner}, isModerator=${currentUserMember.isModerator}`);
+      
+      if (!currentUserMember.isModerator && !currentUserMember.isOwner) {
         return res.status(403).json({ message: "You don't have permission to modify room members" });
       }
       
@@ -324,13 +331,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Target user is not a member of this room" });
       }
       
+      // Log the target user's permissions for debugging
+      console.log(`Target user (${targetUserId}) permissions: isOwner=${targetUserMember.isOwner}, isModerator=${targetUserMember.isModerator}`);
+      
       // Only owners can modify moderator status
       if (req.body.isModerator !== undefined && !currentUserMember.isOwner) {
         return res.status(403).json({ message: "Only room owners can assign moderators" });
       }
       
-      // Cannot modify room owner
-      if (targetUserMember.isOwner) {
+      // Cannot modify room owner unless you are the owner
+      if (targetUserMember.isOwner && !currentUserMember.isOwner) {
         return res.status(403).json({ message: "Cannot modify the room owner's status" });
       }
       
@@ -340,9 +350,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Update member status
-      const updates: any = {};
+      const updates: {
+        isModerator?: boolean;
+        isBanned?: boolean;
+        isOwner?: boolean;
+      } = {};
+      
       if (req.body.isModerator !== undefined) updates.isModerator = req.body.isModerator;
       if (req.body.isBanned !== undefined) updates.isBanned = req.body.isBanned;
+      
+      // Only allow owner transfers if current user is owner
+      if (req.body.isOwner !== undefined && currentUserMember.isOwner) {
+        updates.isOwner = req.body.isOwner;
+        
+        // If making someone else the owner, current user is no longer the owner
+        if (req.body.isOwner === true && targetUserId !== currentUserId) {
+          await storage.updateRoomMember(roomId, currentUserId, { isOwner: false });
+          console.log(`Transferred ownership from user ${currentUserId} to user ${targetUserId}`);
+        }
+      }
       
       // For testing: Allow setting isActive status directly
       if (req.body.isActive !== undefined) {
@@ -393,7 +419,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if the current user is a moderator or owner
       const currentUserMember = members.find(m => m.userId === currentUserId);
-      if (!currentUserMember || (!currentUserMember.isModerator && !currentUserMember.isOwner)) {
+      if (!currentUserMember) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      // Log the current user's permissions for debugging
+      console.log(`Current user (${currentUserId}) permissions: isOwner=${currentUserMember.isOwner}, isModerator=${currentUserMember.isModerator}`);
+      
+      if (!currentUserMember.isModerator && !currentUserMember.isOwner) {
         return res.status(403).json({ message: "You don't have permission to remove room members" });
       }
       
@@ -402,6 +435,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!targetUserMember) {
         return res.status(404).json({ message: "Target user is not a member of this room" });
       }
+      
+      // Log the target user's permissions for debugging
+      console.log(`Target user (${targetUserId}) permissions: isOwner=${targetUserMember.isOwner}, isModerator=${targetUserMember.isModerator}`);
       
       // Cannot remove room owner
       if (targetUserMember.isOwner) {
