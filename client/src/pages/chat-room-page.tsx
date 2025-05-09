@@ -148,8 +148,8 @@ export default function ChatRoomPage() {
             </div>
             
             <div className="flex items-center space-x-2">
-              {/* Admin Panel Button (desktop) */}
-              {room.createdBy === user?.id && (
+              {/* Admin Panel Button (desktop) - For room owner and moderators */}
+              {activeMembers.some(m => m.userId === user?.id && (m.isOwner || m.isModerator)) && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -161,8 +161,8 @@ export default function ChatRoomPage() {
                 </Button>
               )}
               
-              {/* Admin Panel Button (mobile) */}
-              {room.createdBy === user?.id && (
+              {/* Admin Panel Button (mobile) - For room owner and moderators */}
+              {activeMembers.some(m => m.userId === user?.id && (m.isOwner || m.isModerator)) && (
                 <Button
                   variant="ghost"
                   size="icon"

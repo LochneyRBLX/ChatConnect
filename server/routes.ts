@@ -379,7 +379,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } = {};
       
       if (req.body.isModerator !== undefined) updates.isModerator = req.body.isModerator;
-      if (req.body.isBanned !== undefined) updates.isBanned = req.body.isBanned;
+      
+      // Handle ban status updates
+      if (req.body.isBanned !== undefined) {
+        updates.isBanned = req.body.isBanned;
+        
+        // If user is being banned, also set them as inactive (effectively kicking them)
+        if (req.body.isBanned === true) {
+          await storage.updateUserActiveStatus(targetUserId, roomId, false);
+          console.log(`User ${targetUserId} was banned and kicked from room ${roomId}`);
+        }
+      }
       
       // Only allow owner transfers if current user is owner
       if (req.body.isOwner !== undefined && currentUserMember.isOwner) {
@@ -521,6 +531,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (isUserInRoom) {
         console.log("User already in room");
         return res.json({ message: "Already a member of this room", roomId: room.id });
+      }
+      
+      // Check if user was previously banned from this room
+      const allMembers = await storage.getAllRoomMembers(room.id);
+      const existingMember = allMembers.find(m => m.userId === req.user!.id);
+      
+      if (existingMember && existingMember.isBanned) {
+        console.log("User is banned from this room and cannot rejoin");
+        return res.status(403).json({ message: "You are banned from this room and cannot join" });
       }
       
       // Add user to room
