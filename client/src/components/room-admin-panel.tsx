@@ -169,9 +169,15 @@ export default function RoomAdminPanel({
     }
   };
   
+  // Log the members we received to debug
+  console.log("All members returned from API:", members);
+  
   const activeMembers = members.filter(m => m.isActive && !m.isBanned);
   const inactiveMembers = members.filter(m => !m.isActive && !m.isBanned);
   const bannedMembers = members.filter(m => m.isBanned);
+  
+  // Log how many members are in each category
+  console.log(`Active: ${activeMembers.length}, Inactive: ${inactiveMembers.length}, Banned: ${bannedMembers.length}`);
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
