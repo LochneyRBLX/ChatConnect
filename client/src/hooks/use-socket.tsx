@@ -108,9 +108,11 @@ export function SocketProvider({ children }: { children: ReactNode }) {
               case 'auth_error':
                 toast({
                   title: "Authentication error",
-                  description: data.message,
+                  description: "Please log in again",
                   variant: "destructive",
                 });
+                // Force navigate to auth page
+                window.location.href = '/auth';
                 break;
                 
               case 'room_history':
