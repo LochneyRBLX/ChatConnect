@@ -23,7 +23,7 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
   const { toast } = useToast();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
-  // Group reactions by emoji
+  // Group reactions by emoji for more efficient display and interaction
   const groupedReactions = reactions.reduce<Record<string, MessageReactionWithUser[]>>((acc, reaction) => {
     if (!acc[reaction.emoji]) {
       acc[reaction.emoji] = [];
@@ -92,23 +92,32 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
         
         return (
           <TooltipProvider key={emoji}>
-            <Tooltip>
+            <Tooltip delayDuration={300}>
               <TooltipTrigger asChild>
                 <Button
                   variant="secondary"
                   size="sm"
                   className={cn(
-                    'h-6 px-2 text-xs rounded-full',
-                    userReacted && 'bg-primary/20 hover:bg-primary/30'
+                    'h-6 px-2 text-xs rounded-full transition-all',
+                    userReacted 
+                      ? 'bg-primary/20 hover:bg-primary/30 border-primary/30 border' 
+                      : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700'
                   )}
                   onClick={() => handleReactionClick(emoji)}
+                  title={userReacted ? "Click to remove your reaction" : "Click to add your reaction"}
                 >
                   <span className="mr-1">{emoji}</span>
                   <span>{users.length}</span>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>
-                <p>{getReactionUsers(emoji)}</p>
+              <TooltipContent side="top" className="p-2 max-w-60">
+                <div className="text-xs">
+                  <p className="font-medium mb-1">{users.length} {users.length === 1 ? 'reaction' : 'reactions'}</p>
+                  <p>{getReactionUsers(emoji)}</p>
+                  <p className="text-gray-500 mt-1 text-[10px] italic">
+                    {userReacted ? "Click to remove your reaction" : "Click to add this reaction"}
+                  </p>
+                </div>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -119,8 +128,9 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 w-6 p-0 rounded-full"
+          className="h-6 w-6 p-0 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
           onClick={() => setShowEmojiPicker(prev => !prev)}
+          title="Add a reaction"
         >
           <Plus className="h-3.5 w-3.5" />
         </Button>

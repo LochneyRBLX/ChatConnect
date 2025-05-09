@@ -32,10 +32,17 @@ export default function MessageHoverMenu({
       addReaction(message.id, emoji);
       setShowEmojiPicker(false);
       
+      // Check if user already reacted with this emoji
+      const alreadyReacted = message.reactions?.some(r => 
+        r.userId === message.user.id && r.emoji === emoji
+      );
+      
       // Show a subtle toast notification
       toast({
-        title: "Reaction added",
-        description: `You reacted with ${emoji}`,
+        title: alreadyReacted ? "Reaction removed" : "Reaction added",
+        description: alreadyReacted 
+          ? `You removed your ${emoji} reaction` 
+          : `You reacted with ${emoji}`,
         duration: 1500,
       });
     }
