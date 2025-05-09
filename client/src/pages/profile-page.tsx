@@ -192,7 +192,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="container max-w-2xl py-10">
+    <div className="container max-w-2xl py-10 overflow-y-auto max-h-screen">
       <div className="mb-6">
         <Link href="/">
           <Button variant="ghost" className="mb-4">
@@ -248,7 +248,7 @@ export default function ProfilePage() {
         )}
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid gap-6 pb-10">
         <Card>
           <CardHeader>
             <CardTitle>Profile</CardTitle>
@@ -256,7 +256,7 @@ export default function ProfilePage() {
               {isOwnProfile ? 'Your profile information' : `${displayedUser?.displayName || 'User'}'s profile information`}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col items-center gap-4">
+          <CardContent className="flex flex-col items-center gap-4 max-h-[calc(100vh-300px)] overflow-y-auto">
             <div className="relative">
               <UserAvatar 
                 username={displayedUser?.displayName || ""} 
@@ -394,10 +394,10 @@ export default function ProfilePage() {
                 {isEditMode ? "Customize how others see you on ChillZone" : "Your profile information"}
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="max-h-[calc(100vh-300px)] overflow-y-auto">
               {isEditMode ? (
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 relative pb-4">
                     <FormField
                       control={form.control}
                       name="displayName"
