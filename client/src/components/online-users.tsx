@@ -104,6 +104,7 @@ export default function OnlineUsers({
                     <div className="relative">
                       <UserAvatar 
                         username={member.user.displayName} 
+                        avatarUrl={member.user.avatarUrl}
                         size="small" 
                       />
                       <div className={`absolute bottom-0 right-0 h-2.5 w-2.5 ${getStatusColor(member.user.status)} rounded-full border-2 border-white dark:border-gray-900`} />

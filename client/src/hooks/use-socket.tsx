@@ -317,6 +317,17 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     if (!content.trim() && !attachmentId) {
       return;
     }
+    
+    // Check if user is muted
+    if (isMuted) {
+      const remainingTime = muteEndTime ? formatRemainingTime(muteEndTime) : '';
+      toast({
+        title: "You are muted",
+        description: `You cannot send messages while muted${remainingTime ? ` (${remainingTime} remaining)` : ''}`,
+        variant: "destructive",
+      });
+      return;
+    }
 
     const messageData = {
       type: 'message',
@@ -328,6 +339,28 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     console.log("WebSocket sending message:", messageData);
     
     socketRef.current.send(JSON.stringify(messageData));
+  };
+  
+  // Format remaining time for toast notifications
+  const formatRemainingTime = (endTime: Date): string => {
+    const now = new Date();
+    if (now > endTime) return '';
+    
+    const diffMs = endTime.getTime() - now.getTime();
+    const diffSec = Math.floor(diffMs / 1000);
+    
+    if (diffSec < 60) {
+      return `${diffSec} second${diffSec !== 1 ? 's' : ''}`;
+    } else if (diffSec < 3600) {
+      const minutes = Math.floor(diffSec / 60);
+      return `${minutes} minute${minutes !== 1 ? 's' : ''}`;
+    } else if (diffSec < 86400) {
+      const hours = Math.floor(diffSec / 3600);
+      return `${hours} hour${hours !== 1 ? 's' : ''}`;
+    } else {
+      const days = Math.floor(diffSec / 86400);
+      return `${days} day${days !== 1 ? 's' : ''}`;
+    }
   };
 
   const editMessage = (messageId: number, content: string) => {

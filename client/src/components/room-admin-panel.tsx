@@ -35,6 +35,8 @@ interface RoomMember {
   isModerator: boolean;
   isOwner: boolean;
   isBanned: boolean;
+  isMuted: boolean;
+  muteEndTime: string | null;
   user: {
     id: number;
     username: string;
