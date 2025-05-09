@@ -73,12 +73,27 @@ export default function RoomAdminPanel({
   // Log member sources for debugging
   console.log("Using members from:", initialMembers?.length > 0 ? "WebSocket" : "API");
   
+  // Get current user's permissions
+  const currentUserMember = members.find(m => m.userId === currentUserId);
+  const isCurrentUserOwner = currentUserMember?.isOwner || false;
+  
   // Helper function to determine if the current user can perform an action on a member
   const canModifyMember = (member: RoomMember) => {
-    // Can't modify room owner or yourself
-    if (member.isOwner || member.userId === currentUserId) {
+    // Can't modify yourself
+    if (member.userId === currentUserId) {
       return false;
     }
+    
+    // Only owners can modify other owners
+    if (member.isOwner && !isCurrentUserOwner) {
+      return false;
+    }
+    
+    // Only owners can modify moderators
+    if (member.isModerator && !isCurrentUserOwner) {
+      return false;
+    }
+    
     return true;
   };
   
@@ -215,18 +230,23 @@ export default function RoomAdminPanel({
                     <Badge variant="outline" className="ml-2">{activeMembers.length}</Badge>
                   </h3>
                   {activeMembers.length > 0 ? (
-                    <div className="space-y-2">
-                      {activeMembers.map((member) => (
-                        <MemberItem 
-                          key={member.userId} 
-                          member={member}
-                          canModify={canModifyMember(member)}
-                          onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
-                          onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
-                          onKick={() => handleKickUser(member.userId)}
-                        />
-                      ))}
-                    </div>
+                    <>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        These users are currently in the room. Use the shield icon to add/remove moderator status.
+                      </p>
+                      <div className="space-y-2">
+                        {activeMembers.map((member) => (
+                          <MemberItem 
+                            key={member.userId} 
+                            member={member}
+                            canModify={canModifyMember(member)}
+                            onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
+                            onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
+                            onKick={() => handleKickUser(member.userId)}
+                          />
+                        ))}
+                      </div>
+                    </>
                   ) : (
                     <p className="text-sm text-muted-foreground">No active members found.</p>
                   )}
@@ -239,22 +259,24 @@ export default function RoomAdminPanel({
                     Inactive Members
                     <Badge variant="outline" className="ml-2">{inactiveMembers.length}</Badge>
                   </h3>
-                  <div className="text-xs text-muted-foreground mb-2">
-                    Debug: Found {members.length} total members, {inactiveMembers.length} inactive
-                  </div>
                   {inactiveMembers.length > 0 ? (
-                    <div className="space-y-2">
-                      {inactiveMembers.map((member) => (
-                        <MemberItem 
-                          key={member.userId} 
-                          member={member}
-                          canModify={canModifyMember(member)}
-                          onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
-                          onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
-                          onKick={() => handleKickUser(member.userId)}
-                        />
-                      ))}
-                    </div>
+                    <>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        These users have left the room but can return. Click the shield icon to toggle moderator status.
+                      </p>
+                      <div className="space-y-2">
+                        {inactiveMembers.map((member) => (
+                          <MemberItem 
+                            key={member.userId} 
+                            member={member}
+                            canModify={canModifyMember(member)}
+                            onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
+                            onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
+                            onKick={() => handleKickUser(member.userId)}
+                          />
+                        ))}
+                      </div>
+                    </>
                   ) : (
                     <p className="text-sm text-muted-foreground">No inactive members found.</p>
                   )}
@@ -268,18 +290,23 @@ export default function RoomAdminPanel({
                     <Badge variant="outline" className="ml-2">{bannedMembers.length}</Badge>
                   </h3>
                   {bannedMembers.length > 0 ? (
-                    <div className="space-y-2">
-                      {bannedMembers.map((member) => (
-                        <MemberItem 
-                          key={member.userId} 
-                          member={member}
-                          canModify={canModifyMember(member)}
-                          onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
-                          onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
-                          onKick={() => handleKickUser(member.userId)}
-                        />
-                      ))}
-                    </div>
+                    <>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        These users are banned from the room. Click the "Unban" button to restore their access.
+                      </p>
+                      <div className="space-y-2">
+                        {bannedMembers.map((member) => (
+                          <MemberItem 
+                            key={member.userId} 
+                            member={member}
+                            canModify={canModifyMember(member)}
+                            onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
+                            onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
+                            onKick={() => handleKickUser(member.userId)}
+                          />
+                        ))}
+                      </div>
+                    </>
                   ) : (
                     <p className="text-sm text-muted-foreground">No banned members.</p>
                   )}
@@ -355,11 +382,11 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
+                className={`h-8 w-8 hover:bg-destructive/10`}
                 title="Ban user"
                 onClick={onToggleBan}
               >
-                <Ban className="h-4 w-4 text-muted-foreground" />
+                <Ban className="h-4 w-4 text-destructive" />
               </Button>
               
               <Button
@@ -374,13 +401,14 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
             </>
           ) : (
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
+              variant="outline"
+              size="sm"
+              className="h-8 px-2 flex items-center gap-1 bg-green-500/10 hover:bg-green-500/20 text-green-500 border-green-500/30"
               title="Unban user"
               onClick={onToggleBan}
             >
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
+              <CheckCircle className="h-4 w-4" />
+              <span>Unban</span>
             </Button>
           )}
         </div>
