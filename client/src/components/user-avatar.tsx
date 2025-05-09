@@ -1,9 +1,12 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
 interface UserAvatarProps {
   username: string;
   avatarUrl?: string | null;
   size?: "xs" | "small" | "default" | "large";
+  status?: string;
+  statusPosition?: "top-right" | "bottom-right";
 }
 
 // Generate a deterministic background color based on username
@@ -39,7 +42,13 @@ const getInitials = (name: string): string => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
-export default function UserAvatar({ username, avatarUrl, size = "default" }: UserAvatarProps) {
+export default function UserAvatar({ 
+  username, 
+  avatarUrl, 
+  size = "default", 
+  status, 
+  statusPosition = "bottom-right" 
+}: UserAvatarProps) {
   const colorClass = generateColor(username);
   const initials = getInitials(username);
   
@@ -50,12 +59,45 @@ export default function UserAvatar({ username, avatarUrl, size = "default" }: Us
     large: "h-14 w-14 text-base",
   }[size];
   
+  // Status indicator size based on avatar size
+  const statusSize = {
+    xs: "h-2 w-2",
+    small: "h-2.5 w-2.5",
+    default: "h-3 w-3",
+    large: "h-4 w-4",
+  }[size];
+  
+  // Status color
+  const statusColor = status ? {
+    online: "bg-green-500",
+    away: "bg-yellow-500",
+    busy: "bg-red-500",
+    offline: "bg-gray-400 dark:bg-gray-600",
+  }[status.toLowerCase()] || "bg-gray-400 dark:bg-gray-600" : "";
+  
+  // Status position
+  const positionClass = {
+    "top-right": "top-0 right-0",
+    "bottom-right": "bottom-0 right-0",
+  }[statusPosition];
+  
   return (
-    <Avatar className={sizeClass}>
-      {avatarUrl && <AvatarImage src={avatarUrl} alt={username} />}
-      <AvatarFallback className={colorClass}>
-        {initials}
-      </AvatarFallback>
-    </Avatar>
+    <div className="relative inline-flex">
+      <Avatar className={sizeClass}>
+        {avatarUrl && <AvatarImage src={avatarUrl} alt={username} />}
+        <AvatarFallback className={colorClass}>
+          {initials}
+        </AvatarFallback>
+      </Avatar>
+      
+      {status && (
+        <span className={cn(
+          "absolute block rounded-full ring-2 ring-white dark:ring-gray-800", 
+          statusColor, 
+          statusSize, 
+          positionClass
+        )} />
+      )}
+    </div>
   );
 }
