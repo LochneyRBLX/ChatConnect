@@ -200,6 +200,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch room members" });
     }
   });
+  
+  // Update room member status (moderator/banned)
+  app.patch("/api/rooms/:roomId/members/:userId", isAuthenticated, async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.roomId);
+      const targetUserId = parseInt(req.params.userId);
+      const currentUserId = req.user!.id;
+      
+      if (isNaN(roomId) || isNaN(targetUserId)) {
+        return res.status(400).json({ message: "Invalid room or user ID" });
+      }
+      
+      // Check if room exists
+      const room = await storage.getRoomById(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      
+      // Check if the current user is in the room
+      const isUserInRoom = await storage.isUserInRoom(currentUserId, roomId);
+      if (!isUserInRoom) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      // Get all room members to check permissions
+      const members = await storage.getActiveRoomMembers(roomId);
+      
+      // Check if the current user is a moderator or owner
+      const currentUserMember = members.find(m => m.userId === currentUserId);
+      if (!currentUserMember || (!currentUserMember.isModerator && !currentUserMember.isOwner)) {
+        return res.status(403).json({ message: "You don't have permission to modify room members" });
+      }
+      
+      // Check if the target user is a member
+      const targetUserMember = members.find(m => m.userId === targetUserId);
+      if (!targetUserMember) {
+        return res.status(404).json({ message: "Target user is not a member of this room" });
+      }
+      
+      // Only owners can modify moderator status
+      if (req.body.isModerator !== undefined && !currentUserMember.isOwner) {
+        return res.status(403).json({ message: "Only room owners can assign moderators" });
+      }
+      
+      // Cannot modify room owner
+      if (targetUserMember.isOwner) {
+        return res.status(403).json({ message: "Cannot modify the room owner's status" });
+      }
+      
+      // Cannot modify other moderators unless you're the owner
+      if (targetUserMember.isModerator && !currentUserMember.isOwner) {
+        return res.status(403).json({ message: "Only room owners can modify moderator status" });
+      }
+      
+      // Update member status
+      const updates: any = {};
+      if (req.body.isModerator !== undefined) updates.isModerator = req.body.isModerator;
+      if (req.body.isBanned !== undefined) updates.isBanned = req.body.isBanned;
+      
+      // Perform the update in storage
+      await storage.updateRoomMember(roomId, targetUserId, updates);
+      
+      // Get updated member data
+      const updatedMembers = await storage.getActiveRoomMembers(roomId);
+      const updatedMember = updatedMembers.find(m => m.userId === targetUserId);
+      
+      res.json(updatedMember);
+    } catch (error) {
+      console.error("Error updating room member:", error);
+      res.status(500).json({ message: "Failed to update room member" });
+    }
+  });
+  
+  // Remove user from room (kick)
+  app.delete("/api/rooms/:roomId/members/:userId", isAuthenticated, async (req, res) => {
+    try {
+      const roomId = parseInt(req.params.roomId);
+      const targetUserId = parseInt(req.params.userId);
+      const currentUserId = req.user!.id;
+      
+      if (isNaN(roomId) || isNaN(targetUserId)) {
+        return res.status(400).json({ message: "Invalid room or user ID" });
+      }
+      
+      // Check if room exists
+      const room = await storage.getRoomById(roomId);
+      if (!room) {
+        return res.status(404).json({ message: "Room not found" });
+      }
+      
+      // Check if the current user is in the room
+      const isUserInRoom = await storage.isUserInRoom(currentUserId, roomId);
+      if (!isUserInRoom) {
+        return res.status(403).json({ message: "You are not a member of this room" });
+      }
+      
+      // Get all room members to check permissions
+      const members = await storage.getActiveRoomMembers(roomId);
+      
+      // Check if the current user is a moderator or owner
+      const currentUserMember = members.find(m => m.userId === currentUserId);
+      if (!currentUserMember || (!currentUserMember.isModerator && !currentUserMember.isOwner)) {
+        return res.status(403).json({ message: "You don't have permission to remove room members" });
+      }
+      
+      // Check if the target user is a member
+      const targetUserMember = members.find(m => m.userId === targetUserId);
+      if (!targetUserMember) {
+        return res.status(404).json({ message: "Target user is not a member of this room" });
+      }
+      
+      // Cannot remove room owner
+      if (targetUserMember.isOwner) {
+        return res.status(403).json({ message: "Cannot remove the room owner" });
+      }
+      
+      // Cannot remove moderators unless you're the owner
+      if (targetUserMember.isModerator && !currentUserMember.isOwner) {
+        return res.status(403).json({ message: "Only room owners can remove moderators" });
+      }
+      
+      // Remove user from room
+      await storage.removeUserFromRoom(roomId, targetUserId);
+      
+      res.json({ message: "User removed from room successfully" });
+    } catch (error) {
+      console.error("Error removing user from room:", error);
+      res.status(500).json({ message: "Failed to remove user from room" });
+    }
+  });
 
   // Invite code handling - Allow unauthenticated access for preview
   app.get("/api/invite/:code", async (req, res) => {
