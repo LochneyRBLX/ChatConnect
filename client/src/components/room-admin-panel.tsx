@@ -36,7 +36,7 @@ interface RoomAdminPanelProps {
   currentUserId: number;
   open: boolean;
   onClose: () => void;
-  initialMembers?: RoomMember[]; // Optional WebSocket members data
+  initialMembers?: any[]; // Accept any member type (ActiveRoomMember or RoomMember)
 }
 
 export default function RoomAdminPanel({

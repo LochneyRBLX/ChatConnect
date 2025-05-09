@@ -2,8 +2,10 @@ import { useState } from "react";
 import { ActiveRoomMember } from "@shared/schema";
 import { 
   ChevronLeft, 
-  ChevronRight, 
-  Users 
+  ChevronRight,
+  Users,
+  Crown,
+  Hammer
 } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -94,11 +96,27 @@ export default function OnlineUsers({
                         size="small" 
                       />
                       <div className={`absolute bottom-0 right-0 h-2.5 w-2.5 ${getStatusColor(member.user.status)} rounded-full border-2 border-white dark:border-gray-900`} />
+                      {!isExpanded && member.isOwner && (
+                        <div className="absolute -top-1 -right-1 bg-white dark:bg-gray-800 rounded-full p-0.5">
+                          <Crown className="h-3 w-3 text-amber-500" />
+                        </div>
+                      )}
+                      {!isExpanded && !member.isOwner && member.isModerator && (
+                        <div className="absolute -top-1 -right-1 bg-white dark:bg-gray-800 rounded-full p-0.5">
+                          <Hammer className="h-3 w-3 text-blue-500" />
+                        </div>
+                      )}
                     </div>
                     {isExpanded && (
                       <div className="ml-2 overflow-hidden">
-                        <div className="font-medium text-sm truncate">
+                        <div className="font-medium text-sm truncate flex items-center gap-1">
                           {member.user.displayName}
+                          {member.isOwner && (
+                            <Crown className="h-3 w-3 text-amber-500" />
+                          )}
+                          {!member.isOwner && member.isModerator && (
+                            <Hammer className="h-3 w-3 text-blue-500" />
+                          )}
                         </div>
                         <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                           {member.user.statusMessage || getStatusText(member.user.status)}
@@ -109,8 +127,22 @@ export default function OnlineUsers({
                 </TooltipTrigger>
                 <TooltipContent side={isExpanded ? "right" : "left"}>
                   <div>
-                    <div className="font-semibold">{member.user.displayName}</div>
+                    <div className="font-semibold flex items-center gap-1">
+                      {member.user.displayName}
+                      {member.isOwner && (
+                        <span title="Owner">
+                          <Crown className="h-3 w-3 text-amber-500" />
+                        </span>
+                      )}
+                      {!member.isOwner && member.isModerator && (
+                        <span title="Moderator">
+                          <Hammer className="h-3 w-3 text-blue-500" />
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs">@{member.user.username}</div>
+                    {member.isOwner && <div className="text-xs text-amber-500 font-semibold">Owner</div>}
+                    {!member.isOwner && member.isModerator && <div className="text-xs text-blue-500 font-semibold">Moderator</div>}
                     <div className="text-xs mt-1 capitalize">
                       {getStatusText(member.user.status)}
                       {member.user.statusMessage && `: ${member.user.statusMessage}`}
