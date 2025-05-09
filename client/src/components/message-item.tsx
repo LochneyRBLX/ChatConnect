@@ -157,6 +157,13 @@ export default function MessageItem({
     });
   };
   
+  // Handle reply to message
+  const handleReplyClick = () => {
+    if (onReply) {
+      onReply(message);
+    }
+  };
+
   // Read status indicator for direct messages
   const ReadStatus = () => {
     if (!isDirectMessage || !isCurrentUserMessage) return null;
@@ -182,6 +189,10 @@ export default function MessageItem({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => handleReplyClick()} className="flex items-center gap-2">
+          <MessageSquare className="h-4 w-4" />
+          <span>Reply</span>
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handleEditStart()} className="flex items-center gap-2">
           <Pencil className="h-4 w-4" />
           <span>Edit</span>
