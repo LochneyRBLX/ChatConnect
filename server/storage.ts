@@ -481,7 +481,9 @@ export class MemStorage implements IStorage {
       isActive: insertMember.isActive ?? true,
       isModerator: insertMember.isModerator ?? false,
       isOwner: insertMember.isOwner ?? false,
-      isBanned: insertMember.isBanned ?? false
+      isBanned: insertMember.isBanned ?? false,
+      isMuted: insertMember.isMuted ?? false,
+      muteEndTime: null
     };
     
     this.roomMembers.set(id, member);

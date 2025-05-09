@@ -99,8 +99,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create HTTP server
   const httpServer = createServer(app);
   
-  // Set up WebSockets
-  setupWebSockets(httpServer);
+  // Set up WebSockets and get the WebSocket server object with helper functions
+  const wsServer = setupWebSockets(httpServer);
   
   // Set up direct messages routes
   setupDirectMessagesRoutes(app);
@@ -413,6 +413,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             content: banMessage,
             isSystemMessage: true
           });
+          
+          // Use the WebSocket server's handler to force disconnect banned user
+          try {
+            wsServer.handleUserBanned(roomId, targetUserId, room.name);
+            console.log(`WebSocket handler called for banned user ${targetUserId} in room ${roomId}`);
+          } catch (error) {
+            console.error("Error calling WebSocket ban handler:", error);
+          }
           
           console.log(`User ${targetUserId} was banned from room ${roomId}`);
         }
