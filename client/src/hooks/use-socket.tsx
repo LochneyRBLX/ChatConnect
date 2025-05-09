@@ -139,6 +139,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
                 break;
                 
               case 'active_members':
+                console.log('Received active_members event:', data.members);
+                console.log('Active members:', data.members.filter(m => m.isActive).length);
+                console.log('Inactive members:', data.members.filter(m => !m.isActive).length);
                 setActiveMembers(data.members);
                 break;
                 
