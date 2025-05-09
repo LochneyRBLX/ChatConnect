@@ -81,11 +81,11 @@ export function setupWebSockets(server: HttpServer) {
             messages 
           }));
           
-          // Send active members
-          const activeMembers = await storage.getActiveRoomMembers(room.id);
+          // Send all members (both active and inactive)
+          const allMembers = await storage.getAllRoomMembers(room.id);
           broadcastToRoom(room.id, {
             type: 'active_members',
-            members: activeMembers
+            members: allMembers
           });
         } else if (data.type === 'leave_room') {
           const client = clients.get(ws);
@@ -95,11 +95,11 @@ export function setupWebSockets(server: HttpServer) {
             // Update client room
             clients.set(ws, { ...client, roomId: null });
             
-            // Broadcast updated active members
-            const activeMembers = await storage.getActiveRoomMembers(client.roomId);
+            // Broadcast updated members (both active and inactive)
+            const allMembers = await storage.getAllRoomMembers(client.roomId);
             broadcastToRoom(client.roomId, {
               type: 'active_members',
-              members: activeMembers
+              members: allMembers
             });
           }
         } else if (data.type === 'message') {
@@ -621,11 +621,11 @@ export function setupWebSockets(server: HttpServer) {
         // Mark user as inactive in the room
         await storage.updateUserActiveStatus(client.userId, client.roomId, false);
         
-        // Broadcast updated active members
-        const activeMembers = await storage.getActiveRoomMembers(client.roomId);
+        // Broadcast updated members (both active and inactive)
+        const allMembers = await storage.getAllRoomMembers(client.roomId);
         broadcastToRoom(client.roomId, {
           type: 'active_members',
-          members: activeMembers
+          members: allMembers
         });
       }
       
