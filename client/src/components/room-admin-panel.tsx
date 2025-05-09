@@ -252,8 +252,8 @@ export default function RoomAdminPanel({
           </TabsList>
           
           <TabsContent value="members" className="flex-1 overflow-hidden flex flex-col">
-            <ScrollArea className="flex-1" scrollHideDelay={300} type="always">
-              <div className="space-y-4 pr-4 max-h-[60vh] overflow-auto">
+            <ScrollArea className="flex-1 custom-scrollbar" scrollHideDelay={300} type="always">
+              <div className="space-y-4 pr-4 pb-4 custom-scrollbar">
                 <div className="rounded-md border border-green-500/30 bg-green-500/5 p-4">
                   <h3 className="text-sm font-medium mb-2 flex items-center text-green-500">
                     <Shield className="h-4 w-4 mr-1" />
