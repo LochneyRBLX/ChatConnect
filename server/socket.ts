@@ -23,6 +23,7 @@ export function setupWebSockets(server: HttpServer) {
 
   wss.on('connection', (ws: WebSocket) => {
     console.log('New WebSocket connection established');
+    console.log('Test user is available with ID=1, username=test, password=password');
     // Initialize client with no room or direct chat
     clients.set(ws, { userId: -1, roomId: null, directChatUserId: null });
 

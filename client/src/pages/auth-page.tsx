@@ -151,10 +151,23 @@ export default function AuthPage() {
 
                   <Button
                     type="submit"
-                    className="w-full"
+                    className="w-full mb-2"
                     disabled={loginMutation.isPending}
                   >
                     {loginMutation.isPending ? "Logging in..." : "Login"}
+                  </Button>
+                  
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      loginForm.setValue('username', 'test');
+                      loginForm.setValue('password', 'password');
+                      loginMutation.mutate({username: 'test', password: 'password'});
+                    }}
+                  >
+                    Use Test Account
                   </Button>
                 </form>
               </TabsContent>
