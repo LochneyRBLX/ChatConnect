@@ -76,6 +76,13 @@ async function fixRoomOwnership() {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication
   setupAuth(app);
+  
+  // Fix ownership for existing rooms
+  try {
+    await fixRoomOwnership();
+  } catch (error) {
+    console.error("Error fixing room ownership:", error);
+  }
 
   // Create HTTP server
   const httpServer = createServer(app);

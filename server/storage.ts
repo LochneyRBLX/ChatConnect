@@ -60,6 +60,7 @@ export interface IStorage {
   updateRoomMember(roomId: number, userId: number, updates: {
     isModerator?: boolean;
     isBanned?: boolean;
+    isOwner?: boolean;
   }): Promise<RoomMember>;
   removeUserFromRoom(roomId: number, userId: number): Promise<void>;
   
@@ -96,6 +97,10 @@ export interface IStorage {
 }
 
 export class MemStorage implements IStorage {
+  async getAllRooms(): Promise<Room[]> {
+    return Array.from(this.rooms.values());
+  }
+
   private users: Map<number, User>;
   private rooms: Map<number, Room>;
   private roomMembers: Map<number, RoomMember>;
@@ -524,6 +529,7 @@ export class MemStorage implements IStorage {
   async updateRoomMember(roomId: number, userId: number, updates: {
     isModerator?: boolean;
     isBanned?: boolean;
+    isOwner?: boolean;
   }): Promise<RoomMember> {
     const member = Array.from(this.roomMembers.values()).find(
       m => m.roomId === roomId && m.userId === userId
@@ -539,6 +545,10 @@ export class MemStorage implements IStorage {
     
     if (updates.isBanned !== undefined) {
       member.isBanned = updates.isBanned;
+    }
+    
+    if (updates.isOwner !== undefined) {
+      member.isOwner = updates.isOwner;
     }
     
     member.lastActive = new Date();
