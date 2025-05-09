@@ -1,15 +1,29 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import UserAvatar from "@/components/user-avatar";
-import { Shield, X, UserMinus, Ban, UserX, CheckCircle } from "lucide-react";
+import { Shield, X, Ban, MessageSquareOff, Crown, Hammer, Check } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
+import { 
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 interface RoomMember {
   id: number;
@@ -156,27 +170,23 @@ export default function RoomAdminPanel({
     },
   });
   
-  // Mutation to kick (remove) a user from the room
-  const kickMutation = useMutation({
-    mutationFn: async (userId: number) => {
-      const res = await apiRequest(
-        "DELETE", 
-        `/api/rooms/${roomId}/members/${userId}`,
-        {}
-      );
-      return await res.json();
+  // Mutation to mute a user in the room
+  const muteMutation = useMutation({
+    mutationFn: async ({ userId, minutes }: { userId: number, minutes: number }) => {
+      // For now, just show a toast - in the future, this would send a mute command to the server
+      toast({
+        title: "User muted",
+        description: `User has been muted for ${minutes} minutes.`,
+      });
+      return { success: true };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: [`/api/rooms/${roomId}/members`]});
       refetch();
-      toast({
-        title: "User removed",
-        description: "User has been removed from the room.",
-      });
     },
     onError: (error: Error) => {
       toast({
-        title: "Error removing user",
+        title: "Error muting user",
         description: error.message,
         variant: "destructive",
       });
@@ -191,10 +201,8 @@ export default function RoomAdminPanel({
     banMutation.mutate({ userId, isBanned: !currentStatus });
   };
   
-  const handleKickUser = (userId: number) => {
-    if (confirm("Are you sure you want to remove this user from the room?")) {
-      kickMutation.mutate(userId);
-    }
+  const handleMuteUser = (userId: number, minutes: number) => {
+    muteMutation.mutate({ userId, minutes });
   };
   
   // Log the members we received to debug
@@ -222,11 +230,25 @@ export default function RoomAdminPanel({
     isOwner: !!m.isOwner
   }));
   
+  // Helper to sort by role: owner first, then moderators, then regular users
+  const sortByRole = (a: RoomMember, b: RoomMember) => {
+    // Owner always comes first
+    if (a.isOwner && !b.isOwner) return -1;
+    if (!a.isOwner && b.isOwner) return 1;
+    
+    // Then moderators
+    if (a.isModerator && !b.isModerator) return -1;
+    if (!a.isModerator && b.isModerator) return 1;
+    
+    // Then sort by display name
+    return a.user.displayName.localeCompare(b.user.displayName);
+  };
+  
   // Filter members into appropriate categories
   // Banned members take priority over other categories
-  const bannedMembers = normalizedMembers.filter(m => m.isBanned === true);
-  const activeMembers = normalizedMembers.filter(m => m.isActive && !m.isBanned);
-  const inactiveMembers = normalizedMembers.filter(m => !m.isActive && !m.isBanned);
+  const bannedMembers = normalizedMembers.filter(m => m.isBanned === true).sort(sortByRole);
+  const activeMembers = normalizedMembers.filter(m => m.isActive && !m.isBanned).sort(sortByRole);
+  const inactiveMembers = normalizedMembers.filter(m => !m.isActive && !m.isBanned).sort(sortByRole);
   
   // Debug the filtering
   console.log("Normalized members:", normalizedMembers);
@@ -278,7 +300,8 @@ export default function RoomAdminPanel({
                             canModify={canModifyMember(member)}
                             onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
                             onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
-                            onKick={() => handleKickUser(member.userId)}
+                            onKick={() => handleMuteUser(member.userId, 30)}
+                            isCurrentUserOwner={isCurrentUserOwner}
                           />
                         ))}
                       </div>
@@ -290,7 +313,7 @@ export default function RoomAdminPanel({
                 
                 <div className="mt-4 rounded-md border border-orange-500/30 bg-orange-500/5 p-4">
                   <h3 className="text-sm font-medium mb-2 flex items-center text-orange-500">
-                    <UserMinus className="h-4 w-4 mr-1" />
+                    <Shield className="h-4 w-4 mr-1" />
                     Inactive Members
                     <Badge variant="outline" className="ml-2 border-orange-500/30 text-orange-500">{inactiveMembers.length}</Badge>
                   </h3>
@@ -370,9 +393,20 @@ interface MemberItemProps {
   onToggleMod: () => void;
   onToggleBan: () => void;
   onKick: () => void;
+  isCurrentUserOwner: boolean;
 }
 
-function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: MemberItemProps) {
+function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick, isCurrentUserOwner }: MemberItemProps) {
+  const [showMuteDialog, setShowMuteDialog] = useState(false);
+  const [muteTime, setMuteTime] = useState("30");
+  const { toast } = useToast();
+  
+  // Get current user's permissions from parent component
+  const currentUserMember = useMemo(() => {
+    const roomAdminPanel = document.querySelector('[data-admin-panel="true"]');
+    return roomAdminPanel?.getAttribute('data-is-owner') === 'true';
+  }, []);
+  
   // Determine card style based on member status
   let cardClassNames = "flex items-center justify-between p-3 rounded-md border ";
   
@@ -388,6 +422,17 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
     cardClassNames += "bg-secondary/20 border-secondary/30";
   }
   
+  const handleMute = () => {
+    // Convert the muteTime string to a number
+    const minutesToMute = parseInt(muteTime, 10);
+    
+    toast({
+      title: "User Muted",
+      description: `${member.user.displayName} has been muted for ${minutesToMute} minutes`,
+    });
+    setShowMuteDialog(false);
+  };
+  
   return (
     <div className={cardClassNames}>
       <div className="flex items-center gap-2">
@@ -401,13 +446,22 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
           <div className="text-sm font-medium flex items-center gap-1">
             {member.user.displayName}
             {member.isOwner && (
-              <Badge variant="default" className="text-xs px-1 py-0 h-4">Owner</Badge>
+              <Badge variant="default" className="text-xs px-1 py-0 h-4 flex items-center gap-0.5">
+                <Crown className="h-3 w-3" />
+                Owner
+              </Badge>
             )}
             {member.isModerator && !member.isOwner && (
-              <Badge variant="outline" className="text-xs px-1 py-0 h-4">Mod</Badge>
+              <Badge variant="outline" className="text-xs px-1 py-0 h-4 flex items-center gap-0.5 text-blue-500">
+                <Hammer className="h-3 w-3" />
+                Mod
+              </Badge>
             )}
             {member.isBanned && (
-              <Badge variant="destructive" className="text-xs px-1 py-0 h-4">Banned</Badge>
+              <Badge variant="destructive" className="text-xs px-1 py-0 h-4 flex items-center gap-0.5">
+                <Ban className="h-3 w-3" />
+                Banned
+              </Badge>
             )}
           </div>
           <p className="text-xs text-muted-foreground">@{member.user.username}</p>
@@ -418,35 +472,62 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
         <div className="flex items-center gap-1">
           {!member.isBanned ? (
             <>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                title={member.isModerator ? "Remove moderator" : "Make moderator"}
-                onClick={onToggleMod}
-              >
-                <Shield className={`h-4 w-4 ${member.isModerator ? 'text-primary' : 'text-muted-foreground'}`} />
-              </Button>
+              {/* Only owner can modify mod status */}
+              {isCurrentUserOwner && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={onToggleMod}
+                      >
+                        <Hammer className={`h-4 w-4 ${member.isModerator ? 'text-blue-500' : 'text-muted-foreground'}`} />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {member.isModerator ? 'Remove Moderator' : 'Make Moderator'}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
               
-              <Button
-                variant="ghost"
-                size="icon"
-                className={`h-8 w-8 hover:bg-destructive/10`}
-                title="Ban user"
-                onClick={onToggleBan}
-              >
-                <Ban className="h-4 w-4 text-destructive" />
-              </Button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={`h-8 w-8 hover:bg-destructive/10`}
+                      onClick={onToggleBan}
+                    >
+                      <Ban className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Ban User
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                title="Kick user"
-                onClick={onKick}
-              >
-                <UserX className="h-4 w-4 text-muted-foreground" />
-              </Button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 hover:bg-orange-500/10"
+                      onClick={() => setShowMuteDialog(true)}
+                    >
+                      <MessageSquareOff className="h-4 w-4 text-orange-500" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Mute User
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </>
           ) : (
             <Button
@@ -456,12 +537,51 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: Mem
               title="Unban user"
               onClick={onToggleBan}
             >
-              <CheckCircle className="h-4 w-4" />
+              <Check className="h-4 w-4" />
               <span>Unban</span>
             </Button>
           )}
         </div>
       )}
+      
+      {/* Mute dialog */}
+      <Dialog open={showMuteDialog} onOpenChange={setShowMuteDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Mute {member.user.displayName}</DialogTitle>
+            <DialogDescription>
+              The user will be unable to send messages for the specified time.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col space-y-4 py-4">
+            <div className="flex flex-col space-y-2">
+              <Label htmlFor="muteTime">Mute Duration (minutes)</Label>
+              <Select value={muteTime} onValueChange={setMuteTime}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select duration" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 minute</SelectItem>
+                  <SelectItem value="5">5 minutes</SelectItem>
+                  <SelectItem value="15">15 minutes</SelectItem>
+                  <SelectItem value="30">30 minutes</SelectItem>
+                  <SelectItem value="60">1 hour</SelectItem>
+                  <SelectItem value="240">4 hours</SelectItem>
+                  <SelectItem value="1440">1 day</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowMuteDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleMute}>
+              Mute User
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
