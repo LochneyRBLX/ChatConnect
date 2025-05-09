@@ -514,7 +514,12 @@ export default function MessageItem({
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
         </div>
         
-        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative">
+          <MessageHoverMenu 
+            message={message} 
+            isCurrentUser={isCurrentUserMessage}
+            onReply={handleReplyClick}
+          />
           {message.replyToId && (
             <MessageReply replyToId={message.replyToId} className="mb-2" />
           )}
