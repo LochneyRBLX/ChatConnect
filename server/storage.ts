@@ -765,13 +765,7 @@ export class MemStorage implements IStorage {
       
       return {
         ...message,
-        sender: {
-          id: sender.id,
-          username: sender.username,
-          displayName: sender.displayName,
-          status: sender.status,
-          statusMessage: sender.statusMessage
-        },
+        sender: senderData,
         attachment
       };
     }));
