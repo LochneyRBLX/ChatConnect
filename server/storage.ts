@@ -486,14 +486,7 @@ export class MemStorage implements IStorage {
     
     this.roomMembers.set(id, member);
     
-    // Add system message for user joining
-    const user = this.users.get(insertMember.userId);
-    await this.createMessage({
-      roomId: insertMember.roomId,
-      userId: insertMember.userId,
-      content: `${user?.displayName || "A user"} joined the room`,
-      isSystemMessage: true
-    });
+    // No longer creating system messages when users join rooms
     
     return member;
   }
