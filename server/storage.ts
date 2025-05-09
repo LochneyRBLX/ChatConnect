@@ -393,13 +393,7 @@ export class MemStorage implements IStorage {
       isActive: true
     });
     
-    // Add system message for room creation
-    await this.createMessage({
-      roomId: id,
-      userId: insertRoom.createdBy,
-      content: `Room created by ${this.users.get(insertRoom.createdBy)?.displayName || "Unknown user"}`,
-      isSystemMessage: true
-    });
+    // No longer creating system message for room creation
     
     return room;
   }
@@ -519,16 +513,7 @@ export class MemStorage implements IStorage {
       member.isActive = isActive;
       member.lastActive = new Date();
       
-      if (!isActive) {
-        // Add system message for user leaving
-        const user = this.users.get(userId);
-        await this.createMessage({
-          roomId,
-          userId,
-          content: `${user?.displayName || "A user"} left the room`,
-          isSystemMessage: true
-        });
-      }
+      // No longer creating system messages when users leave rooms
     }
   }
   
@@ -577,14 +562,7 @@ export class MemStorage implements IStorage {
     const member = members[memberIndex];
     this.roomMembers.delete(member.id);
     
-    // Add system message for user being removed
-    const user = this.users.get(userId);
-    await this.createMessage({
-      roomId,
-      userId,
-      content: `${user?.displayName || "A user"} was removed from the room`,
-      isSystemMessage: true
-    });
+    // No longer creating system messages when users are removed from rooms
   }
 
   async getActiveRoomMembers(roomId: number): Promise<ActiveRoomMember[]> {
@@ -1847,5 +1825,5 @@ export class DatabaseStorage implements IStorage {
 }
 
 // Use memory storage instead of database storage to resolve session issues
-// Use DatabaseStorage for persistent data between app restarts
-export const storage = new DatabaseStorage();
+// Using in-memory storage until database schema is properly synchronized
+export const storage = new MemStorage();
