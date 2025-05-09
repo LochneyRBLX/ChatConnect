@@ -204,6 +204,37 @@ export default function RoomAdminPanel({
     },
   });
   
+  // Mutation to unmute a user in the room
+  const unmuteMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      // Send the unmute request to the server
+      const res = await apiRequest(
+        "PATCH", 
+        `/api/rooms/${roomId}/members/${userId}`,
+        { 
+          isMuted: false,
+          muteEndTime: null
+        }
+      );
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({queryKey: [`/api/rooms/${roomId}/members`]});
+      refetch();
+      toast({
+        title: "User unmuted",
+        description: "User can now send messages in the room.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error unmuting user",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
   const handleToggleModerator = (userId: number, currentStatus: boolean) => {
     modMutation.mutate({ userId, isMod: !currentStatus });
   };
@@ -214,6 +245,10 @@ export default function RoomAdminPanel({
   
   const handleMuteUser = (userId: number, minutes: number) => {
     muteMutation.mutate({ userId, minutes });
+  };
+  
+  const handleUnmuteUser = (userId: number) => {
+    unmuteMutation.mutate(userId);
   };
   
   // Normalize members to ensure all properties are consistent
@@ -382,10 +417,11 @@ interface MemberItemProps {
   onToggleMod: () => void;
   onToggleBan: () => void;
   onMute: (minutes: number) => void;
+  onUnmute?: () => void;
   isCurrentUserOwner: boolean;
 }
 
-function MemberItem({ member, canModify, onToggleMod, onToggleBan, onMute, isCurrentUserOwner }: MemberItemProps) {
+function MemberItem({ member, canModify, onToggleMod, onToggleBan, onMute, onUnmute, isCurrentUserOwner }: MemberItemProps) {
   const [showMuteDialog, setShowMuteDialog] = useState(false);
   const [muteTime, setMuteTime] = useState("30");
   const { toast } = useToast();
@@ -440,6 +476,12 @@ function MemberItem({ member, canModify, onToggleMod, onToggleBan, onMute, isCur
               <Badge variant="destructive" className="text-xs px-1 py-0 h-4 flex items-center gap-0.5">
                 <Ban className="h-3 w-3" />
                 Banned
+              </Badge>
+            )}
+            {member.isMuted && !member.isBanned && (
+              <Badge variant="outline" className="text-xs px-1 py-0 h-4 flex items-center gap-0.5 text-orange-500 border-orange-500/30">
+                <MessageSquareOff className="h-3 w-3" />
+                Muted
               </Badge>
             )}
           </div>
