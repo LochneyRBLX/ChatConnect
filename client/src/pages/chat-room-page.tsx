@@ -297,6 +297,7 @@ export default function ChatRoomPage() {
           currentUserId={user?.id || 0}
           open={showAdminPanel}
           onClose={() => setShowAdminPanel(false)}
+          initialMembers={activeMembers as any} // Type casting to avoid type mismatch
         />
       )}
     </div>

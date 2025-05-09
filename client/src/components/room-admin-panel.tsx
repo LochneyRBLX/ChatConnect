@@ -36,13 +36,15 @@ interface RoomAdminPanelProps {
   currentUserId: number;
   open: boolean;
   onClose: () => void;
+  initialMembers?: RoomMember[]; // Optional WebSocket members data
 }
 
 export default function RoomAdminPanel({
   roomId,
   currentUserId,
   open,
-  onClose
+  onClose,
+  initialMembers = []
 }: RoomAdminPanelProps) {
   const [activeTab, setActiveTab] = useState("members");
   const { toast } = useToast();
@@ -55,15 +57,21 @@ export default function RoomAdminPanel({
     }
   }, [open]);
   
-  // Fetch room members
+  // Fetch room members - fall back to initialMembers if provided
   const {
-    data: members = [],
+    data: apiMembers = [],
     isLoading,
     refetch
   } = useQuery<RoomMember[]>({
     queryKey: [`/api/rooms/${roomId}/members`],
     enabled: open,
   });
+  
+  // Use initialMembers from WebSocket if available, otherwise use API data
+  const members = initialMembers?.length > 0 ? initialMembers : apiMembers;
+  
+  // Log member sources for debugging
+  console.log("Using members from:", initialMembers?.length > 0 ? "WebSocket" : "API");
   
   // Helper function to determine if the current user can perform an action on a member
   const canModifyMember = (member: RoomMember) => {
