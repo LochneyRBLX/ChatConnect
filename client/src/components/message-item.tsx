@@ -505,6 +505,9 @@ export default function MessageItem({
         </div>
         
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm">
+          {message.replyToId && (
+            <MessageReply replyToId={message.replyToId} className="mb-2" />
+          )}
           {message.attachment && (
             <div className="mb-2">
               {message.attachment.fileType.startsWith('image/') ? (
