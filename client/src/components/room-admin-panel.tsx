@@ -1,27 +1,15 @@
-import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import UserAvatar from "@/components/user-avatar";
+import { Shield, X, UserMinus, Ban, UserX, CheckCircle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { toast } from "@/hooks/use-toast";
-import { Room, User } from "@shared/schema";
-import UserAvatar from "@/components/user-avatar";
-import { Shield, ShieldAlert, UserX, UserMinus, Check, X } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { apiRequest } from "@/lib/queryClient";
 
 interface RoomMember {
   id: number;
@@ -29,10 +17,18 @@ interface RoomMember {
   userId: number;
   isActive: boolean;
   joinedAt: string;
+  lastActive: string;
   isModerator: boolean;
   isOwner: boolean;
   isBanned: boolean;
-  user: User;
+  user: {
+    id: number;
+    username: string;
+    displayName: string;
+    status: string;
+    statusMessage: string | null;
+    avatarUrl: string | null;
+  };
 }
 
 interface RoomAdminPanelProps {
@@ -46,513 +42,332 @@ export default function RoomAdminPanel({
   roomId,
   currentUserId,
   open,
-  onClose,
+  onClose
 }: RoomAdminPanelProps) {
-  const [members, setMembers] = useState<RoomMember[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch room members when the component mounts
+  const [activeTab, setActiveTab] = useState("members");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
   useEffect(() => {
-    async function fetchMembers() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const response = await apiRequest(
-          "GET",
-          `/api/rooms/${roomId}/members`
-        );
-        
-        if (response.ok) {
-          const data = await response.json();
-          setMembers(data);
-        } else {
-          const errorData = await response.json();
-          setError(errorData.message || "Failed to load room members");
-          toast({
-            title: "Error",
-            description: errorData.message || "Failed to load room members",
-            variant: "destructive",
-          });
-        }
-      } catch (err) {
-        console.error("Error fetching room members:", err);
-        setError("Failed to load room members. Please try again.");
-        toast({
-          title: "Error",
-          description: "Failed to load room members. Please try again.",
-          variant: "destructive",
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
     if (open) {
-      fetchMembers();
+      // Load data when panel opens
+      setActiveTab("members");
     }
-  }, [open, roomId]);
-
-  // Check if the current user is a room owner
-  const isCurrentUserOwner = members.some(
-    (member) => member.userId === currentUserId && member.isOwner
-  );
-
-  // Check if the current user is a room moderator
-  const isCurrentUserModerator = members.some(
-    (member) => member.userId === currentUserId && (member.isModerator || member.isOwner)
-  );
-
-  // Handle making a user a moderator
-  const handleToggleModerator = async (userId: number, currentStatus: boolean) => {
-    try {
-      const response = await apiRequest(
-        "PATCH",
+  }, [open]);
+  
+  // Fetch room members
+  const {
+    data: members = [],
+    isLoading,
+    refetch
+  } = useQuery<RoomMember[]>({
+    queryKey: [`/api/rooms/${roomId}/members`],
+    enabled: open,
+  });
+  
+  // Helper function to determine if the current user can perform an action on a member
+  const canModifyMember = (member: RoomMember) => {
+    // Can't modify room owner or yourself
+    if (member.isOwner || member.userId === currentUserId) {
+      return false;
+    }
+    return true;
+  };
+  
+  // Mutation to set moderator status
+  const modMutation = useMutation({
+    mutationFn: async ({ userId, isMod }: { userId: number, isMod: boolean }) => {
+      const res = await apiRequest(
+        "PATCH", 
         `/api/rooms/${roomId}/members/${userId}`,
-        { isModerator: !currentStatus }
+        { isModerator: isMod }
       );
-
-      if (response.ok) {
-        // Update the local state
-        setMembers((prevMembers) =>
-          prevMembers.map((member) =>
-            member.userId === userId
-              ? { ...member, isModerator: !currentStatus }
-              : member
-          )
-        );
-
-        toast({
-          title: "Success",
-          description: `User ${currentStatus ? "removed as" : "made"} moderator`,
-        });
-
-        // Invalidate relevant queries
-        queryClient.invalidateQueries([`/api/rooms/${roomId}`]);
-        queryClient.invalidateQueries([`/api/rooms/${roomId}/members`]);
-      } else {
-        const errorData = await response.json();
-        toast({
-          title: "Error",
-          description: errorData.message || "Failed to update moderator status",
-          variant: "destructive",
-        });
-      }
-    } catch (err) {
-      console.error("Error updating moderator status:", err);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/members`] });
+      refetch();
       toast({
-        title: "Error",
-        description: "Failed to update moderator status. Please try again.",
+        title: "User updated",
+        description: "Moderator status has been updated.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error updating user",
+        description: error.message,
         variant: "destructive",
       });
-    }
-  };
-
-  // Handle banning a user from the room
-  const handleToggleBan = async (userId: number, currentStatus: boolean) => {
-    try {
-      const response = await apiRequest(
-        "PATCH",
+    },
+  });
+  
+  // Mutation to ban/unban a user
+  const banMutation = useMutation({
+    mutationFn: async ({ userId, isBanned }: { userId: number, isBanned: boolean }) => {
+      const res = await apiRequest(
+        "PATCH", 
         `/api/rooms/${roomId}/members/${userId}`,
-        { isBanned: !currentStatus }
+        { isBanned }
       );
-
-      if (response.ok) {
-        // Update the local state
-        setMembers((prevMembers) =>
-          prevMembers.map((member) =>
-            member.userId === userId
-              ? { ...member, isBanned: !currentStatus }
-              : member
-          )
-        );
-
-        toast({
-          title: "Success",
-          description: `User ${currentStatus ? "unbanned" : "banned"} from room`,
-        });
-
-        // Invalidate relevant queries
-        queryClient.invalidateQueries([`/api/rooms/${roomId}`]);
-        queryClient.invalidateQueries([`/api/rooms/${roomId}/members`]);
-      } else {
-        const errorData = await response.json();
-        toast({
-          title: "Error",
-          description: errorData.message || "Failed to update ban status",
-          variant: "destructive",
-        });
-      }
-    } catch (err) {
-      console.error("Error updating ban status:", err);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/members`] });
+      refetch();
       toast({
-        title: "Error",
-        description: "Failed to update ban status. Please try again.",
+        title: "User updated",
+        description: "Ban status has been updated.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error updating user",
+        description: error.message,
         variant: "destructive",
       });
-    }
-  };
-
-  // Handle kicking a user from the room
-  const handleKickUser = async (userId: number) => {
-    try {
-      const response = await apiRequest(
-        "DELETE",
-        `/api/rooms/${roomId}/members/${userId}`
+    },
+  });
+  
+  // Mutation to kick (remove) a user from the room
+  const kickMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      const res = await apiRequest(
+        "DELETE", 
+        `/api/rooms/${roomId}/members/${userId}`,
+        {}
       );
-
-      if (response.ok) {
-        // Update the local state
-        setMembers((prevMembers) =>
-          prevMembers.filter((member) => member.userId !== userId)
-        );
-
-        toast({
-          title: "Success",
-          description: "User has been removed from the room",
-        });
-
-        // Invalidate relevant queries
-        queryClient.invalidateQueries([`/api/rooms/${roomId}`]);
-        queryClient.invalidateQueries([`/api/rooms/${roomId}/members`]);
-      } else {
-        const errorData = await response.json();
-        toast({
-          title: "Error",
-          description: errorData.message || "Failed to remove user from room",
-          variant: "destructive",
-        });
-      }
-    } catch (err) {
-      console.error("Error removing user from room:", err);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/members`] });
+      refetch();
       toast({
-        title: "Error",
-        description: "Failed to remove user from room. Please try again.",
+        title: "User removed",
+        description: "User has been removed from the room.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error removing user",
+        description: error.message,
         variant: "destructive",
       });
+    },
+  });
+  
+  const handleToggleModerator = (userId: number, currentStatus: boolean) => {
+    modMutation.mutate({ userId, isMod: !currentStatus });
+  };
+  
+  const handleToggleBan = (userId: number, currentStatus: boolean) => {
+    banMutation.mutate({ userId, isBanned: !currentStatus });
+  };
+  
+  const handleKickUser = (userId: number) => {
+    if (confirm("Are you sure you want to remove this user from the room?")) {
+      kickMutation.mutate(userId);
     }
   };
-
+  
+  const activeMembers = members.filter(m => m.isActive && !m.isBanned);
+  const inactiveMembers = members.filter(m => !m.isActive && !m.isBanned);
+  const bannedMembers = members.filter(m => m.isBanned);
+  
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="min-w-[350px] sm:max-w-[550px] max-h-[80vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Room Administration</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5" />
+            Room Administration
+          </DialogTitle>
           <DialogDescription>
-            Manage members, moderators, and banned users for this room.
+            Manage users, moderators, and settings for this room.
           </DialogDescription>
         </DialogHeader>
-
-        {error ? (
-          <div className="text-center py-8 text-red-500">{error}</div>
-        ) : isLoading ? (
-          <div className="text-center py-8">
-            <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-            <p>Loading room members...</p>
-          </div>
-        ) : (
-          <ScrollArea className="flex-grow overflow-auto max-h-[60vh]">
-            <div className="space-y-6">
-              {/* Room Owner Section */}
-              <div>
-                <h3 className="font-medium mb-2 flex items-center">
-                  <ShieldAlert className="mr-2 h-4 w-4 text-rose-500" />
-                  Room Owner
-                </h3>
-                {members
-                  .filter((member) => member.isOwner)
-                  .map((member) => (
-                    <div
-                      key={member.userId}
-                      className="flex items-center justify-between py-2 px-4 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <UserAvatar
-                          username={member.user.displayName}
-                          avatarUrl={member.user.avatarUrl}
-                          size="small"
+        
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 overflow-hidden flex flex-col">
+          <TabsList className="grid grid-cols-2 mb-4">
+            <TabsTrigger value="members">Members</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="members" className="flex-1 overflow-hidden flex flex-col">
+            <ScrollArea className="flex-1">
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-medium mb-2 flex items-center">
+                    Active Members
+                    <Badge variant="outline" className="ml-2">{activeMembers.length}</Badge>
+                  </h3>
+                  {activeMembers.length > 0 ? (
+                    <div className="space-y-2">
+                      {activeMembers.map((member) => (
+                        <MemberItem 
+                          key={member.userId} 
+                          member={member}
+                          canModify={canModifyMember(member)}
+                          onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
+                          onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
+                          onKick={() => handleKickUser(member.userId)}
                         />
-                        <div>
-                          <p className="font-medium">
-                            {member.user.displayName}
-                            <span className="text-xs text-gray-500 ml-1">
-                              @{member.user.username}
-                            </span>
-                          </p>
-                          <div className="flex items-center space-x-2 text-xs text-gray-500">
-                            <Badge variant="outline" className="bg-rose-50 text-rose-500 dark:bg-rose-900/20 dark:text-rose-300 border-rose-200 dark:border-rose-800">
-                              Owner
-                            </Badge>
-                          </div>
-                        </div>
-                      </div>
+                      ))}
                     </div>
-                  ))}
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No active members found.</p>
+                  )}
+                </div>
+                
+                <Separator />
+                
+                <div>
+                  <h3 className="text-sm font-medium mb-2 flex items-center">
+                    Inactive Members
+                    <Badge variant="outline" className="ml-2">{inactiveMembers.length}</Badge>
+                  </h3>
+                  {inactiveMembers.length > 0 ? (
+                    <div className="space-y-2">
+                      {inactiveMembers.map((member) => (
+                        <MemberItem 
+                          key={member.userId} 
+                          member={member}
+                          canModify={canModifyMember(member)}
+                          onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
+                          onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
+                          onKick={() => handleKickUser(member.userId)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No inactive members found.</p>
+                  )}
+                </div>
+                
+                <Separator />
+                
+                <div>
+                  <h3 className="text-sm font-medium mb-2 flex items-center">
+                    Banned Members
+                    <Badge variant="outline" className="ml-2">{bannedMembers.length}</Badge>
+                  </h3>
+                  {bannedMembers.length > 0 ? (
+                    <div className="space-y-2">
+                      {bannedMembers.map((member) => (
+                        <MemberItem 
+                          key={member.userId} 
+                          member={member}
+                          canModify={canModifyMember(member)}
+                          onToggleMod={() => handleToggleModerator(member.userId, member.isModerator)}
+                          onToggleBan={() => handleToggleBan(member.userId, member.isBanned)}
+                          onKick={() => handleKickUser(member.userId)}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No banned members.</p>
+                  )}
+                </div>
               </div>
-
-              <Separator />
-
-              {/* Moderators Section */}
-              <div>
-                <h3 className="font-medium mb-2 flex items-center">
-                  <Shield className="mr-2 h-4 w-4 text-amber-500" />
-                  Moderators
-                </h3>
-                {members.filter(
-                  (member) => member.isModerator && !member.isOwner
-                ).length === 0 ? (
-                  <p className="text-sm text-gray-500 italic px-4">
-                    No moderators assigned yet.
-                  </p>
-                ) : (
-                  members
-                    .filter((member) => member.isModerator && !member.isOwner)
-                    .map((member) => (
-                      <div
-                        key={member.userId}
-                        className="flex items-center justify-between py-2 px-4 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
-                      >
-                        <div className="flex items-center space-x-3">
-                          <UserAvatar
-                            username={member.user.displayName}
-                            avatarUrl={member.user.avatarUrl}
-                            size="small"
-                          />
-                          <div>
-                            <p className="font-medium">
-                              {member.user.displayName}
-                              <span className="text-xs text-gray-500 ml-1">
-                                @{member.user.username}
-                              </span>
-                            </p>
-                            <div className="flex items-center space-x-2 text-xs text-gray-500">
-                              <Badge variant="outline" className="bg-amber-50 text-amber-500 dark:bg-amber-900/20 dark:text-amber-300 border-amber-200 dark:border-amber-800">
-                                Moderator
-                              </Badge>
-                            </div>
-                          </div>
-                        </div>
-                        {isCurrentUserOwner && (
-                          <div className="flex items-center space-x-2">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                      handleToggleModerator(
-                                        member.userId,
-                                        true
-                                      )
-                                    }
-                                  >
-                                    <Shield className="h-4 w-4 text-amber-500" />
-                                    <X className="h-3 w-3 text-red-500" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>Remove moderator</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </div>
-                        )}
-                      </div>
-                    ))
-                )}
-              </div>
-
-              <Separator />
-
-              {/* Regular Members Section */}
-              <div>
-                <h3 className="font-medium mb-2">Regular Members</h3>
-                {members.filter(
-                  (member) => !member.isModerator && !member.isOwner && !member.isBanned
-                ).length === 0 ? (
-                  <p className="text-sm text-gray-500 italic px-4">
-                    No regular members in this room.
-                  </p>
-                ) : (
-                  members
-                    .filter(
-                      (member) => !member.isModerator && !member.isOwner && !member.isBanned
-                    )
-                    .map((member) => (
-                      <div
-                        key={member.userId}
-                        className="flex items-center justify-between py-2 px-4 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
-                      >
-                        <div className="flex items-center space-x-3">
-                          <UserAvatar
-                            username={member.user.displayName}
-                            avatarUrl={member.user.avatarUrl}
-                            size="small"
-                          />
-                          <div>
-                            <p className="font-medium">
-                              {member.user.displayName}
-                              <span className="text-xs text-gray-500 ml-1">
-                                @{member.user.username}
-                              </span>
-                            </p>
-                            <div className="flex items-center space-x-2 text-xs text-gray-500">
-                              <span>
-                                Joined{" "}
-                                {new Date(member.joinedAt).toLocaleDateString()}
-                              </span>
-                              {member.isActive && (
-                                <Badge variant="outline" className="bg-green-50 text-green-500 dark:bg-green-900/20 dark:text-green-300 border-green-200 dark:border-green-800">
-                                  Online
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        {isCurrentUserModerator && (
-                          <div className="flex items-center space-x-2">
-                            {isCurrentUserOwner && (
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() =>
-                                        handleToggleModerator(
-                                          member.userId,
-                                          false
-                                        )
-                                      }
-                                    >
-                                      <Shield className="h-4 w-4 text-amber-500" />
-                                      <Check className="h-3 w-3 text-green-500" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    <p>Make moderator</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                      handleToggleBan(member.userId, false)
-                                    }
-                                  >
-                                    <UserX className="h-4 w-4 text-red-500" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>Ban user</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => handleKickUser(member.userId)}
-                                  >
-                                    <UserMinus className="h-4 w-4 text-orange-500" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>Kick user</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </div>
-                        )}
-                      </div>
-                    ))
-                )}
-              </div>
-
-              {/* Banned Members Section */}
-              {isCurrentUserModerator && (
-                <>
-                  <Separator />
-                  <div>
-                    <h3 className="font-medium mb-2 flex items-center">
-                      <UserX className="mr-2 h-4 w-4 text-red-500" />
-                      Banned Users
-                    </h3>
-                    {members.filter((member) => member.isBanned).length === 0 ? (
-                      <p className="text-sm text-gray-500 italic px-4">
-                        No banned users.
-                      </p>
-                    ) : (
-                      members
-                        .filter((member) => member.isBanned)
-                        .map((member) => (
-                          <div
-                            key={member.userId}
-                            className="flex items-center justify-between py-2 px-4 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
-                          >
-                            <div className="flex items-center space-x-3">
-                              <UserAvatar
-                                username={member.user.displayName}
-                                avatarUrl={member.user.avatarUrl}
-                                size="small"
-                              />
-                              <div>
-                                <p className="font-medium">
-                                  {member.user.displayName}
-                                  <span className="text-xs text-gray-500 ml-1">
-                                    @{member.user.username}
-                                  </span>
-                                </p>
-                                <div className="flex items-center space-x-2 text-xs text-gray-500">
-                                  <Badge variant="outline" className="bg-red-50 text-red-500 dark:bg-red-900/20 dark:text-red-300 border-red-200 dark:border-red-800">
-                                    Banned
-                                  </Badge>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() =>
-                                        handleToggleBan(member.userId, true)
-                                      }
-                                    >
-                                      <UserX className="h-4 w-4 text-red-500" />
-                                      <X className="h-3 w-3 text-red-500" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    <p>Unban user</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </div>
-                          </div>
-                        ))
-                    )}
-                  </div>
-                </>
-              )}
+            </ScrollArea>
+          </TabsContent>
+          
+          <TabsContent value="settings">
+            <div className="space-y-4">
+              <p className="text-sm">Room settings coming soon...</p>
             </div>
-          </ScrollArea>
-        )}
-
-        <DialogFooter className="mt-6">
-          <Button onClick={onClose}>Close</Button>
+          </TabsContent>
+        </Tabs>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface MemberItemProps {
+  member: RoomMember;
+  canModify: boolean;
+  onToggleMod: () => void;
+  onToggleBan: () => void;
+  onKick: () => void;
+}
+
+function MemberItem({ member, canModify, onToggleMod, onToggleBan, onKick }: MemberItemProps) {
+  return (
+    <div className="flex items-center justify-between p-2 rounded-md bg-secondary/20">
+      <div className="flex items-center gap-2">
+        <UserAvatar 
+          username={member.user.displayName}
+          avatarUrl={member.user.avatarUrl}
+          size="sm"
+          status={member.isActive ? member.user.status : "offline"}
+        />
+        <div>
+          <p className="text-sm font-medium flex items-center gap-1">
+            {member.user.displayName}
+            {member.isOwner && (
+              <Badge variant="default" className="text-xs px-1 py-0 h-4">Owner</Badge>
+            )}
+            {member.isModerator && !member.isOwner && (
+              <Badge variant="outline" className="text-xs px-1 py-0 h-4">Mod</Badge>
+            )}
+            {member.isBanned && (
+              <Badge variant="destructive" className="text-xs px-1 py-0 h-4">Banned</Badge>
+            )}
+          </p>
+          <p className="text-xs text-muted-foreground">@{member.user.username}</p>
+        </div>
+      </div>
+      
+      {canModify && (
+        <div className="flex items-center gap-1">
+          {!member.isBanned ? (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                title={member.isModerator ? "Remove moderator" : "Make moderator"}
+                onClick={onToggleMod}
+              >
+                <Shield className={`h-4 w-4 ${member.isModerator ? 'text-primary' : 'text-muted-foreground'}`} />
+              </Button>
+              
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                title="Ban user"
+                onClick={onToggleBan}
+              >
+                <Ban className="h-4 w-4 text-muted-foreground" />
+              </Button>
+              
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                title="Kick user"
+                onClick={onKick}
+              >
+                <UserX className="h-4 w-4 text-muted-foreground" />
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              title="Unban user"
+              onClick={onToggleBan}
+            >
+              <CheckCircle className="h-4 w-4 text-muted-foreground" />
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

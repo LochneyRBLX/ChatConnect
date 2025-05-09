@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { Room, User, RoomWithDetails } from "@shared/schema";
 import { useEffect } from "react";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft, Shield, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSocket } from "@/hooks/use-socket";
 import { useAuth } from "@/hooks/use-auth";
@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import UserAvatar from "@/components/user-avatar";
 import InviteModal from "@/components/invite-modal";
+import RoomAdminPanel from "@/components/room-admin-panel";
 import OnlineUsers from "@/components/online-users";
 import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -23,6 +24,7 @@ export default function ChatRoomPage() {
   const { joinRoom, leaveRoom, activeMembers } = useSocket();
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showMobileMembers, setShowMobileMembers] = useState(false);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
   
   const roomId = parseInt(id);
 
@@ -146,6 +148,33 @@ export default function ChatRoomPage() {
             </div>
             
             <div className="flex items-center space-x-2">
+              {/* Admin Panel Button (desktop) */}
+              {room.createdBy === user?.id && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="hidden md:flex items-center gap-1"
+                  onClick={() => setShowAdminPanel(true)}
+                >
+                  <Shield className="h-4 w-4" />
+                  Admin Panel
+                </Button>
+              )}
+              
+              {/* Admin Panel Button (mobile) */}
+              {room.createdBy === user?.id && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="md:hidden"
+                  onClick={() => setShowAdminPanel(true)}
+                  title="Admin Panel"
+                >
+                  <Shield className="h-5 w-5" />
+                </Button>
+              )}
+              
+              {/* Invite Button (desktop) */}
               <Button 
                 variant="outline"
                 size="sm"
@@ -158,6 +187,8 @@ export default function ChatRoomPage() {
                 </svg>
                 Invite
               </Button>
+              
+              {/* Invite Button (mobile) */}
               <Button 
                 variant="ghost" 
                 size="icon"
@@ -170,6 +201,8 @@ export default function ChatRoomPage() {
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                 </svg>
               </Button>
+              
+              {/* Members Button (mobile) */}
               <Button 
                 variant="ghost" 
                 size="icon"
@@ -177,12 +210,7 @@ export default function ChatRoomPage() {
                 onClick={() => setShowMobileMembers(!showMobileMembers)}
                 title="Show Members"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
+                <Users className="h-5 w-5" />
               </Button>
             </div>
           </header>
@@ -260,6 +288,15 @@ export default function ChatRoomPage() {
         <InviteModal
           room={room}
           onClose={() => setShowInviteModal(false)}
+        />
+      )}
+      
+      {showAdminPanel && (
+        <RoomAdminPanel
+          roomId={roomId}
+          currentUserId={user?.id || 0}
+          open={showAdminPanel}
+          onClose={() => setShowAdminPanel(false)}
         />
       )}
     </div>
