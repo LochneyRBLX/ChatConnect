@@ -298,6 +298,10 @@ export const messagesRelations = relations(messages, ({ one, many }) => ({
     fields: [messages.attachmentId],
     references: [attachments.id]
   }),
+  replyTo: one(messages, {
+    fields: [messages.replyToId],
+    references: [messages.id]
+  }),
   reactions: many(messageReactions)
 }));
 

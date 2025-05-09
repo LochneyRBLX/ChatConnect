@@ -466,7 +466,10 @@ export class MemStorage implements IStorage {
       id,
       joinedAt,
       lastActive,
-      isActive: insertMember.isActive ?? true
+      isActive: insertMember.isActive ?? true,
+      isModerator: insertMember.isModerator ?? false,
+      isOwner: insertMember.isOwner ?? false,
+      isBanned: insertMember.isBanned ?? false
     };
     
     this.roomMembers.set(id, member);
@@ -541,7 +544,8 @@ export class MemStorage implements IStorage {
       createdAt,
       isSystemMessage: insertMessage.isSystemMessage ?? false,
       edited: false,
-      attachmentId: insertMessage.attachmentId || null
+      attachmentId: insertMessage.attachmentId || null,
+      replyToId: insertMessage.replyToId || null
     };
     
     this.messages.set(id, message);
@@ -594,7 +598,8 @@ export class MemStorage implements IStorage {
           username: user!.username,
           displayName: user!.displayName,
           status: user!.status,
-          statusMessage: user!.statusMessage
+          statusMessage: user!.statusMessage,
+          avatarUrl: user!.avatarUrl
         },
         reactions,
         attachment
