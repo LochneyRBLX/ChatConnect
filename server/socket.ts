@@ -439,7 +439,7 @@ export function setupWebSockets(server: HttpServer) {
               }
             }
           });
-        } else if (data.type === 'remove_reaction') {
+        } else if (data.type === 'remove_reaction' || data.type === 'removeReaction') {
           const client = clients.get(ws);
           if (!client || client.userId === -1 || !client.roomId) {
             ws.send(JSON.stringify({ type: 'error', message: 'Not in a room' }));

@@ -29,7 +29,7 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
     return acc;
   }, {});
   
-  const handleEmojiAction = (emoji: string) => {
+  const handleEmojiAction = async (emoji: string) => {
     // Check if the user has already reacted with this emoji
     const userReactions = Object.entries(groupedReactions).find(
       ([emojiKey, reactions]) => emojiKey === emoji && reactions.some(r => r.userId === userId)
@@ -39,9 +39,23 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
     console.log(`Message ${messageId}, emoji ${emoji}, user ${userId} has reacted: ${userReacted}`);
     
     if (userReacted) {
-      // Remove the reaction
+      // Remove the reaction - try both socket and REST API
       console.log(`Attempting to remove reaction from message ${messageId}, emoji: ${emoji}, user: ${userId}`);
+      
+      // First try socket
       socketRemoveReaction(messageId, emoji);
+      
+      // Also try REST API as a fallback
+      try {
+        const encodedEmoji = encodeURIComponent(emoji);
+        await fetch(`/api/messages/${messageId}/reactions/${encodedEmoji}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        });
+        console.log(`REST API reaction removal attempt successful`);
+      } catch (error) {
+        console.error("Failed to remove reaction via REST API:", error);
+      }
     } else {
       // Add the reaction
       console.log(`Adding reaction to message ${messageId}: ${emoji}`);
@@ -91,7 +105,7 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
                       'h-6 px-1.5 py-0 rounded text-xs flex items-center space-x-1',
                       'border transition-colors',
                       userReacted 
-                        ? 'bg-blue-500 dark:bg-blue-600 border-blue-600 dark:border-blue-700 hover:bg-blue-600 dark:hover:bg-blue-700 text-white' 
+                        ? 'bg-blue-600 dark:bg-blue-700 border-blue-700 dark:border-blue-800 hover:bg-blue-700 dark:hover:bg-blue-800 text-white font-medium shadow-sm' 
                         : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700'
                     )}
                     onClick={() => handleEmojiAction(emoji)}

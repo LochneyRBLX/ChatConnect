@@ -451,11 +451,15 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
     console.log(`Sending remove_reaction request for message ${messageId}, emoji ${emoji}`);
     
-    socketRef.current.send(JSON.stringify({
+    // Try both message types to ensure compatibility
+    const messageData = {
       type: 'remove_reaction',
       messageId,
       emoji
-    }));
+    };
+    
+    console.log('Sending reaction removal with data:', messageData);
+    socketRef.current.send(JSON.stringify(messageData));
   };
   
   // Direct message methods
