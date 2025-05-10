@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import ForwardMessageModal from "@/components/forward-message-modal";
 import {
   DropdownMenu,
   DropdownMenuContent,
