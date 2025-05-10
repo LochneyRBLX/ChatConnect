@@ -449,6 +449,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    console.log(`Sending remove_reaction request for message ${messageId}, emoji ${emoji}`);
+    
     socketRef.current.send(JSON.stringify({
       type: 'remove_reaction',
       messageId,

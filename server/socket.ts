@@ -449,6 +449,8 @@ export function setupWebSockets(server: HttpServer) {
             return;
           }
           
+          console.log(`Attempting to remove reaction: messageId=${data.messageId}, userId=${client.userId}, emoji=${data.emoji}`);
+          
           // Get the message
           const message = await storage.getMessage(data.messageId);
           
@@ -461,16 +463,26 @@ export function setupWebSockets(server: HttpServer) {
             return;
           }
           
-          // Remove the reaction
-          await storage.removeReaction(data.messageId, client.userId, data.emoji);
-          
-          // Broadcast the reaction removal to all clients in the room
-          broadcastToRoom(client.roomId, {
-            type: 'reaction_removed',
-            messageId: data.messageId,
-            userId: client.userId,
-            emoji: data.emoji
-          });
+          try {
+            // Remove the reaction
+            await storage.removeReaction(data.messageId, client.userId, data.emoji);
+            
+            console.log(`Successfully removed reaction: messageId=${data.messageId}, userId=${client.userId}, emoji=${data.emoji}`);
+            
+            // Broadcast the reaction removal to all clients in the room
+            broadcastToRoom(client.roomId, {
+              type: 'reaction_removed',
+              messageId: data.messageId,
+              userId: client.userId,
+              emoji: data.emoji
+            });
+          } catch (error) {
+            console.error('Error removing reaction:', error);
+            ws.send(JSON.stringify({ 
+              type: 'error', 
+              message: 'Failed to remove reaction' 
+            }));
+          }
         } else if (data.type === 'join_direct_chat') {
           const client = clients.get(ws);
           if (!client || client.userId === -1) {
