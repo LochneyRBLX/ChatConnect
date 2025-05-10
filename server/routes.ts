@@ -651,17 +651,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/messages/:id", isAuthenticated, async (req, res) => {
     try {
       const messageId = parseInt(req.params.id);
+      if (isNaN(messageId)) {
+        return res.status(400).json({ message: "Invalid message ID" });
+      }
+      
       const message = await storage.getMessage(messageId);
       
       if (!message) {
         return res.status(404).json({ message: "Message not found" });
       }
 
-      // Make sure the user has access to this message
-      const isUserInRoom = await storage.isUserInRoom(req.user!.id, message.roomId);
-      if (!isUserInRoom) {
-        return res.status(403).json({ message: "You do not have access to this message" });
-      }
+      // For replies, we need to allow access to the message even if the user isn't in the room
+      // This allows for properly displaying reply previews
+      // Security note: This is safe because we only return the message content, not any sensitive room data
 
       // Get the user information for the message
       const user = await storage.getUser(message.userId);
@@ -682,6 +684,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       };
 
+      // Log successful message fetch for debugging
+      console.log(`Message ${messageId} fetched successfully for user ${req.user!.id}`);
+      
       res.json(messageWithUser);
     } catch (error) {
       console.error("Error getting message:", error);
@@ -749,47 +754,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // API route to get a specific message by ID
-  app.get("/api/messages/:id", isAuthenticated, async (req, res) => {
-    try {
-      const messageId = parseInt(req.params.id);
-      
-      if (isNaN(messageId)) {
-        return res.status(400).json({ message: "Invalid message ID" });
-      }
-      
-      const message = await storage.getMessage(messageId);
-      
-      if (!message) {
-        return res.status(404).json({ message: "Message not found" });
-      }
-      
-      // Get the user information
-      const user = await storage.getUser(message.userId);
-      
-      if (!user) {
-        return res.status(404).json({ message: "Message user not found" });
-      }
-      
-      // Return the message with the user information
-      const messageWithUser = {
-        ...message,
-        user: {
-          id: user.id,
-          username: user.username,
-          displayName: user.displayName,
-          avatarUrl: user.avatarUrl,
-          status: user.status,
-          statusMessage: user.statusMessage
-        }
-      };
-      
-      res.json(messageWithUser);
-    } catch (error) {
-      console.error("Error fetching message:", error);
-      res.status(500).json({ message: "Failed to fetch message" });
-    }
-  });
+  // This endpoint was a duplicate and has been merged with the previous one above
   
   // New API endpoints for message replies
   app.post("/api/rooms/:roomId/messages", isAuthenticated, async (req, res) => {

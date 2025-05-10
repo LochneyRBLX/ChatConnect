@@ -17,13 +17,15 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
   // If no replyToId, don't fetch anything
   if (!replyToId) return null;
   
-  const { data: repliedMessage, isLoading, isError } = useQuery<MessageWithUser>({
+  const { data: repliedMessage, isLoading, isError, refetch } = useQuery<MessageWithUser>({
     queryKey: ['/api/messages', replyToId],
     queryFn: getQueryFn({ on401: 'returnNull' }),
     enabled: !!replyToId,
-    retry: 2, // Retry twice for better chance of success
+    retry: 3, // Retry three times for better chance of success
+    retryDelay: (attemptIndex) => Math.min(1000 * (2 ** attemptIndex), 10000), // Exponential backoff with max 10s
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
     refetchOnMount: true, // Always refetch when component mounts
+    refetchOnWindowFocus: true, // Refetch when window regains focus
   });
 
   // Auto-scroll to the referenced message when clicked
@@ -59,18 +61,31 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
     // Different messages based on the query state
     let messageContent = "Original message was deleted";
     let borderColor = "border-gray-300 dark:border-gray-700";
+    let showRetryButton = false;
     
     if (isLoading) {
       messageContent = "Loading message...";
     } else if (isError) {
       messageContent = "Error loading message";
       borderColor = "border-red-300 dark:border-red-700";
+      showRetryButton = true;
     }
     
     return (
       <div className={`flex items-center gap-2 px-2 py-1 bg-gray-100 dark:bg-gray-800/60 rounded-t border-l-2 ${borderColor} text-xs text-gray-500 dark:text-gray-400 ${className}`}>
         <Reply className="h-3 w-3" />
         {messageContent}
+        {showRetryButton && (
+          <button 
+            onClick={(e) => {
+              e.stopPropagation(); // Prevent the parent click handler
+              refetch();
+            }}
+            className="ml-2 text-primary hover:text-primary-400 font-semibold"
+          >
+            Retry
+          </button>
+        )}
       </div>
     );
   }
