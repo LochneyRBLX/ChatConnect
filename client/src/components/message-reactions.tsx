@@ -98,64 +98,66 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
   };
   
   return (
-    <div className={cn('flex flex-wrap gap-1.5 mt-1', className)}>
-      {Object.entries(groupedReactions).map(([emoji, users]) => {
-        const userReacted = users.some(r => r.userId === userId);
+    <div className={cn('mt-1', className)}>
+      <div className="grid grid-cols-8 gap-1.5 max-w-md">
+        {Object.entries(groupedReactions).map(([emoji, users]) => {
+          const userReacted = users.some(r => r.userId === userId);
+          
+          return (
+            <TooltipProvider key={emoji}>
+              <Tooltip delayDuration={300}>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className={cn(
+                      'h-7 px-2 text-xs rounded-full transition-all',
+                      userReacted 
+                        ? 'bg-primary/20 hover:bg-primary/30 border-primary/30 border' 
+                        : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    )}
+                    onClick={() => handleReactionClick(emoji)}
+                    title={userReacted ? "Click to remove your reaction" : "Click to add your reaction"}
+                  >
+                    <span className="mr-1">{emoji}</span>
+                    <span>{users.length}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="p-2 max-w-60">
+                  <div className="text-xs">
+                    <p className="font-medium mb-1">{users.length} {users.length === 1 ? 'reaction' : 'reactions'}</p>
+                    <p>{getReactionUsers(emoji)}</p>
+                    <p className="text-gray-500 mt-1 text-[10px] italic">
+                      {userReacted ? "Click to remove your reaction" : "Click to add this reaction"}
+                    </p>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          );
+        })}
         
-        return (
-          <TooltipProvider key={emoji}>
-            <Tooltip delayDuration={300}>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className={cn(
-                    'h-6 px-2 text-xs rounded-full transition-all',
-                    userReacted 
-                      ? 'bg-primary/20 hover:bg-primary/30 border-primary/30 border' 
-                      : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700'
-                  )}
-                  onClick={() => handleReactionClick(emoji)}
-                  title={userReacted ? "Click to remove your reaction" : "Click to add your reaction"}
-                >
-                  <span className="mr-1">{emoji}</span>
-                  <span>{users.length}</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="top" className="p-2 max-w-60">
-                <div className="text-xs">
-                  <p className="font-medium mb-1">{users.length} {users.length === 1 ? 'reaction' : 'reactions'}</p>
-                  <p>{getReactionUsers(emoji)}</p>
-                  <p className="text-gray-500 mt-1 text-[10px] italic">
-                    {userReacted ? "Click to remove your reaction" : "Click to add this reaction"}
-                  </p>
-                </div>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        );
-      })}
-      
-      <div className="relative">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-6 w-6 p-0 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
-          onClick={() => setShowEmojiPicker(prev => !prev)}
-          title="Add a reaction"
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </Button>
-        
-        {showEmojiPicker && (
-          <div className="absolute bottom-8 right-0 z-10">
-            <EmojiPicker 
-              onSelect={handleEmojiSelect} 
-              onClose={() => setShowEmojiPicker(false)} 
-              className="shadow-md"
-            />
-          </div>
-        )}
+        <div className="relative">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
+            onClick={() => setShowEmojiPicker(prev => !prev)}
+            title="Add a reaction"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+          
+          {showEmojiPicker && (
+            <div className="absolute bottom-8 right-0 z-10">
+              <EmojiPicker 
+                onSelect={handleEmojiSelect} 
+                onClose={() => setShowEmojiPicker(false)} 
+                className="shadow-md"
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
