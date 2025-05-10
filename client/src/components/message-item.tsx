@@ -165,8 +165,11 @@ export default function MessageItem({
   
   // Handle reply to message
   const handleReplyClick = () => {
+    console.log("Reply clicked for message:", message);
     if (onReply) {
       onReply(message);
+    } else {
+      console.warn("No onReply handler provided to MessageItem");
     }
   };
 
