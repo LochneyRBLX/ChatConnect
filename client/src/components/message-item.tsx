@@ -519,7 +519,7 @@ export default function MessageItem({
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
         </div>
         
-        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative group">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative group border border-gray-200 dark:border-gray-700">
           <div className="opacity-0 group-hover:opacity-100 transition-opacity">
             <MessageHoverMenu 
               message={message} 

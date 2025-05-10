@@ -21,8 +21,9 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
     queryKey: ['/api/messages', replyToId],
     queryFn: getQueryFn({ on401: 'returnNull' }),
     enabled: !!replyToId,
-    retry: 1, // Only retry once if there's an error
+    retry: 2, // Retry twice for better chance of success
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+    refetchOnMount: true, // Always refetch when component mounts
   });
 
   // Auto-scroll to the referenced message when clicked
