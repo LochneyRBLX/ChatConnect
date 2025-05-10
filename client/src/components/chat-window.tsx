@@ -170,6 +170,7 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
                   <MessageItem
                     key={msg.id}
                     message={msg}
+                    currentUserId={currentUser.id}
                     isCurrentUser={msg.user.id === currentUser.id}
                     showUserInfo={index === 0 || messages[index - 1]?.user.id !== msg.user.id}
                   />
