@@ -228,7 +228,7 @@ export default function MessageItem({
   
   if (isCurrentUserMessage) {
     return (
-      <div className="flex items-start justify-end space-x-3 group">
+      <div id={`message-${message.id}`} className="flex items-start justify-end space-x-3 group">
         <div className="flex-1 flex justify-end">
           <div className="space-y-2 max-w-md">
             <div className="flex items-baseline justify-end">
@@ -447,7 +447,7 @@ export default function MessageItem({
   }
   
   return (
-    <div className="flex items-start space-x-3">
+    <div id={`message-${message.id}`} className="flex items-start space-x-3">
       {shouldShowUserInfo ? (
         <UserAvatar username={message.user.displayName} avatarUrl={message.user.avatarUrl} size="small" />
       ) : (

@@ -88,8 +88,9 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
       <div className="flex items-center gap-1 flex-shrink-0">
         <div className="h-4 w-4">
           <UserAvatar 
-            user={repliedMessage.user} 
-            className="h-4 w-4 text-[8px]" 
+            username={repliedMessage.user.displayName}
+            avatarUrl={repliedMessage.user.avatarUrl}
+            size="xs"
           />
         </div>
         <span className="text-xs font-medium text-primary-600 dark:text-primary-400 max-w-24 truncate">
