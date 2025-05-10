@@ -29,7 +29,9 @@ export function setupWebSockets(server: HttpServer) {
 
     ws.on('message', async (message) => {
       try {
-        const data = JSON.parse(message.toString());
+        const rawData = message.toString();
+        console.log('WebSocket received raw message:', rawData);
+        const data = JSON.parse(rawData);
         
         if (data.type === 'auth') {
           // Authenticate user - attempt with more detailed error handling
