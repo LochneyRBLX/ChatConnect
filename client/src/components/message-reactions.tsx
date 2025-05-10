@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MessageReactionWithUser } from '@shared/schema';
 import { cn } from '@/lib/utils';
 import EmojiPicker from '@/components/emoji-picker';
@@ -21,7 +21,7 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
   // Log userId for debugging
-  useEffect(() => {
+  React.useEffect(() => {
     console.log(`MessageReactions component for message ${messageId} received userId: ${userId}`);
   }, [userId, messageId]);
   
