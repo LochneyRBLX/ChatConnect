@@ -169,7 +169,8 @@ const emojiCategories: EmojiCategory[] = [
       { emoji: '💖', keywords: ['sparkling heart', 'love', 'excited'] },
       { emoji: '💗', keywords: ['growing heart', 'love', 'excited'] },
       { emoji: '💘', keywords: ['heart with arrow', 'love', 'cupid'] },
-      { emoji: '💝', keywords: ['heart with ribbon', 'gift', 'love', 'present'] }
+      { emoji: '💝', keywords: ['heart with ribbon', 'gift', 'love', 'present'] },
+      { emoji: '🎀', keywords: ['ribbon', 'bow', 'gift', 'decoration', 'pink'] }
     ]
   }
 ];
@@ -177,7 +178,7 @@ const emojiCategories: EmojiCategory[] = [
 // Common reaction emojis displayed at the top 
 const commonReactions = [
   '👍', '❤️', '😂', '🎉', '😍', '👏', 
-  '🙏', '🔥', '🥰', '✨', '🤔', '😊'
+  '🙏', '🔥', '🥰', '✨', '🎀', '😊'
 ];
 
 interface EmojiPickerProps {
