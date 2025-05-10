@@ -20,6 +20,11 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
   const { addReaction: socketAddReaction, removeReaction: socketRemoveReaction } = useSocket();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
+  // Log userId for debugging
+  useEffect(() => {
+    console.log(`MessageReactions component for message ${messageId} received userId: ${userId}`);
+  }, [userId, messageId]);
+  
   // Group reactions by emoji for more efficient display and interaction
   const groupedReactions = reactions.reduce<Record<string, MessageReactionWithUser[]>>((acc, reaction) => {
     if (!acc[reaction.emoji]) {
@@ -39,23 +44,9 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
     console.log(`Message ${messageId}, emoji ${emoji}, user ${userId} has reacted: ${userReacted}`);
     
     if (userReacted) {
-      // Remove the reaction - try both socket and REST API
+      // Remove the reaction - use our improved removeReaction function
       console.log(`Attempting to remove reaction from message ${messageId}, emoji: ${emoji}, user: ${userId}`);
-      
-      // First try socket
       socketRemoveReaction(messageId, emoji);
-      
-      // Also try REST API as a fallback
-      try {
-        const encodedEmoji = encodeURIComponent(emoji);
-        await fetch(`/api/messages/${messageId}/reactions/${encodedEmoji}`, {
-          method: 'DELETE',
-          credentials: 'include'
-        });
-        console.log(`REST API reaction removal attempt successful`);
-      } catch (error) {
-        console.error("Failed to remove reaction via REST API:", error);
-      }
     } else {
       // Add the reaction
       console.log(`Adding reaction to message ${messageId}: ${emoji}`);
@@ -103,9 +94,9 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
                     type="button"
                     className={cn(
                       'h-6 px-1.5 py-0 rounded text-xs flex items-center space-x-1',
-                      'border transition-colors',
+                      'border transition-colors shadow-sm',
                       userReacted 
-                        ? 'bg-blue-600 dark:bg-blue-700 border-blue-700 dark:border-blue-800 hover:bg-blue-700 dark:hover:bg-blue-800 text-white font-medium shadow-sm' 
+                        ? 'bg-gradient-to-r from-blue-600 to-blue-500 dark:from-blue-700 dark:to-blue-600 border-blue-700 dark:border-blue-800 hover:bg-blue-700 dark:hover:bg-blue-800 text-white font-medium' 
                         : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700'
                     )}
                     onClick={() => handleEmojiAction(emoji)}
@@ -143,7 +134,7 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="h-6 w-6 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700"
+                className="h-6 w-6 flex items-center justify-center rounded bg-blue-100 dark:bg-blue-900/30 hover:bg-blue-200 dark:hover:bg-blue-800/40 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400"
                 onClick={() => setShowEmojiPicker(prev => !prev)}
               >
                 <Plus className="h-3 w-3" />

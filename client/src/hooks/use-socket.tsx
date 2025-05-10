@@ -439,7 +439,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     }));
   };
   
-  const removeReaction = (messageId: number, emoji: string) => {
+  const removeReaction = async (messageId: number, emoji: string) => {
     if (!socketRef.current || !connected || !currentRoomId) {
       toast({
         title: "Connection error",
@@ -451,15 +451,66 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
     console.log(`Sending remove_reaction request for message ${messageId}, emoji ${emoji}`);
     
-    // Try both message types to ensure compatibility
-    const messageData = {
-      type: 'remove_reaction',
-      messageId,
-      emoji
-    };
-    
-    console.log('Sending reaction removal with data:', messageData);
-    socketRef.current.send(JSON.stringify(messageData));
+    // First try REST API since it's more reliable for this operation
+    try {
+      const encodedEmoji = encodeURIComponent(emoji);
+      console.log(`Removing reaction via REST API: /api/messages/${messageId}/reactions/${encodedEmoji}`);
+      
+      const response = await fetch(`/api/messages/${messageId}/reactions/${encodedEmoji}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        console.log("REST API reaction removal successful");
+        
+        // Manually update the roomMessages state to reflect the removal
+        // This ensures the UI updates even if the socket event is missed
+        const userId = user?.id;
+        if (userId) {
+          setRoomMessages(prev => 
+            prev.map(msg => {
+              if (msg.id === messageId && msg.reactions) {
+                return {
+                  ...msg,
+                  reactions: msg.reactions.filter(
+                    r => !(r.userId === userId && r.emoji === emoji)
+                  )
+                };
+              }
+              return msg;
+            })
+          );
+        }
+      } else {
+        console.error("REST API reaction removal failed with status:", response.status);
+        
+        // Fallback to socket if REST fails
+        const messageData = {
+          type: 'remove_reaction',
+          messageId,
+          emoji
+        };
+        
+        console.log('Fallback: Sending reaction removal via socket:', messageData);
+        socketRef.current.send(JSON.stringify(messageData));
+      }
+    } catch (error) {
+      console.error("Error during reaction removal:", error);
+      
+      // Also try socket as a final fallback
+      const messageData = {
+        type: 'remove_reaction',
+        messageId,
+        emoji
+      };
+      
+      console.log('Error fallback: Sending reaction removal via socket:', messageData);
+      socketRef.current.send(JSON.stringify(messageData));
+    }
   };
   
   // Direct message methods
