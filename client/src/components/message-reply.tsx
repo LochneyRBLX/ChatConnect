@@ -17,7 +17,7 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
   // If no replyToId, don't fetch anything
   if (!replyToId) return null;
   
-  const { data: repliedMessage, isLoading } = useQuery<MessageWithUser>({
+  const { data: repliedMessage, isLoading, isError } = useQuery<MessageWithUser>({
     queryKey: ['/api/messages', replyToId],
     queryFn: getQueryFn({ on401: 'returnNull' }),
     enabled: !!replyToId,
@@ -56,10 +56,19 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
   
   // If no message data, create a stub response for better UX
   if (!repliedMessage) {
-    // Check if we're still loading or if the message is actually not found
-    const messageContent = isLoading ? "Loading message..." : "Original message was deleted";
+    // Different messages based on the query state
+    let messageContent = "Original message was deleted";
+    let borderColor = "border-gray-300 dark:border-gray-700";
+    
+    if (isLoading) {
+      messageContent = "Loading message...";
+    } else if (isError) {
+      messageContent = "Error loading message";
+      borderColor = "border-red-300 dark:border-red-700";
+    }
+    
     return (
-      <div className={`flex items-center gap-2 px-2 py-1 bg-gray-100 dark:bg-gray-800/60 rounded-t border-l-2 border-gray-300 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 ${className}`}>
+      <div className={`flex items-center gap-2 px-2 py-1 bg-gray-100 dark:bg-gray-800/60 rounded-t border-l-2 ${borderColor} text-xs text-gray-500 dark:text-gray-400 ${className}`}>
         <Reply className="h-3 w-3" />
         {messageContent}
       </div>

@@ -62,16 +62,10 @@ export default function MessageHoverMenu({
     onReply(message);
   };
 
-  // Position the menu differently based on whether it's the current user's message
-  const menuPosition = isCurrentUser 
-    ? "absolute left-0 top-0 transform translate-y-[-25px]" 
-    : "absolute right-0 top-0 transform translate-y-[-25px]";
-
   return (
     <motion.div 
       className={cn(
-        menuPosition,
-        "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200",
+        "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10",
         className
       )}
       initial={{ opacity: 0, y: -10 }}

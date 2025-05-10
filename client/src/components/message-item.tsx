@@ -278,7 +278,7 @@ export default function MessageItem({
                   </div>
                 ) : (
                   <>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute left-0 top-0 transform -translate-y-[30px]">
                       <MessageHoverMenu 
                         message={message} 
                         isCurrentUser={isCurrentUserMessage}
@@ -520,7 +520,7 @@ export default function MessageItem({
         </div>
         
         <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative group border border-gray-200 dark:border-gray-700">
-          <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute right-0 top-0 transform -translate-y-[30px]">
             <MessageHoverMenu 
               message={message} 
               isCurrentUser={isCurrentUserMessage}
