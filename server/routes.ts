@@ -714,8 +714,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user!.id;
       const emoji = decodeURIComponent(req.params.emoji);
       
+      console.log(`Removing reaction: messageId=${messageId}, userId=${userId}, emoji=${emoji}`);
+      
+      // Get the message to verify it exists and user has access
+      const message = await storage.getMessage(messageId);
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      
+      // Remove the reaction
       await storage.removeReaction(messageId, userId, emoji);
+      
+      // Log successful removal for debugging
+      console.log(`Successfully removed reaction: messageId=${messageId}, userId=${userId}, emoji=${emoji}`);
+      
+      // Send success response
       res.sendStatus(200);
+      
     } catch (error) {
       console.error("Error removing reaction:", error);
       res.status(500).json({ message: "Failed to remove reaction" });

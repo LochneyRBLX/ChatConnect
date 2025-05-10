@@ -29,22 +29,17 @@ export default function MessageHoverMenu({
   // Handle emoji selection
   const handleEmojiSelect = (emoji: string) => {
     if (message.id && addReaction) {
-      addReaction(message.id, emoji);
-      setShowEmojiPicker(false);
+      // Find current user's ID from the message's reactions
+      // We normally wouldn't do this, but we need it for the check below
+      const currentUserId = message.reactions?.find(r => r.user?.id)?.user?.id;
       
       // Check if user already reacted with this emoji
       const alreadyReacted = message.reactions?.some(r => 
-        r.userId === message.user.id && r.emoji === emoji
+        r.userId === currentUserId && r.emoji === emoji
       );
       
-      // Show a subtle toast notification
-      toast({
-        title: alreadyReacted ? "Reaction removed" : "Reaction added",
-        description: alreadyReacted 
-          ? `You removed your ${emoji} reaction` 
-          : `You reacted with ${emoji}`,
-        duration: 1500,
-      });
+      addReaction(message.id, emoji);
+      setShowEmojiPicker(false);
     }
   };
   
