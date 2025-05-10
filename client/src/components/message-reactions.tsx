@@ -34,12 +34,16 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
     
     if (userReacted) {
       // Remove the reaction
-      socketRemoveReaction(messageId, emoji);
-      console.log(`Removing reaction from message ${messageId}: ${emoji}`);
+      console.log(`Attempting to remove reaction from message ${messageId}, emoji: ${emoji}`);
+      if (socketRemoveReaction) {
+        socketRemoveReaction(messageId, emoji);
+      } else {
+        console.error("socketRemoveReaction function is not available");
+      }
     } else {
       // Add the reaction
-      socketAddReaction(messageId, emoji);
       console.log(`Adding reaction to message ${messageId}: ${emoji}`);
+      socketAddReaction(messageId, emoji);
     }
   };
   
@@ -138,8 +142,8 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
         <AnimatePresence>
           {showEmojiPicker && (
             <motion.div 
-              className="absolute bottom-7 z-50"
-              style={{ right: '-12px' }}
+              className="absolute bottom-8 z-50"
+              style={{ right: '-40px' }}
               initial={{ opacity: 0, scale: 0.8, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.8, y: 10 }}
