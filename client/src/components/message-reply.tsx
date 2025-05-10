@@ -17,8 +17,10 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
   // If no replyToId, don't fetch anything
   if (!replyToId) return null;
   
+  // Using useQuery with detailed configuration for reliable message fetching
   const { data: repliedMessage, isLoading, isError, refetch } = useQuery<MessageWithUser>({
     queryKey: ['/api/messages', replyToId],
+    // The queryFn provided will handle 401 errors by returning null
     queryFn: getQueryFn({ on401: 'returnNull' }),
     enabled: !!replyToId,
     retry: 3, // Retry three times for better chance of success
@@ -26,6 +28,7 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
     refetchOnMount: true, // Always refetch when component mounts
     refetchOnWindowFocus: true, // Refetch when window regains focus
+    refetchOnReconnect: true // Refetch when network reconnects
   });
 
   // Auto-scroll to the referenced message when clicked

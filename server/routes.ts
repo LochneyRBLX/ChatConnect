@@ -647,7 +647,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Get message by ID endpoint
+  // Get message by ID endpoint - Used for replies and message content display
   app.get("/api/messages/:id", isAuthenticated, async (req, res) => {
     try {
       const messageId = parseInt(req.params.id);

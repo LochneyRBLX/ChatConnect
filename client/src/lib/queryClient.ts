@@ -42,16 +42,33 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey[0] as string, {
-      credentials: "include",
-    });
+    try {
+      const endpoint = queryKey[0] as string;
+      const params = queryKey.slice(1);
+      const url = params.length > 0 ? `${endpoint}/${params.join('/')}` : endpoint;
+      
+      console.log(`Fetching data from: ${url}`);
+      
+      const res = await fetch(url, {
+        credentials: "include",
+      });
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+      if (res.status === 401) {
+        console.log(`Authentication error when fetching: ${url}`);
+        if (unauthorizedBehavior === "returnNull") {
+          return null;
+        }
+      }
+
+      await throwIfResNotOk(res);
+      
+      const data = await res.json();
+      console.log(`Successfully fetched data from ${url}`, data);
+      return data;
+    } catch (error) {
+      console.error('Query fetch error:', error);
+      throw error;
     }
-
-    await throwIfResNotOk(res);
-    return await res.json();
   };
 
 export const queryClient = new QueryClient({
