@@ -88,8 +88,7 @@ export default function ForwardMessageModal({
     
     try {
       // Forward message content to the selected room
-      await sendMessage({
-        roomId,
+      await apiRequest('POST', `/api/rooms/${roomId}/messages`, {
         content: message.content,
         attachmentId: message.attachmentId || null,
       });

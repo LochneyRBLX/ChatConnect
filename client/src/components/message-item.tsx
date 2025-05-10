@@ -87,9 +87,10 @@ export default function MessageItem({
     ? showUserInfo 
     : !isCurrentUserMessage;
     
-  // Use the appropriate edit/delete functions
+  // Use the appropriate edit/delete functions and state
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
+  const [isForwardModalOpen, setIsForwardModalOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   
   // Handle the date properly (fix possible invalid date issue)
@@ -173,6 +174,12 @@ export default function MessageItem({
       console.warn("No onReply handler provided to MessageItem");
     }
   };
+  
+  // Handle forward message
+  const handleForwardClick = () => {
+    console.log("Forward clicked for message:", message);
+    setIsForwardModalOpen(true);
+  };
 
   // Read status indicator for direct messages
   const ReadStatus = () => {
@@ -232,127 +239,106 @@ export default function MessageItem({
   
   if (isCurrentUserMessage) {
     return (
-      <div id={`message-${message.id}`} className="flex items-start justify-end space-x-3 group">
-        <div className="flex-1 flex justify-end">
-          <div className="space-y-2 max-w-md">
-            <div className="flex items-baseline justify-end">
-              <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
-              <span className="font-medium text-sm">
-                You
-                <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
-              </span>
-            </div>
+      <div>
+        {/* Forward Message Modal */}
+        <ForwardMessageModal 
+          message={message}
+          isOpen={isForwardModalOpen}
+          onClose={() => setIsForwardModalOpen(false)}
+        />
+        
+        <div id={`message-${message.id}`} className="flex items-start justify-end space-x-3 group">
+          <div className="flex-1 flex justify-end">
+            <div className="space-y-2 max-w-md">
+              <div className="flex items-baseline justify-end">
+                <span className="mr-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
+                <span className="font-medium text-sm">
+                  You
+                  <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
+                </span>
+              </div>
             
-            <div className="flex items-start space-x-2 relative">
-              {!isEditing && (
-                <MessageOptions />
-              )}
-              
-              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm relative group border border-primary-200 dark:border-primary-700">
-                {isEditing ? (
-                  <div className="space-y-2">
-                    <Textarea
-                      ref={textareaRef}
-                      value={editContent}
-                      onChange={(e) => setEditContent(e.target.value)}
-                      className="min-h-[60px] w-full bg-transparent border-0 focus:ring-0 p-0 text-sm resize-none outline-none"
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={handleCancelEdit}
-                        className="h-7 px-2 text-xs"
-                      >
-                        <X className="h-3 w-3 mr-1" />
-                        Cancel
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={handleSaveEdit}
-                        className="h-7 px-2 text-xs"
-                      >
-                        <Check className="h-3 w-3 mr-1" />
-                        Save
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute left-0 top-0 transform -translate-y-[30px]">
-                      <MessageHoverMenu 
-                        message={message} 
-                        isCurrentUser={isCurrentUserMessage}
-                        onReply={handleReplyClick}
+              <div className="flex items-start space-x-2 relative">
+                {!isEditing && (
+                  <MessageOptions />
+                )}
+                
+                <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm relative group border border-primary-200 dark:border-primary-700">
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <Textarea
+                        ref={textareaRef}
+                        value={editContent}
+                        onChange={(e) => setEditContent(e.target.value)}
+                        className="min-h-[60px] w-full bg-transparent border-0 focus:ring-0 p-0 text-sm resize-none outline-none"
                       />
+                      <div className="flex justify-end space-x-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={handleCancelEdit}
+                          className="h-7 px-2 text-xs"
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Cancel
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={handleSaveEdit}
+                          className="h-7 px-2 text-xs"
+                        >
+                          <Check className="h-3 w-3 mr-1" />
+                          Save
+                        </Button>
+                      </div>
                     </div>
-                    {message.replyToId && (
-                      <MessageReply replyToId={message.replyToId} className="mb-2" />
-                    )}
-                    {message.attachment && (
-                      <div className="mb-2">
-                        {message.attachment.fileType.startsWith('image/') ? (
-                          <div className="relative">
-                            <img 
-                              src={message.attachment.fileUrl} 
-                              alt={message.attachment.fileName || "Attached image"} 
-                              className="message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700"
-                              onLoad={(e) => {
-                                console.log("Image loaded successfully (current user):", message.attachment.fileUrl);
-                                // Ensure the image is visible
-                                const target = e.target as HTMLImageElement;
-                                target.style.display = 'block';
-                              }}
-                              onError={() => {
-                                console.error("Error loading image (current user):", message.attachment.fileUrl);
-                                
-                                // Add fallback for error
-                                const target = document.querySelector(`img[src="${message.attachment.fileUrl}"]`) as HTMLImageElement;
-                                if (!target) return;
-                                
-                                target.onerror = null; // Prevent infinite loop
-                                target.style.display = 'none';
-                                
-                                // Try with absolute URL
-                                let absoluteUrl = message.attachment.fileUrl;
-                                if (!absoluteUrl.startsWith('http')) {
-                                  const baseUrl = window.location.origin;
-                                  absoluteUrl = baseUrl + (absoluteUrl.startsWith('/') ? '' : '/') + absoluteUrl;
-                                  console.log("Trying with absolute URL:", absoluteUrl);
+                  ) : (
+                    <div>
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute left-0 top-0 transform -translate-y-[30px]">
+                        <MessageHoverMenu 
+                          message={message} 
+                          isCurrentUser={isCurrentUserMessage}
+                          onReply={handleReplyClick}
+                          onForward={handleForwardClick}
+                        />
+                      </div>
+                      {message.replyToId && (
+                        <MessageReply replyToId={message.replyToId} className="mb-2" />
+                      )}
+                      {message.attachment && (
+                        <div className="mb-2">
+                          {message.attachment.fileType.startsWith('image/') ? (
+                            <div className="relative">
+                              <img 
+                                src={message.attachment.fileUrl} 
+                                alt={message.attachment.fileName || "Attached image"} 
+                                className="message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700"
+                                onLoad={(e) => {
+                                  console.log("Image loaded successfully (current user):", message.attachment.fileUrl);
+                                  // Ensure the image is visible
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'block';
+                                }}
+                                onError={() => {
+                                  console.error("Error loading image (current user):", message.attachment.fileUrl);
                                   
-                                  // Create error message
-                                  const errorDiv = document.createElement('div');
-                                  errorDiv.className = 'image-error bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
-                                  errorDiv.innerHTML = `
-                                    <div class="flex flex-col items-center">
-                                      <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                        <polyline points="21 15 16 10 5 21"></polyline>
-                                      </svg>
-                                      <span>Retrying image...</span>
-                                    </div>
-                                  `;
+                                  // Add fallback for error
+                                  const target = document.querySelector(`img[src="${message.attachment.fileUrl}"]`) as HTMLImageElement;
+                                  if (!target) return;
                                   
-                                  if (target.parentNode) {
-                                    target.parentNode.appendChild(errorDiv);
-                                  }
+                                  target.onerror = null; // Prevent infinite loop
+                                  target.style.display = 'none';
                                   
-                                  // Create new image with absolute URL
-                                  const retryImg = document.createElement('img');
-                                  retryImg.src = absoluteUrl;
-                                  retryImg.alt = message.attachment.fileName || "Attached image";
-                                  retryImg.className = "message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700";
-                                  
-                                  // Handle success or failure
-                                  retryImg.onload = () => {
-                                    console.log("Retry successful with absolute URL:", absoluteUrl);
-                                    errorDiv.remove();
-                                    retryImg.style.display = 'block';
-                                  };
-                                  
-                                  retryImg.onerror = () => {
-                                    console.error("Retry also failed with absolute URL:", absoluteUrl);
+                                  // Try with absolute URL
+                                  let absoluteUrl = message.attachment.fileUrl;
+                                  if (!absoluteUrl.startsWith('http')) {
+                                    const baseUrl = window.location.origin;
+                                    absoluteUrl = baseUrl + (absoluteUrl.startsWith('/') ? '' : '/') + absoluteUrl;
+                                    console.log("Trying with absolute URL:", absoluteUrl);
+                                    
+                                    // Create error message
+                                    const errorDiv = document.createElement('div');
+                                    errorDiv.className = 'image-error bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
                                     errorDiv.innerHTML = `
                                       <div class="flex flex-col items-center">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -360,112 +346,114 @@ export default function MessageItem({
                                           <circle cx="8.5" cy="8.5" r="1.5"></circle>
                                           <polyline points="21 15 16 10 5 21"></polyline>
                                         </svg>
-                                        <span>Image failed to load</span>
-                                        <span class="text-xs mt-1">${message.attachment.fileName || ""}</span>
+                                        <span>Retrying image...</span>
                                       </div>
                                     `;
-                                  };
-                                  
-                                  // Replace the original image
-                                  if (target.parentNode) {
-                                    target.parentNode.appendChild(retryImg);
+                                    
+                                    if (target.parentNode) {
+                                      target.parentNode.appendChild(errorDiv);
+                                    }
+                                    
+                                    // Create new image with absolute URL
+                                    const retryImg = document.createElement('img');
+                                    retryImg.src = absoluteUrl;
+                                    retryImg.alt = message.attachment.fileName || "Attached image";
+                                    retryImg.className = "message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700";
+                                    
+                                    // Handle success or failure
+                                    retryImg.onload = () => {
+                                      console.log("Retry successful with absolute URL:", absoluteUrl);
+                                      errorDiv.remove();
+                                      retryImg.style.display = 'block';
+                                    };
+                                    
+                                    retryImg.onerror = () => {
+                                      console.error("Retry also failed with absolute URL:", absoluteUrl);
+                                      errorDiv.innerHTML = `
+                                        <div class="flex flex-col items-center">
+                                          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                            <polyline points="21 15 16 10 5 21"></polyline>
+                                          </svg>
+                                          <span>Image failed to load</span>
+                                          <span class="text-xs mt-1">${message.attachment.fileName || ""}</span>
+                                        </div>
+                                      `;
+                                    };
+                                    
+                                    if (target.parentNode) {
+                                      target.parentNode.appendChild(retryImg);
+                                    }
                                   }
-                                }
-                              }}
-                            />
-                            <div className="text-xs text-gray-500 mt-1 truncate max-w-full">
-                              {message.attachment.fileName}
-                              <a 
-                                href={message.attachment.fileUrl} 
-                                download={message.attachment.fileName}
-                                className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
-                              >
-                                Download
-                              </a>
+                                }}
+                              />
                             </div>
-                          </div>
-                        ) : message.attachment.fileType.startsWith('video/') ? (
-                          <div className="relative">
-                            <video 
-                              src={message.attachment.fileUrl} 
-                              controls
-                              className="max-w-full rounded-lg max-h-[300px]"
-                            />
-                            <div className="text-xs text-gray-500 mt-1 truncate max-w-full flex items-center">
-                              {message.attachment.fileName}
-                              <a 
-                                href={message.attachment.fileUrl} 
-                                download={message.attachment.fileName}
-                                className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
-                              >
-                                Download
-                              </a>
-                            </div>
-                          </div>
-                        ) : (
-                          <a 
-                            href={message.attachment.fileUrl} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="flex items-center p-2 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                              <polyline points="14 2 14 8 20 8" />
-                              <line x1="16" y1="13" x2="8" y2="13" />
-                              <line x1="16" y1="17" x2="8" y2="17" />
-                              <polyline points="10 9 9 9 8 9" />
-                            </svg>
-                            <div className="overflow-hidden">
-                              <div className="text-sm font-medium truncate">{message.attachment.fileName}</div>
-                              <div className="text-xs text-gray-500">{(message.attachment.fileSize / 1024).toFixed(1)} KB</div>
-                            </div>
-                          </a>
-                        )}
-                      </div>
-                    )}
-                    <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
-                    {message.edited && (
-                      <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
-                    )}
-                    {message.reactions && message.reactions.length > 0 && (
-                      <MessageReactions 
-                        messageId={message.id} 
-                        reactions={message.reactions} 
-                        roomId={message.roomId} 
-                        userId={currentUserId || 0} 
-                      />
-                    )}
-                  </>
-                )}
+                          ) : (
+                            <a 
+                              href={message.attachment.fileUrl} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 rounded-lg border dark:border-gray-700 p-2 bg-gray-50 dark:bg-gray-800"
+                            >
+                              <div className="flex-1 truncate">
+                                <div className="font-medium text-sm truncate">{message.attachment.fileName}</div>
+                                <div className="text-xs text-gray-500">{(message.attachment.fileSize / 1024).toFixed(1)} KB</div>
+                              </div>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                      <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
+                      {message.edited && (
+                        <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
+                      )}
+                      
+                      {message.reactions && message.reactions.length > 0 && (
+                        <MessageReactions 
+                          messageId={message.id} 
+                          reactions={message.reactions} 
+                          roomId={message.roomId} 
+                          userId={currentUserId || 0} 
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
+              <ReadStatus />
             </div>
-            <ReadStatus />
           </div>
         </div>
-        {shouldShowUserInfo && (
-          <UserAvatar username={message.user.displayName} avatarUrl={message.user.avatarUrl} size="small" />
-        )}
       </div>
     );
   }
   
+  // Other user's message
   return (
-    <div id={`message-${message.id}`} className="flex items-start space-x-3">
-      {shouldShowUserInfo ? (
-        <UserAvatar username={message.user.displayName} avatarUrl={message.user.avatarUrl} size="small" />
-      ) : (
-        <div className="w-8 h-8 flex-shrink-0"></div> // Placeholder for alignment
-      )}
-      <div className="flex-1 space-y-2">
-        <div className="flex items-baseline">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="font-medium text-sm hover:text-primary hover:underline focus:outline-none focus:text-primary focus:underline cursor-pointer">
-                {message.user.displayName}
-                <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
-              </button>
-            </DropdownMenuTrigger>
+    <div>
+      {/* Forward Message Modal */}
+      <ForwardMessageModal 
+        message={message}
+        isOpen={isForwardModalOpen}
+        onClose={() => setIsForwardModalOpen(false)}
+      />
+      
+      <div id={`message-${message.id}`} className="flex items-start space-x-3">
+        {shouldShowUserInfo ? (
+          <UserAvatar username={message.user.displayName} avatarUrl={message.user.avatarUrl} size="small" />
+        ) : (
+          <div className="w-8 h-8 flex-shrink-0"></div> // Placeholder for alignment
+        )}
+        <div className="flex-1 space-y-2">
+          <div className="flex items-baseline">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="font-medium text-sm hover:text-primary hover:underline focus:outline-none focus:text-primary focus:underline cursor-pointer">
+                  {message.user.displayName}
+                  <span className="text-xs text-gray-500 ml-1">@{message.user.username}</span>
+                </button>
+              </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem 
                 className="flex items-center gap-2"
@@ -474,33 +462,27 @@ export default function MessageItem({
                 <MessageSquare className="h-4 w-4" />
                 <span>Send Direct Message</span>
               </DropdownMenuItem>
-              <DropdownMenuItem 
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onClick={() => navigate(`/profile/${message.user.id}`)}
+              >
+                <User className="h-4 w-4" />
+                <span>View Profile</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 className="flex items-center gap-2"
                 onClick={async () => {
                   try {
-                    const response = await apiRequest('POST', `/api/friends/request`, { 
-                      friendId: message.user.id 
+                    await apiRequest('POST', `/api/friends`, { friendId: message.user.id });
+                    toast({
+                      title: "Friend request sent",
+                      description: `Friend request sent to ${message.user.displayName}`,
                     });
-                    
-                    if (response.ok) {
-                      toast({
-                        title: "Friend request sent",
-                        description: `Friend request sent to ${message.user.displayName}`,
-                      });
-                    } else {
-                      const data = await response.json();
-                      toast({
-                        title: "Error",
-                        description: data.message || "Failed to send friend request",
-                        variant: "destructive"
-                      });
-                    }
                   } catch (error) {
-                    console.error("Error sending friend request:", error);
                     toast({
                       title: "Error",
-                      description: "Failed to send friend request",
-                      variant: "destructive"
+                      description: "Could not send friend request",
+                      variant: "destructive",
                     });
                   }
                 }}
@@ -508,169 +490,136 @@ export default function MessageItem({
                 <UserPlus className="h-4 w-4" />
                 <span>Add Friend</span>
               </DropdownMenuItem>
-              <DropdownMenuItem 
-                className="flex items-center gap-2"
-                onClick={() => navigate(`/profile/${message.user.id}`)}
-              >
-                <User className="h-4 w-4" />
-                <span>View Profile</span>
-              </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
-          <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
-        </div>
-        
-        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative group border border-gray-200 dark:border-gray-700">
-          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute right-0 top-0 transform -translate-y-[30px]">
-            <MessageHoverMenu 
-              message={message} 
-              isCurrentUser={isCurrentUserMessage}
-              onReply={handleReplyClick}
-            />
+            </DropdownMenu>
+            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" title={formattedDate}>{formattedTime}</span>
           </div>
-          {message.replyToId && (
-            <MessageReply replyToId={message.replyToId} className="mb-2" />
-          )}
-          {message.attachment && (
-            <div className="mb-2">
-              {message.attachment.fileType.startsWith('image/') ? (
-                <div className="relative">
-                  <img 
-                    src={message.attachment.fileUrl} 
-                    alt={message.attachment.fileName || "Attached image"} 
-                    className="message-image rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700"
-                    onLoad={(e) => {
-                      console.log("Image loaded successfully:", message.attachment.fileUrl);
-                      // Force scroll to bottom when image loads
-                      const messagesEnd = document.getElementById('messages-end');
-                      if (messagesEnd) messagesEnd.scrollIntoView({ behavior: 'smooth' });
-                      
-                      // Ensure the image is visible
-                      const target = e.target as HTMLImageElement;
-                      target.style.display = 'block';
-                    }}
-                    onError={() => {
-                      console.error("Error loading image:", message.attachment.fileUrl);
-                      
-                      // Add fallback for error
-                      const target = document.querySelector(`img[src="${message.attachment.fileUrl}"]`) as HTMLImageElement;
-                      if (!target) return;
-                      
-                      target.onerror = null; // Prevent infinite loop
-                      target.style.display = 'none';
-                      
-                      const parent = target.parentElement;
-                      if (parent) {
-                        // Remove any existing error message first
-                        const existingError = parent.querySelector('.image-error');
-                        if (existingError) {
-                          parent.removeChild(existingError);
-                        }
+          
+          <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none py-2 px-3 inline-block shadow-sm relative group border border-gray-200 dark:border-gray-700">
+            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute right-0 top-0 transform -translate-y-[30px]">
+              <MessageHoverMenu 
+                message={message} 
+                isCurrentUser={isCurrentUserMessage}
+                onReply={handleReplyClick}
+                onForward={handleForwardClick}
+              />
+            </div>
+            {message.replyToId && (
+              <MessageReply replyToId={message.replyToId} className="mb-2" />
+            )}
+            {message.attachment && (
+              <div className="mb-2">
+                {message.attachment.fileType.startsWith('image/') ? (
+                  <div className="relative">
+                    <img 
+                      src={message.attachment.fileUrl} 
+                      alt={message.attachment.fileName || "Attached image"} 
+                      className="rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700"
+                      onLoad={(e) => {
+                        console.log("Image loaded successfully:", message.attachment.fileUrl);
+                        // Ensure the image is visible
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'block';
+                      }}
+                      onError={() => {
+                        console.error("Error loading image:", message.attachment.fileUrl);
                         
-                        // Create new error message
-                        const errorDiv = document.createElement('div');
-                        errorDiv.className = 'image-error bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
-                        errorDiv.innerHTML = `
-                          <div class="flex flex-col items-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                              <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                              <polyline points="21 15 16 10 5 21"></polyline>
-                            </svg>
-                            <span>Retrying image...</span>
-                          </div>
-                        `;
+                        // Add fallback for error
+                        const target = document.querySelector(`img[src="${message.attachment.fileUrl}"]`) as HTMLImageElement;
+                        if (!target) return;
                         
-                        parent.appendChild(errorDiv);
+                        target.onerror = null; // Prevent infinite loop
+                        target.style.display = 'none';
                         
-                        // Try loading again with absolute URL
-                        const retryImage = document.createElement('img');
-                        retryImage.className = 'message-image';
-                        retryImage.style.display = 'none';
-                        
-                        // Build absolute URL if needed
+                        // Try with absolute URL
                         let absoluteUrl = message.attachment.fileUrl;
                         if (!absoluteUrl.startsWith('http')) {
                           const baseUrl = window.location.origin;
                           absoluteUrl = baseUrl + (absoluteUrl.startsWith('/') ? '' : '/') + absoluteUrl;
+                          console.log("Trying with absolute URL:", absoluteUrl);
+                          
+                          // Create error message
+                          const errorDiv = document.createElement('div');
+                          errorDiv.className = 'image-error bg-gray-100 dark:bg-gray-700 rounded-lg p-3 text-center text-sm';
+                          errorDiv.innerHTML = `
+                            <div class="flex flex-col items-center">
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                              </svg>
+                              <span>Retrying image...</span>
+                            </div>
+                          `;
+                          
+                          if (target.parentNode) {
+                            target.parentNode.appendChild(errorDiv);
+                          }
+                          
+                          // Create new image with absolute URL
+                          const retryImg = document.createElement('img');
+                          retryImg.src = absoluteUrl;
+                          retryImg.alt = message.attachment.fileName || "Attached image";
+                          retryImg.className = "rounded-lg max-h-[300px] w-auto object-contain bg-gray-50 dark:bg-gray-700";
+                          
+                          // Handle success or failure
+                          retryImg.onload = () => {
+                            console.log("Retry successful with absolute URL:", absoluteUrl);
+                            errorDiv.remove();
+                            retryImg.style.display = 'block';
+                          };
+                          
+                          retryImg.onerror = () => {
+                            console.error("Retry also failed with absolute URL:", absoluteUrl);
+                            errorDiv.innerHTML = `
+                              <div class="flex flex-col items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                  <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                                <span>Image failed to load</span>
+                                <span class="text-xs mt-1">${message.attachment.fileName || ""}</span>
+                              </div>
+                            `;
+                          };
+                          
+                          if (target.parentNode) {
+                            target.parentNode.appendChild(retryImg);
+                          }
                         }
-                        
-                        retryImage.src = absoluteUrl;
-                        retryImage.onload = () => {
-                          // It worked with the absolute URL, show it
-                          retryImage.classList.remove('hidden');
-                          errorDiv.remove();
-                        };
-                        
-                        parent.appendChild(errorDiv);
-                        parent.appendChild(retryImage);
-                      }
-                    }}
-                  />
-                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full flex items-center">
-                    {message.attachment.fileName}
-                    <a 
-                      href={message.attachment.fileUrl} 
-                      download={message.attachment.fileName}
-                      className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
-                    >
-                      Download
-                    </a>
+                      }}
+                    />
                   </div>
-                </div>
-              ) : message.attachment.fileType.startsWith('video/') ? (
-                <div className="relative">
-                  <video 
-                    src={message.attachment.fileUrl} 
-                    controls
-                    className="max-w-full rounded-lg max-h-[300px]"
-                  />
-                  <div className="text-xs text-gray-500 mt-1 truncate max-w-full flex items-center">
-                    {message.attachment.fileName}
-                    <a 
-                      href={message.attachment.fileUrl} 
-                      download={message.attachment.fileName}
-                      className="ml-2 text-primary-600 dark:text-primary-400 hover:underline"
-                    >
-                      Download
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <a 
-                  href={message.attachment.fileUrl} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="flex items-center p-2 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <line x1="16" y1="13" x2="8" y2="13" />
-                    <line x1="16" y1="17" x2="8" y2="17" />
-                    <polyline points="10 9 9 9 8 9" />
-                  </svg>
-                  <div className="overflow-hidden">
-                    <div className="text-sm font-medium truncate">{message.attachment.fileName}</div>
-                    <div className="text-xs text-gray-500">{(message.attachment.fileSize / 1024).toFixed(1)} KB</div>
-                  </div>
-                </a>
-              )}
-            </div>
-          )}
-          <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
-          {message.edited && (
-            <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
-          )}
-          
-          {message.reactions && message.reactions.length > 0 && (
-            <MessageReactions 
-              messageId={message.id} 
-              reactions={message.reactions} 
-              roomId={message.roomId} 
-              userId={currentUserId || 0} 
-            />
-          )}
+                ) : (
+                  <a 
+                    href={message.attachment.fileUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded-lg border dark:border-gray-700 p-2 bg-gray-50 dark:bg-gray-800"
+                  >
+                    <div className="flex-1 truncate">
+                      <div className="font-medium text-sm truncate">{message.attachment.fileName}</div>
+                      <div className="text-xs text-gray-500">{(message.attachment.fileSize / 1024).toFixed(1)} KB</div>
+                    </div>
+                  </a>
+                )}
+              </div>
+            )}
+            <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
+            {message.edited && (
+              <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(edited)</span>
+            )}
+            
+            {message.reactions && message.reactions.length > 0 && (
+              <MessageReactions 
+                messageId={message.id} 
+                reactions={message.reactions} 
+                roomId={message.roomId} 
+                userId={currentUserId || 0} 
+              />
+            )}
+          </div>
         </div>
       </div>
     </div>
