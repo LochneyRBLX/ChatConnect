@@ -54,11 +54,14 @@ export default function MessageReply({ replyToId, className = "", onClick }: Mes
     );
   }
   
+  // If no message data, create a stub response for better UX
   if (!repliedMessage) {
+    // Check if we're still loading or if the message is actually not found
+    const messageContent = isLoading ? "Loading message..." : "Original message was deleted";
     return (
       <div className={`flex items-center gap-2 px-2 py-1 bg-gray-100 dark:bg-gray-800/60 rounded-t border-l-2 border-gray-300 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 ${className}`}>
         <Reply className="h-3 w-3" />
-        Original message was deleted
+        {messageContent}
       </div>
     );
   }

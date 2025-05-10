@@ -247,7 +247,7 @@ export default function MessageItem({
                 <MessageOptions />
               )}
               
-              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm relative group">
+              <div className="bg-primary-100 dark:bg-primary-900/30 rounded-2xl rounded-tr-none py-2 px-3 inline-block ml-auto shadow-sm relative group border border-primary-200 dark:border-primary-700">
                 {isEditing ? (
                   <div className="space-y-2">
                     <Textarea
