@@ -275,11 +275,13 @@ export default function MessageItem({
                   </div>
                 ) : (
                   <>
-                    <MessageHoverMenu 
-                      message={message} 
-                      isCurrentUser={isCurrentUserMessage}
-                      onReply={handleReplyClick}
-                    />
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                      <MessageHoverMenu 
+                        message={message} 
+                        isCurrentUser={isCurrentUserMessage}
+                        onReply={handleReplyClick}
+                      />
+                    </div>
                     {message.replyToId && (
                       <MessageReply replyToId={message.replyToId} className="mb-2" />
                     )}

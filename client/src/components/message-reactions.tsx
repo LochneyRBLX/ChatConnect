@@ -89,13 +89,13 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
                       'h-6 px-1.5 py-0 rounded text-xs flex items-center space-x-1',
                       'border transition-colors',
                       userReacted 
-                        ? 'bg-primary/15 border-primary/30 hover:bg-primary/20' 
+                        ? 'bg-blue-100 dark:bg-blue-900/50 border-blue-500 dark:border-blue-500 hover:bg-blue-200 dark:hover:bg-blue-800/60 text-blue-700 dark:text-blue-300' 
                         : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700'
                     )}
                     onClick={() => handleEmojiAction(emoji)}
                   >
                     <span>{emoji}</span>
-                    <span className="text-[10px] font-medium">{users.length}</span>
+                    <span className={`text-[10px] font-medium ${userReacted ? 'text-blue-600 dark:text-blue-400' : ''}`}>{users.length}</span>
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="top" className="p-2">
