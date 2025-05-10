@@ -1,15 +1,19 @@
 import { MessageWithUser } from "@shared/schema";
 import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowUpRight, Reply } from "lucide-react";
+import UserAvatar from "@/components/user-avatar";
+import { useRef } from "react";
+import { motion } from "framer-motion";
 
 interface MessageReplyProps {
   replyToId?: number | null;
   className?: string;
+  onClick?: () => void;
 }
 
-export default function MessageReply({ replyToId, className = "" }: MessageReplyProps) {
+export default function MessageReply({ replyToId, className = "", onClick }: MessageReplyProps) {
   // If no replyToId, don't fetch anything
   if (!replyToId) return null;
   
@@ -20,34 +24,84 @@ export default function MessageReply({ replyToId, className = "" }: MessageReply
     retry: 1, // Only retry once if there's an error
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
+
+  // Auto-scroll to the referenced message when clicked
+  const handleClick = () => {
+    if (onClick) {
+      onClick();
+    } else if (repliedMessage) {
+      // Find the element with the message ID and scroll to it
+      const messageElement = document.getElementById(`message-${replyToId}`);
+      if (messageElement) {
+        messageElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        // Add a temporary highlight effect
+        messageElement.classList.add('bg-primary-100', 'dark:bg-primary-900/30');
+        setTimeout(() => {
+          messageElement.classList.remove('bg-primary-100', 'dark:bg-primary-900/30');
+        }, 2000);
+      }
+    }
+  };
   
   if (isLoading) {
     return (
-      <div className={`px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border-l-2 border-gray-300 dark:border-gray-700 my-1 ${className}`}>
-        <Skeleton className="h-4 w-1/3 mb-1" />
-        <Skeleton className="h-3 w-2/3" />
+      <div className={`flex items-center gap-2 px-2 py-1 bg-gray-100 dark:bg-gray-800/60 rounded-t border-l-2 border-gray-300 dark:border-gray-700 ${className}`}>
+        <Skeleton className="h-4 w-4 rounded-full" />
+        <Skeleton className="h-3 w-24" />
       </div>
     );
   }
   
   if (!repliedMessage) {
     return (
-      <div className={`px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border-l-2 border-gray-300 dark:border-gray-700 my-1 text-xs text-gray-500 dark:text-gray-400 ${className}`}>
+      <div className={`flex items-center gap-2 px-2 py-1 bg-gray-100 dark:bg-gray-800/60 rounded-t border-l-2 border-gray-300 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 ${className}`}>
+        <Reply className="h-3 w-3" />
         Original message was deleted
       </div>
     );
   }
   
+  // Truncate long messages
+  const truncateContent = (content: string, maxLength = 60) => {
+    if (!content) return "";
+    if (content.length <= maxLength) return content;
+    return content.substring(0, maxLength) + "...";
+  };
+  
+  const displayContent = repliedMessage.content 
+    ? truncateContent(repliedMessage.content)
+    : (repliedMessage.attachment ? "(attachment)" : "(empty message)");
+  
   return (
-    <div className={`px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border-l-2 border-primary my-1 ${className}`}>
-      <p className="text-xs text-primary font-medium mb-0.5">
-        Reply to {repliedMessage.user.displayName}
-      </p>
-      <ScrollArea className="max-h-20 overflow-auto">
-        <p className="text-xs text-gray-600 dark:text-gray-300">
-          {repliedMessage.content || (repliedMessage.attachment ? "(attachment)" : "(empty message)")}
-        </p>
-      </ScrollArea>
-    </div>
+    <motion.div 
+      className={`flex items-center gap-2 px-2 py-1 bg-gray-100/80 dark:bg-gray-800/40 
+                 hover:bg-gray-200 dark:hover:bg-gray-700/60 rounded-t border-l-2 
+                 border-primary-400 dark:border-primary-600 cursor-pointer ${className}`}
+      onClick={handleClick}
+      whileHover={{ 
+        scale: 1.01,
+        backgroundColor: "rgba(var(--primary-200), 0.2)" 
+      }}
+      whileTap={{ scale: 0.99 }}
+    >
+      <div className="flex items-center gap-1 flex-shrink-0">
+        <div className="h-4 w-4">
+          <UserAvatar 
+            user={repliedMessage.user} 
+            className="h-4 w-4 text-[8px]" 
+          />
+        </div>
+        <span className="text-xs font-medium text-primary-600 dark:text-primary-400 max-w-24 truncate">
+          {repliedMessage.user.displayName}
+        </span>
+      </div>
+      
+      <span className="text-xs text-gray-600 dark:text-gray-400 truncate flex-1">
+        {displayContent}
+      </span>
+      
+      <ArrowUpRight className="h-3 w-3 text-gray-400 dark:text-gray-500 flex-shrink-0" />
+    </motion.div>
   );
 }
