@@ -687,7 +687,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // For non-authenticated requests, return a limited preview of the message
       // This prevents "Error loading message" for reply previews when not logged in
-      if (!req.isMessageReplyAuth) {
+      if (!req.isAuthenticated()) {
         // Return a limited preview for security
         const previewMessage = {
           id: message.id,
