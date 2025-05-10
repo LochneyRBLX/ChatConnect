@@ -320,6 +320,7 @@ export default function DirectMessagePage() {
                                   createdAt: new Date(message.createdAt),
                                   isSystemMessage: false,
                                   edited: message.edited,
+                                  isForwarded: message.isForwarded || false,
                                   user: message.sender, // Map sender directly to user
                                   attachment: message.attachment
                                 }}

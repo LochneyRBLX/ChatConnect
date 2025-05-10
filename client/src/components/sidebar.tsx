@@ -10,7 +10,7 @@ import StatusSelector from "@/components/status-selector";
 import UserAvatar from "@/components/user-avatar";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MessageSquare, Users, UserPlus } from "lucide-react";
+import { MessageSquare, Users, UserPlus, Home } from "lucide-react";
 
 
 import { RoomWithDetails } from "@shared/schema";
@@ -120,6 +120,19 @@ export default function Sidebar({
         </div>
       </div>
 
+      {/* Home button */}
+      <div className="border-b border-gray-200 dark:border-gray-700 py-2 px-3">
+        <Link href="/">
+          <Button 
+            variant="ghost" 
+            className="w-full justify-start flex items-center gap-2 font-medium"
+          >
+            <Home className="h-4 w-4" />
+            <span>Home</span>
+          </Button>
+        </Link>
+      </div>
+      
       {/* Tab title */}
       <div className="border-b border-gray-200 dark:border-gray-700 py-2 px-4">
         <h2 className="text-lg font-semibold">
