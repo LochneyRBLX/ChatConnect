@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Plus, Smile } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
+import { useSocket } from '@/hooks/use-socket';
 
 const COMMON_EMOJIS = ['👍', '❤️', '😂', '🎉', '👏', '🔥'];
 
@@ -21,6 +22,7 @@ type MessageReactionsProps = {
 
 export function MessageReactions({ messageId, roomId, reactions, userId, className }: MessageReactionsProps) {
   const { toast } = useToast();
+  const { addReaction: socketAddReaction, removeReaction: socketRemoveReaction } = useSocket();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
   // Group reactions by emoji for more efficient display and interaction
@@ -51,11 +53,25 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
   
   const removeReactionMutation = useMutation({
     mutationFn: async (emoji: string) => {
-      const res = await apiRequest('DELETE', `/api/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`, {});
-      return await res.json();
+      // Using a try-catch since DELETE requests may not return JSON
+      try {
+        const res = await apiRequest('DELETE', `/api/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`);
+        if (res.ok) return { success: true, emoji };
+        const errorData = await res.json();
+        throw new Error(errorData.message || 'Failed to remove reaction');
+      } catch (error: any) {
+        if (error instanceof Error) {
+          throw error;
+        }
+        throw new Error('Failed to remove reaction');
+      }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [`/api/rooms/${roomId}/messages`] });
+      // Also use WebSocket for immediate reaction removal
+      if (socketRemoveReaction && data?.emoji) {
+        socketRemoveReaction(messageId, data.emoji);
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -75,8 +91,14 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
     const userReacted = groupedReactions[emoji]?.some(r => r.userId === userId);
     
     if (userReacted) {
-      // Remove the reaction and show feedback
+      // Use both API and WebSocket for reaction removal for immediate feedback
       removeReactionMutation.mutate(emoji);
+      
+      // Also directly use WebSocket for immediate UI update
+      if (socketRemoveReaction) {
+        socketRemoveReaction(messageId, emoji);
+      }
+      
       toast({
         title: "Reaction removed",
         description: `Removed ${emoji} reaction`,
@@ -85,6 +107,12 @@ export function MessageReactions({ messageId, roomId, reactions, userId, classNa
     } else {
       // Add the reaction and show feedback
       addReactionMutation.mutate(emoji);
+      
+      // Also directly use WebSocket for immediate UI update
+      if (socketAddReaction) {
+        socketAddReaction(messageId, emoji);
+      }
+      
       toast({
         title: "Reaction added",
         description: `Added ${emoji} reaction`,
