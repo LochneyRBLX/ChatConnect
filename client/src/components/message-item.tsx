@@ -305,6 +305,14 @@ export default function MessageItem({
                       {message.replyToId && (
                         <MessageReply replyToId={message.replyToId} className="mb-2" />
                       )}
+                      
+                      {/* Forwarded message indicator for current user's messages */}
+                      {message.isForwarded && (
+                        <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mb-2">
+                          <Forward className="h-3 w-3 mr-1" />
+                          <span>Forwarded</span>
+                        </div>
+                      )}
                       {message.attachment && (
                         <div className="mb-2">
                           {message.attachment.fileType.startsWith('image/') ? (
@@ -506,6 +514,14 @@ export default function MessageItem({
             </div>
             {message.replyToId && (
               <MessageReply replyToId={message.replyToId} className="mb-2" />
+            )}
+            
+            {/* Forwarded message indicator for other users' messages */}
+            {message.isForwarded && (
+              <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mb-2">
+                <Forward className="h-3 w-3 mr-1" />
+                <span>Forwarded</span>
+              </div>
             )}
             {message.attachment && (
               <div className="mb-2">

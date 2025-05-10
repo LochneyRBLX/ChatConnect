@@ -129,6 +129,7 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isSystemMessage: boolean("is_system_message").default(false).notNull(),
   edited: boolean("edited").default(false).notNull(),
+  isForwarded: boolean("is_forwarded").default(false).notNull(),
 });
 
 export const insertMessageSchema = createInsertSchema(messages).omit({
@@ -185,6 +186,7 @@ export const directMessages = pgTable("direct_messages", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isRead: boolean("is_read").default(false).notNull(),
   edited: boolean("edited").default(false).notNull(),
+  isForwarded: boolean("is_forwarded").default(false).notNull(),
 });
 
 export const insertDirectMessageSchema = createInsertSchema(directMessages).omit({

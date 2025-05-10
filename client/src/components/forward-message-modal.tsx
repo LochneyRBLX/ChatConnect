@@ -91,6 +91,7 @@ export default function ForwardMessageModal({
       await apiRequest('POST', `/api/rooms/${roomId}/messages`, {
         content: message.content,
         attachmentId: message.attachmentId || null,
+        isForwarded: true,
       });
       
       toast({
@@ -118,6 +119,7 @@ export default function ForwardMessageModal({
       const res = await apiRequest('POST', `/api/direct-messages/${userId}`, {
         content: message.content,
         attachmentId: message.attachmentId || null,
+        isForwarded: true,
       });
       
       toast({
