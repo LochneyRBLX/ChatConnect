@@ -89,9 +89,8 @@ const emojiCategories = [
 
 // Common reaction emojis displayed at the top 
 const commonReactions = [
-  '👍', '❤️', '😂', '🎉', '😍', '👏', '🙏', '🔥',
-  '🥰', '✨', '🤔', '😊', '🙌', '👀', '👌', '🤣',
-  '😭', '😢', '🥺', '😅', '🤩', '🥳', '✅', '🙄'
+  '👍', '❤️', '😂', '🎉', '😍', '👏', 
+  '🙏', '🔥', '🥰', '✨', '🤔', '😊'
 ];
 
 interface EmojiPickerProps {
@@ -134,7 +133,7 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
   return (
     <motion.div 
       ref={pickerRef} 
-      className={cn("p-2 w-full max-w-md bg-white dark:bg-gray-800 border rounded-md shadow-lg", className)}
+      className={cn("p-2 w-64 bg-white dark:bg-gray-800 border rounded-md shadow-lg", className)}
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.15, ease: "easeOut" }}
@@ -166,7 +165,7 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
       {searchQuery.trim() === '' && (
         <div className="mb-3">
           <h4 className="text-xs font-medium mb-2 text-gray-500 dark:text-gray-400">Frequently Used</h4>
-          <div className="grid grid-cols-8 gap-1">
+          <div className="grid grid-cols-6 gap-1">
             {commonReactions.map((emoji, index) => (
               <motion.div
                 key={index}
@@ -200,7 +199,7 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
             category.emojis.length > 0 && (
               <div key={categoryIndex} className="mb-4">
                 <h4 className="text-xs font-medium mb-2 text-gray-500 dark:text-gray-400">{category.name}</h4>
-                <div className="grid grid-cols-8 gap-1">
+                <div className="grid grid-cols-6 gap-1">
                   {category.emojis.map((emoji, emojiIndex) => (
                     <motion.div
                       key={`${categoryIndex}-${emojiIndex}`}

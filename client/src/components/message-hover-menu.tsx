@@ -71,7 +71,7 @@ export default function MessageHoverMenu({
     <motion.div 
       className={cn(
         menuPosition,
-        "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 group-hover:opacity-100",
+        "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
         className
       )}
       initial={{ opacity: 0, y: -10 }}
