@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import EmojiPicker from '@/components/emoji-picker';
 import { useSocket } from '@/hooks/use-socket';
 import { useToast } from '@/hooks/use-toast';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface MessageHoverMenuProps {
   message: MessageWithUser;
@@ -67,22 +68,28 @@ export default function MessageHoverMenu({
     : "absolute right-0 top-0 transform translate-y-[-25px]";
 
   return (
-    <div 
+    <motion.div 
       className={cn(
         menuPosition,
-        "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity",
+        "flex items-center space-x-1 bg-gray-800/90 dark:bg-gray-900/90 rounded-full py-1 px-2 z-10 group-hover:opacity-100",
         className
       )}
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.2 }}
     >
       {/* Emoji reaction button */}
       <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
         <PopoverTrigger asChild>
-          <button 
+          <motion.button 
             className="flex items-center justify-center h-7 w-7 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
             title="Add reaction"
+            whileHover={{ scale: 1.15 }}
+            whileTap={{ scale: 0.9 }}
           >
             <Plus className="h-3.5 w-3.5 text-white" />
-          </button>
+          </motion.button>
         </PopoverTrigger>
         <PopoverContent side="top" align="start" sideOffset={16} className="p-0 border-gray-300 dark:border-gray-600">
           <EmojiPicker 
@@ -93,22 +100,26 @@ export default function MessageHoverMenu({
       </Popover>
       
       {/* Forward button */}
-      <button 
+      <motion.button 
         onClick={handleForward}
         className="flex items-center justify-center h-7 w-7 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
         title="Forward message"
+        whileHover={{ scale: 1.15 }}
+        whileTap={{ scale: 0.9 }}
       >
         <Forward className="h-3.5 w-3.5 text-white" />
-      </button>
+      </motion.button>
       
       {/* Reply button */}
-      <button 
+      <motion.button 
         onClick={handleReply}
         className="flex items-center justify-center h-7 w-7 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors"
         title="Reply to message"
+        whileHover={{ scale: 1.15 }}
+        whileTap={{ scale: 0.9 }}
       >
         <CornerUpLeft className="h-3.5 w-3.5 text-white" />
-      </button>
-    </div>
+      </motion.button>
+    </motion.div>
   );
 }

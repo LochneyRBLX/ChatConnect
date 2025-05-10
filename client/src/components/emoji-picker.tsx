@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { motion } from 'framer-motion';
 
 // More comprehensive set of emojis for full grid layout
 const emojiCategories = [
@@ -131,7 +132,13 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
       })).filter(category => category.emojis.length > 0);
 
   return (
-    <div ref={pickerRef} className={cn("p-2 w-full max-w-md bg-white dark:bg-gray-800 border rounded-md shadow-lg", className)}>
+    <motion.div 
+      ref={pickerRef} 
+      className={cn("p-2 w-full max-w-md bg-white dark:bg-gray-800 border rounded-md shadow-lg", className)}
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.15, ease: "easeOut" }}
+    >
       <div className="flex items-center justify-between mb-3">
         <div className="relative flex-1">
           <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
@@ -143,14 +150,16 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
           />
         </div>
         {onClose && (
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-8 w-8 ml-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" 
-            onClick={onClose}
-          >
-            <X className="h-4 w-4" />
-          </Button>
+          <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-8 w-8 ml-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" 
+              onClick={onClose}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </motion.div>
         )}
       </div>
 
@@ -159,15 +168,27 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
           <h4 className="text-xs font-medium mb-2 text-gray-500 dark:text-gray-400">Frequently Used</h4>
           <div className="grid grid-cols-8 gap-1">
             {commonReactions.map((emoji, index) => (
-              <Button
+              <motion.div
                 key={index}
-                variant="ghost"
-                size="sm"
-                className="h-8 w-8 p-0 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-                onClick={() => onSelect(emoji)}
+                whileHover={{ scale: 1.2 }}
+                whileTap={{ scale: 0.9 }}
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.2,
+                  delay: index * 0.02,
+                  ease: "easeOut"
+                }}
               >
-                <span className="text-lg">{emoji}</span>
-              </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                  onClick={() => onSelect(emoji)}
+                >
+                  <span className="text-lg">{emoji}</span>
+                </Button>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -181,16 +202,28 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
                 <h4 className="text-xs font-medium mb-2 text-gray-500 dark:text-gray-400">{category.name}</h4>
                 <div className="grid grid-cols-8 gap-1">
                   {category.emojis.map((emoji, emojiIndex) => (
-                    <Button
+                    <motion.div
                       key={`${categoryIndex}-${emojiIndex}`}
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-                      onClick={() => onSelect(emoji)}
-                      title={emoji}
+                      whileHover={{ scale: 1.2 }}
+                      whileTap={{ scale: 0.9 }}
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.2,
+                        delay: emojiIndex * 0.005,
+                        ease: "easeOut"
+                      }}
                     >
-                      <span className="text-lg">{emoji}</span>
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                        onClick={() => onSelect(emoji)}
+                        title={emoji}
+                      >
+                        <span className="text-lg">{emoji}</span>
+                      </Button>
+                    </motion.div>
                   ))}
                 </div>
               </div>
@@ -205,6 +238,6 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
           )}
         </div>
       </ScrollArea>
-    </div>
+    </motion.div>
   );
 }
