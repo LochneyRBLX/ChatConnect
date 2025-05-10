@@ -209,19 +209,22 @@ export default function EmojiPicker({ onSelect, onClose, className }: EmojiPicke
   // Filter emojis based on search with keyword support
   const filteredCategories = searchQuery.trim() === '' 
     ? emojiCategories 
-    : emojiCategories.map(category => ({
-        name: category.name,
-        emojis: category.emojis.filter(emojiData => 
-          // Search in emoji itself
-          emojiData.emoji.includes(searchQuery) || 
-          // Search in category name
-          category.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          // Search in emoji keywords
-          emojiData.keywords.some(keyword => 
-            keyword.toLowerCase().includes(searchQuery.toLowerCase())
+    : emojiCategories.map(category => {
+        const query = searchQuery.toLowerCase();
+        return {
+          name: category.name,
+          emojis: category.emojis.filter(emojiData => 
+            // Search in emoji itself
+            emojiData.emoji.includes(searchQuery) || 
+            // Search in category name
+            category.name.toLowerCase().includes(query) ||
+            // Search in emoji keywords
+            emojiData.keywords.some(keyword => 
+              keyword.toLowerCase().includes(query)
+            )
           )
-        )
-      })).filter(category => category.emojis.length > 0);
+        };
+      }).filter(category => category.emojis.length > 0);
 
   return (
     <motion.div 
