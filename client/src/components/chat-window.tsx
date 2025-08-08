@@ -245,6 +245,14 @@ export default function ChatWindow({ roomName, currentUser }: ChatWindowProps) {
                 ref={textareaRef}
                 value={message}
                 onChange={handleMessageChange}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if ((message.trim() || currentAttachmentId) && !isMuted) {
+                      handleSendMessage(e as any);
+                    }
+                  }
+                }}
                 placeholder="Type a message..."
                 className="w-full bg-transparent border-0 focus:ring-0 p-0 text-sm max-h-32 resize-none outline-none"
                 rows={1}
