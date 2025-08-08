@@ -71,7 +71,7 @@ export default function Sidebar({
           </div>
           <h1 className="text-xl font-semibold">ChillZone</h1>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1">
           <ThemeToggle />
           <ThemeSelector />
         </div>

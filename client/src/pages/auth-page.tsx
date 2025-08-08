@@ -103,7 +103,7 @@ export default function AuthPage() {
 
       {/* Auth forms */}
       <div className="w-full md:w-1/2 p-8 flex items-center justify-center relative min-h-screen">
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-6 right-6 z-10">
           <ThemeToggle />
         </div>
         
@@ -151,23 +151,10 @@ export default function AuthPage() {
 
                   <Button
                     type="submit"
-                    className="w-full mb-2"
+                    className="w-full"
                     disabled={loginMutation.isPending}
                   >
                     {loginMutation.isPending ? "Logging in..." : "Login"}
-                  </Button>
-                  
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => {
-                      loginForm.setValue('username', 'test');
-                      loginForm.setValue('password', 'password');
-                      loginMutation.mutate({username: 'test', password: 'password'});
-                    }}
-                  >
-                    Use Test Account
                   </Button>
                 </form>
               </TabsContent>
