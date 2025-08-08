@@ -81,19 +81,19 @@ export default function AuthPage() {
             <h3 className="text-lg font-medium">Features:</h3>
             <ul className="space-y-2">
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center text-sm">✓</span>
                 <span>Create custom chatrooms</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center text-sm">✓</span>
                 <span>Join with invite links or codes</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center text-sm">✓</span>
                 <span>Real-time messaging</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center text-sm">✓</span>
                 <span>See who's active in the room</span>
               </li>
             </ul>
@@ -116,7 +116,7 @@ export default function AuthPage() {
                 <TabsTrigger value="login">Login</TabsTrigger>
                 <TabsTrigger value="register">Register</TabsTrigger>
               </TabsList>
-              
+
               {/* Login Tab */}
               <TabsContent value="login" className="space-y-4">
                 <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
@@ -131,7 +131,7 @@ export default function AuthPage() {
                       <p className="text-sm text-red-500">{loginForm.formState.errors.username.message}</p>
                     )}
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="login-password">Password</Label>
                     <Input
@@ -154,7 +154,7 @@ export default function AuthPage() {
                   </Button>
                 </form>
               </TabsContent>
-              
+
               {/* Register Tab */}
               <TabsContent value="register" className="space-y-4">
                 <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
@@ -169,7 +169,7 @@ export default function AuthPage() {
                       <p className="text-sm text-red-500">{registerForm.formState.errors.username.message}</p>
                     )}
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="register-display-name">Display Name</Label>
                     <Input
@@ -181,7 +181,7 @@ export default function AuthPage() {
                       <p className="text-sm text-red-500">{registerForm.formState.errors.displayName.message}</p>
                     )}
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="register-password">Password</Label>
                     <Input
