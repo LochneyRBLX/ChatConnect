@@ -66,9 +66,9 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row overflow-auto">
+    <div className="min-h-screen w-full flex flex-col md:flex-row overflow-auto bg-background">
       {/* Hero section */}
-      <div className="w-full md:w-1/2 bg-primary-500 text-white p-8 flex items-center justify-center min-h-screen">
+      <div className="w-full md:w-1/2 bg-primary text-primary-foreground p-8 flex items-center justify-center min-h-screen">
         <div className="max-w-md mx-auto text-center py-8">
           <div className="mb-6 inline-block p-4 bg-white/10 rounded-full">
             <MessageSquareText className="h-12 w-12" />
@@ -77,23 +77,23 @@ export default function AuthPage() {
           <p className="text-xl mb-6">
             Connect with friends and colleagues in private chatrooms. Create your own room or join existing ones with invite codes.
           </p>
-          <div className="space-y-4 text-left bg-white/10 p-6 rounded-lg">
+          <div className="space-y-4 text-left bg-primary-foreground/10 p-6 rounded-lg">
             <h3 className="text-lg font-medium">Features:</h3>
             <ul className="space-y-2">
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
                 <span>Create custom chatrooms</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
                 <span>Join with invite links or codes</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
                 <span>Real-time messaging</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-sm">✓</span>
+                <span className="h-5 w-5 rounded-full bg-primary-foreground/20 flex items-center justify-center text-sm">✓</span>
                 <span>See who's active in the room</span>
               </li>
             </ul>
@@ -102,7 +102,7 @@ export default function AuthPage() {
       </div>
 
       {/* Auth forms */}
-      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen">
+      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen bg-background">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">Welcome to ChillZone</CardTitle>
@@ -207,7 +207,7 @@ export default function AuthPage() {
             </Tabs>
           </CardContent>
           <CardFooter className="flex justify-center">
-            <p className="text-xs text-center text-gray-500">
+            <p className="text-xs text-center text-muted-foreground">
               By continuing, you agree to our Terms of Service and Privacy Policy.
             </p>
           </CardFooter>
