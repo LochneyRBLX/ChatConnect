@@ -11,7 +11,7 @@ import { useLocation } from "wouter";
 import { z } from "zod";
 import { useEffect } from "react";
 import { insertUserSchema } from "@shared/schema";
-import ThemeToggle from "@/components/theme-toggle";
+
 
 // Login form schema
 const loginSchema = z.object({
@@ -103,10 +103,6 @@ export default function AuthPage() {
 
       {/* Auth forms */}
       <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen">
-        <div className="w-full max-w-md flex justify-end mb-4">
-          <ThemeToggle />
-        </div>
-        
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">Welcome to ChillZone</CardTitle>
