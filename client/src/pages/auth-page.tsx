@@ -68,16 +68,16 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row overflow-auto bg-background">
       {/* Hero section */}
-      <div className="w-full md:w-1/2 bg-primary text-primary-foreground p-8 flex items-center justify-center min-h-screen">
+      <div className="w-full md:w-1/2 bg-card text-card-foreground p-8 flex items-center justify-center min-h-screen">
         <div className="max-w-md mx-auto text-center py-8">
-          <div className="mb-6 inline-block p-4 bg-white/10 rounded-full">
+          <div className="mb-6 inline-block p-4 bg-primary/10 rounded-full text-primary">
             <MessageSquareText className="h-12 w-12" />
           </div>
           <h1 className="text-4xl font-bold mb-4">ChillZone</h1>
           <p className="text-xl mb-6">
             Connect with friends and colleagues in private chatrooms. Create your own room or join existing ones with invite codes.
           </p>
-          <div className="space-y-4 text-left bg-primary-foreground/10 p-6 rounded-lg">
+          <div className="space-y-4 text-left bg-muted/50 p-6 rounded-lg">
             <h3 className="text-lg font-medium">Features:</h3>
             <ul className="space-y-2">
               <li className="flex items-center gap-2">
