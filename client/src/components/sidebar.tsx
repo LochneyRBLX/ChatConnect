@@ -6,6 +6,7 @@ import { User } from "@shared/schema";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ThemeSelector from "@/components/theme-selector";
+import ThemeToggle from "@/components/theme-toggle";
 import StatusSelector from "@/components/status-selector";
 import UserAvatar from "@/components/user-avatar";
 import { useQuery } from "@tanstack/react-query";
@@ -70,7 +71,8 @@ export default function Sidebar({
           </div>
           <h1 className="text-xl font-semibold">ChillZone</h1>
         </div>
-        <div>
+        <div className="flex items-center space-x-2">
+          <ThemeToggle />
           <ThemeSelector />
         </div>
       </div>

@@ -33,7 +33,7 @@ const statusIndicators: Record<UserStatus, { color: string; label: string }> = {
 export default function StatusSelector() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [status, setStatus] = useState<UserStatus>((user?.status as UserStatus) || USER_STATUS.ONLINE);
+  const [status, setStatus] = useState<UserStatus>((user?.status as UserStatus) || "online");
   const [statusMessage, setStatusMessage] = useState<string>(user?.statusMessage || "");
   const [isEditingMessage, setIsEditingMessage] = useState(false);
 
@@ -73,8 +73,8 @@ export default function StatusSelector() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className="flex items-center gap-2 h-8 px-2">
-            <span className={`h-3 w-3 rounded-full ${statusIndicators[status].color}`} />
-            <span className="text-sm font-medium">{statusIndicators[status].label}</span>
+            <span className={`h-3 w-3 rounded-full ${statusIndicators[status]?.color || 'bg-green-500'}`} />
+            <span className="text-sm font-medium">{statusIndicators[status]?.label || 'Online'}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
@@ -84,8 +84,8 @@ export default function StatusSelector() {
               className="flex items-center gap-2"
               onClick={() => handleStatusChange(value as UserStatus)}
             >
-              <span className={`h-3 w-3 rounded-full ${statusIndicators[value as UserStatus].color}`} />
-              <span>{statusIndicators[value as UserStatus].label}</span>
+              <span className={`h-3 w-3 rounded-full ${statusIndicators[value as UserStatus]?.color || 'bg-green-500'}`} />
+              <span>{statusIndicators[value as UserStatus]?.label || value}</span>
               {status === value && <Check className="h-4 w-4 ml-auto" />}
             </DropdownMenuItem>
           ))}
