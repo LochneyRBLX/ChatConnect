@@ -102,7 +102,11 @@ export default function AuthPage() {
       </div>
 
       {/* Auth forms */}
-      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen">        
+      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen">
+        <div className="w-full max-w-md flex justify-end mb-4">
+          <ThemeToggle />
+        </div>
+        
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">Welcome to ChillZone</CardTitle>
@@ -212,10 +216,6 @@ export default function AuthPage() {
             </p>
           </CardFooter>
         </Card>
-        
-        <div className="mt-6 flex justify-center">
-          <ThemeToggle />
-        </div>
       </div>
     </div>
   );
