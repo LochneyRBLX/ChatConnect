@@ -102,8 +102,8 @@ export default function AuthPage() {
       </div>
 
       {/* Auth forms */}
-      <div className="w-full md:w-1/2 p-8 flex items-center justify-center relative min-h-screen">
-        <div className="absolute top-6 right-6 z-10">
+      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen">
+        <div className="w-full max-w-md flex justify-end mb-4">
           <ThemeToggle />
         </div>
         
