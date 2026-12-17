@@ -6,7 +6,7 @@ import { Sun, Moon } from "lucide-react";
 import { Link } from "wouter";
 
 export default function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -18,7 +18,12 @@ export default function ThemeToggle() {
       className="h-8 w-8"
       type="button"
       aria-label={mounted && resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      onClick={() => {
+        const nextTheme = (resolvedTheme || theme) === "dark" ? "light" : "dark";
+        setTheme(nextTheme);
+        document.documentElement.classList.toggle("dark", nextTheme === "dark");
+        document.documentElement.style.colorScheme = nextTheme;
+      }}
     >
       {mounted && resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       <span className="sr-only">Toggle theme</span>
