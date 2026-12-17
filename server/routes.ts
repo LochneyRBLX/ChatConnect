@@ -826,19 +826,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/user/profile", isAuthenticated, async (req, res) => {
     try {
       const userId = req.user!.id;
-      const { displayName, status, statusMessage, aboutMe, theme } = req.body;
+      const { displayName, status, statusMessage, aboutMe, theme, profileAccentColor } = req.body;
       
       if (!displayName || typeof displayName !== 'string') {
         return res.status(400).json({ message: "Display name is required" });
       }
       
+      if (profileAccentColor !== undefined && (typeof profileAccentColor !== "string" || !/^#[0-9A-Fa-f]{6}$/.test(profileAccentColor))) {
+        return res.status(400).json({ message: "Profile accent color must be a six-digit hex color." });
+      }
+
       // Update user profile
       const user = await storage.updateUserProfile(userId, {
         displayName,
         status,
         statusMessage,
         aboutMe,
-        theme
+        theme,
+        profileAccentColor
       });
       
       res.json(user);
