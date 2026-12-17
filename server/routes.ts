@@ -826,7 +826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/user/profile", isAuthenticated, async (req, res) => {
     try {
       const userId = req.user!.id;
-      const { displayName, status, statusMessage, theme } = req.body;
+      const { displayName, status, statusMessage, aboutMe, theme } = req.body;
       
       if (!displayName || typeof displayName !== 'string') {
         return res.status(400).json({ message: "Display name is required" });
@@ -837,6 +837,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         displayName,
         status,
         statusMessage,
+        aboutMe,
         theme
       });
       
