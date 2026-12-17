@@ -109,7 +109,7 @@ export default function InvitePage() {
 
   if (authLoading || isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-screen bg-[#e7e7e7] dark:bg-[#17191d]">
         <div className="flex flex-col items-center">
           <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
           <p className="text-lg text-gray-600 dark:text-gray-400">
@@ -121,10 +121,10 @@ export default function InvitePage() {
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-900 p-4">
-      <Card className="w-full max-w-md">
+    <div className="flex items-center justify-center min-h-screen bg-[#e7e7e7] p-4 dark:bg-[#17191d]">
+      <Card className="w-full max-w-md rounded-none border border-[#b7c9d8] bg-white shadow-sm dark:border-[#343b44] dark:bg-[#22262d]">
         <CardHeader>
-          <CardTitle className="text-2xl">Room Invitation</CardTitle>
+          <CardTitle className="text-xl font-bold text-[#245780] dark:text-[#b9d8f2]">Room Invitation</CardTitle>
           <CardDescription>
             {error ? "There was an issue with this invite" : "You've been invited to join a chat room"}
           </CardDescription>
@@ -132,7 +132,7 @@ export default function InvitePage() {
         
         <CardContent>
           {error ? (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 text-red-600 dark:text-red-400">
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-none p-4 text-red-600 dark:text-red-400">
               <p>{error}</p>
               <p className="text-sm mt-2">The invite code may be invalid or expired.</p>
             </div>
@@ -159,7 +159,7 @@ export default function InvitePage() {
         
         <CardFooter className="flex justify-between">
           <Button variant="outline" onClick={() => navigate("/")}>
-            Go Home
+            Return Home
           </Button>
           
           {room && (
