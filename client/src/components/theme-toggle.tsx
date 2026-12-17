@@ -1,20 +1,26 @@
 import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
+import ThemeSelector from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
 import { Sun, Moon } from "lucide-react";
 import { Link } from "wouter";
 
 export default function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   return (
     <Button 
       variant="ghost" 
       size="icon" 
       className="h-8 w-8"
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      type="button"
+      aria-label={mounted && resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+      {mounted && resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       <span className="sr-only">Toggle theme</span>
     </Button>
   );
@@ -40,6 +46,7 @@ export function SiteHeader({ userName, onLogout }: SiteHeaderProps) {
       <div className="flex shrink-0 items-center gap-1.5 text-xs">
         {userName && <span className="hidden lg:inline">Welcome, {userName}</span>}
         <ThemeToggle />
+        <ThemeSelector />
         {onLogout && <button onClick={onLogout} className="border border-white/50 bg-white/10 px-2 py-1 font-bold hover:bg-white/20 sm:px-3">Sign Out</button>}
       </div>
     </header>
