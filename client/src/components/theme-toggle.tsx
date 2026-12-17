@@ -5,27 +5,37 @@ import { Sun, Moon } from "lucide-react";
 import { Link } from "wouter";
 
 export default function ThemeToggle() {
-  const [isDark, setIsDark] = useState(() => localStorage.getItem("chatconnect-theme") === "dark");
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("chatconnect-theme");
+    const initialDark = savedTheme === "dark";
+    setIsDark(initialDark);
+    document.documentElement.classList.toggle("dark", initialDark);
+    document.documentElement.style.colorScheme = initialDark ? "dark" : "light";
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
     document.documentElement.style.colorScheme = isDark ? "dark" : "light";
   }, [isDark]);
 
+  function toggleTheme() {
+    const nextTheme = !isDark;
+    localStorage.setItem("chatconnect-theme", nextTheme ? "dark" : "light");
+    setIsDark(nextTheme);
+  }
+
   return (
-    <Button 
-      variant="ghost" 
-      size="icon" 
+    <Button
+      variant="ghost"
+      size="icon"
       className="h-8 w-8"
       type="button"
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      onClick={() => {
-        const nextTheme = !isDark;
-        localStorage.setItem("chatconnect-theme", nextTheme ? "dark" : "light");
-        setIsDark(nextTheme);
-      }}
+      onClick={toggleTheme}
     >
-      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4 />}
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       <span className="sr-only">Toggle theme</span>
     </Button>
   );
