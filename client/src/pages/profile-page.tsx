@@ -47,6 +47,7 @@ const profileFormSchema = z.object({
   status: z.string().optional(),
   statusMessage: z.string().max(100).optional().nullable(),
   aboutMe: z.string().max(500, { message: "About Me must be 500 characters or fewer." }).optional(),
+  profileAccentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Choose a valid color."),
   avatarUrl: z.string().optional().nullable(),
 });
 
@@ -136,6 +137,7 @@ export default function ProfilePage() {
       status: user?.status || "ONLINE",
       statusMessage: user?.statusMessage || "",
       aboutMe: (user as any)?.aboutMe || "",
+      profileAccentColor: (user as any)?.profileAccentColor || "#337ab7",
       avatarUrl: user?.avatarUrl || "",
     },
   });
@@ -147,6 +149,7 @@ export default function ProfilePage() {
       status: values.status as any,
       statusMessage: values.statusMessage || undefined,
       aboutMe: values.aboutMe || "",
+      profileAccentColor: values.profileAccentColor,
     };
 
     profileMutation.mutate(profileData);
@@ -394,7 +397,7 @@ export default function ProfilePage() {
         {/* Right column - Profile details */}
         <div className="md:col-span-5">
           <Card>
-            <CardHeader>
+            <CardHeader style={{ borderTop: `4px solid ${displayedUser?.profileAccentColor || "#337ab7"}` }}>
               <CardTitle>Profile Information</CardTitle>
               <CardDescription>
                 {isOwnProfile ? (isEditMode ? "Customize how others see you" : "Your profile details") : `About ${displayedUser?.displayName || 'User'}`}
@@ -459,6 +462,24 @@ export default function ProfilePage() {
                               value={field.value || ""}
                             />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="profileAccentColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Profile Accent Color</FormLabel>
+                          <FormControl>
+                            <div className="flex items-center gap-3">
+                              <Input type="color" value={field.value || "#337ab7"} onChange={field.onChange} className="h-10 w-16 cursor-pointer p-1" aria-label="Choose profile accent color" />
+                              <span className="text-sm text-muted-foreground">{field.value || "#337ab7"}</span>
+                            </div>
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">This color changes your profile only, not the website theme.</p>
                           <FormMessage />
                         </FormItem>
                       )}
