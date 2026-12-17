@@ -66,6 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return await res.json();
     },
     onSuccess: (userData: Omit<SelectUser, "password">) => {
+      localStorage.setItem("chatconnect-theme", "dark");
+      document.documentElement.classList.add("dark");
+      document.documentElement.style.colorScheme = "dark";
       queryClient.setQueryData(["/api/user"], userData);
       toast({
         title: "Account created",
