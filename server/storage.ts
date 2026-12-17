@@ -173,6 +173,7 @@ export class MemStorage implements IStorage {
     theme?: ThemeOption;
     aboutMe?: string;
     profileAccentColor?: string;
+    friendsListPublic?: boolean;
   }): Promise<User> {
     const user = this.users.get(userId);
     if (!user) {
