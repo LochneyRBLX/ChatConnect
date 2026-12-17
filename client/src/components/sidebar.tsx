@@ -60,16 +60,16 @@ export default function Sidebar({
   };
 
   return (
-    <div className="w-64 flex flex-col h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
+    <div className="w-64 flex flex-col h-full bg-[#f7f7f7] dark:bg-[#20242a] border-r border-[#b8b8b8] dark:border-[#343b44]">
       {/* Logo and App name */}
-      <div className="px-4 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+      <div className="px-3 py-3 border-b border-[#174f82] bg-[#286090] text-white flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center text-white">
+          <div className="w-8 h-8 bg-white/15 border border-white/40 rounded-sm flex items-center justify-center text-white">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
           </div>
-          <h1 className="text-xl font-semibold">ChillZone</h1>
+          <h1 className="text-lg font-black tracking-tight">ChatConnect</h1>
         </div>
         <div className="flex items-center space-x-1">
           <ThemeToggle />
@@ -78,9 +78,9 @@ export default function Sidebar({
       </div>
 
       {/* User Profile */}
-      <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="p-3 border-b border-[#c7c7c7] dark:border-[#343b44]">
         <div className="flex flex-col space-y-3">
-          <Link href="/profile" className="flex items-center space-x-3 group relative bg-gray-100 dark:bg-gray-700/50 p-2 rounded-lg hover:bg-primary-50 dark:hover:bg-primary-900/20">
+          <Link href="/profile" className="flex items-center space-x-3 group relative bg-white dark:bg-[#292e36] border border-[#d0d0d0] dark:border-[#414751] p-2 rounded-sm hover:bg-[#edf5fb] dark:hover:bg-[#303b47]">
             <div className="relative">
               <UserAvatar username={currentUser.displayName} avatarUrl={currentUser.avatarUrl} />
               <div className={`absolute bottom-0 right-0 w-3 h-3 ${
@@ -114,7 +114,7 @@ export default function Sidebar({
                 )}
               </p>
             </div>
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/5 dark:bg-white/5 rounded-lg transition-opacity">
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/5 dark:bg-white/5 rounded-sm transition-opacity">
               <span className="text-xs font-medium text-primary">Edit Profile</span>
             </div>
           </Link>
@@ -123,7 +123,7 @@ export default function Sidebar({
       </div>
 
       {/* Home button */}
-      <div className="border-b border-gray-200 dark:border-gray-700 py-2 px-3">
+      <div className="border-b border-[#c7c7c7] dark:border-[#343b44] py-2 px-3">
         <Link href="/">
           <Button 
             variant="ghost" 
@@ -136,7 +136,7 @@ export default function Sidebar({
       </div>
       
       {/* Tab title */}
-      <div className="border-b border-gray-200 dark:border-gray-700 py-2 px-4">
+      <div className="border-b border-[#c7c7c7] bg-[#e9e9e9] dark:border-[#343b44] dark:bg-[#292e36] py-2 px-4">
         <h2 className="text-lg font-semibold">
           {activeTab === 'rooms' ? 'Rooms' : 
            activeTab === 'direct' ? 'Messages' : 
@@ -173,10 +173,10 @@ export default function Sidebar({
                   <Link key={room.id} href={`/room/${room.id}`}>
                     <div 
                       className={`
-                        group rounded-lg px-3 py-2 flex items-center space-x-3 cursor-pointer
+                        group rounded-sm border border-transparent px-2 py-2 flex items-center space-x-3 cursor-pointer
                         ${isActive 
                           ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400' 
-                          : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'}
+                          : 'hover:bg-[#eaf2f8] dark:hover:bg-[#2b3540]'}
                       `}
                     >
                       <div className="relative flex-shrink-0">
@@ -254,10 +254,10 @@ export default function Sidebar({
                   <Link key={conversation.userId} href={`/dm/${conversation.userId}`}>
                     <div 
                       className={`
-                        group rounded-lg px-3 py-2 flex items-center space-x-3 cursor-pointer
+                        group rounded-sm border border-transparent px-2 py-2 flex items-center space-x-3 cursor-pointer
                         ${isActive 
                           ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400' 
-                          : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'}
+                          : 'hover:bg-[#eaf2f8] dark:hover:bg-[#2b3540]'}
                       `}
                     >
                       <div className="relative flex-shrink-0">
@@ -304,7 +304,7 @@ export default function Sidebar({
               <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Friends</div>
             </div>
             <Link href="/friends">
-              <div className="rounded-lg px-3 py-2 flex items-center space-x-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50">
+              <div className="rounded-sm px-3 py-2 flex items-center space-x-3 cursor-pointer hover:bg-[#eaf2f8] dark:hover:bg-[#2b3540]">
                 <div className="w-9 h-9 rounded-full bg-primary-100 dark:bg-primary-900 text-primary-600 dark:text-primary-300 flex items-center justify-center">
                   <UserPlus className="h-5 w-5" />
                 </div>
@@ -321,7 +321,7 @@ export default function Sidebar({
       </ScrollArea>
 
       {/* Bottom Tab Navigation */}
-      <div className="border-t border-gray-200 dark:border-gray-700">
+      <div className="border-t border-[#c7c7c7] dark:border-[#343b44]">
         <div className="grid grid-cols-4 w-full">
           <button 
             className={`py-3 flex flex-col items-center justify-center space-y-1 text-xs font-medium transition-colors ${
@@ -369,7 +369,7 @@ export default function Sidebar({
       </div>
       
       {/* Action buttons */}
-      <div className="p-3 space-y-2">
+      <div className="p-3 space-y-2 bg-[#eeeeee] dark:bg-[#252a31]">
         {activeTab === 'rooms' && (
           <>
             <Button 
