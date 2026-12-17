@@ -627,6 +627,7 @@ export class MemStorage implements IStorage {
       createdAt,
       isSystemMessage: insertMessage.isSystemMessage ?? false,
       edited: false,
+      isForwarded: insertMessage.isForwarded ?? false,
       attachmentId: insertMessage.attachmentId || null,
       replyToId: insertMessage.replyToId || null
     };
@@ -773,6 +774,7 @@ export class MemStorage implements IStorage {
       createdAt,
       isRead: false,
       edited: false,
+      isForwarded: insertMessage.isForwarded ?? false,
       attachmentId
     };
     
