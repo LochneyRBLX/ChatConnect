@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
-import { Room, User, RoomWithDetails } from "@shared/schema";
+import { Room, User } from "@shared/schema";
 import { useEffect } from "react";
 import { Loader2, ArrowLeft, Shield, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,27 +19,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 export default function ChatRoomPage() {
   const { id } = useParams<{ id: string }>();
   const [, navigate] = useLocation();
-  const { user, logoutMutation } = useAuth();
+  const { user } = useAuth();
   const { joinRoom, leaveRoom, activeMembers } = useSocket();
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showMobileMembers, setShowMobileMembers] = useState(false);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   
   const roomId = parseInt(id);
-
-  const {
-    data: roomsData = [],
-    isLoading: roomsLoading,
-  } = useQuery<Room[]>({
-    queryKey: ["/api/rooms"],
-  });
-  
-  // Convert Room[] to RoomWithDetails[] for sidebar compatibility
-  const rooms: RoomWithDetails[] = roomsData.map(room => ({
-    ...room,
-    memberCount: 0,
-    unreadCount: 0
-  }));
 
   const {
     data: room,
@@ -68,10 +54,7 @@ export default function ChatRoomPage() {
     navigate("/");
   };
 
-  const handleLogout = () => {
-    leaveRoom();
-    logoutMutation.mutate();
-  };
+
 
   if (isLoading || roomsLoading) {
     return (
