@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfileUpdate } from "@/hooks/use-profile";
 import { Redirect, Link, useParams } from "wouter";
 import { ProfileUpdateData } from "@/hooks/use-profile";
-import { USER_STATUS, THEME_OPTIONS } from "@shared/schema";
+import { USER_STATUS } from "@shared/schema";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -18,13 +18,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Card,
   CardContent,
@@ -47,7 +40,7 @@ const profileFormSchema = z.object({
     .max(50, { message: "Display name must be less than 50 characters." }),
   status: z.string().optional(),
   statusMessage: z.string().max(100).optional().nullable(),
-  theme: z.string().optional(),
+  aboutMe: z.string().max(500, { message: "About Me must be 500 characters or fewer." }).optional(),
   avatarUrl: z.string().optional().nullable(),
 });
 
@@ -136,7 +129,7 @@ export default function ProfilePage() {
       displayName: user?.displayName || "",
       status: user?.status || "ONLINE",
       statusMessage: user?.statusMessage || "",
-      theme: user?.theme || THEME_OPTIONS.DEFAULT,
+      aboutMe: (user as any)?.aboutMe || "",
       avatarUrl: user?.avatarUrl || "",
     },
   });
@@ -147,7 +140,7 @@ export default function ProfilePage() {
       displayName: values.displayName,
       status: values.status as any,
       statusMessage: values.statusMessage || undefined,
-      theme: values.theme as any,
+      aboutMe: values.aboutMe || "",
     };
 
     profileMutation.mutate(profileData);
@@ -296,6 +289,13 @@ export default function ProfilePage() {
                   </div>
                 )}
                 
+                {(displayedUser as any)?.aboutMe && (
+                  <div className="mt-4 w-full border-t border-gray-200 pt-4 text-left dark:border-gray-700">
+                    <h3 className="mb-2 text-sm font-bold">About Me</h3>
+                    <p className="whitespace-pre-wrap text-sm text-muted-foreground">{(displayedUser as any).aboutMe}</p>
+                  </div>
+                )}
+
                 {isOwnProfile && !isEditMode && (
                   <div className="mt-4">
                     <Button 
@@ -460,27 +460,19 @@ export default function ProfilePage() {
 
                     <FormField
                       control={form.control}
-                      name="theme"
+                      name="aboutMe"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Theme</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select your preferred theme" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {Object.entries(THEME_OPTIONS).map(([key, value]) => (
-                                <SelectItem key={value} value={value}>
-                                  {value === "default" ? "Default" : value === "dark" ? "Dark neutral" : value === "light" ? "Light neutral" : value.charAt(0).toUpperCase() + value.slice(1)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormLabel>About Me</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Tell people a little about yourself..."
+                              className="min-h-28 resize-y"
+                              maxLength={500}
+                              {...field}
+                              value={field.value || ""}
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
