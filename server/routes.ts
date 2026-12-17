@@ -167,8 +167,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Don't send password hash to client
       const { password, ...userWithoutPassword } = user;
-      
-      res.json(userWithoutPassword);
+      const friendships = await storage.getFriends(userId);
+      const acceptedFriends = friendships.filter((item: any) => item.status === "accepted");
+      const canSeeFriends = userId === req.user!.id || user.friendsListPublic !== false;
+      const badges = [
+        { id: "member", name: "Member", description: "Joined ChatConnect." },
+        ...(acceptedFriends.length >= 1 ? [{ id: "first-friend", name: "First Friend", description: "Made your first friend." }] : []),
+        ...(acceptedFriends.length >= 5 ? [{ id: "social-circle", name: "Social Circle", description: "Reached five friends." }] : []),
+        ...(Boolean(user.aboutMe && user.avatarUrl) ? [{ id: "profile-complete", name: "Profile Builder", description: "Added an avatar and About Me." }] : [])
+      ];
+      res.json({
+        ...userWithoutPassword,
+        badges,
+        friends: canSeeFriends ? acceptedFriends.map((item: any) => item.friend) : null,
+        friendsHidden: !canSeeFriends
+      });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
