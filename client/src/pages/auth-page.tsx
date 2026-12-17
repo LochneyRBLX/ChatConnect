@@ -147,7 +147,7 @@ export default function AuthPage() {
 
                   <Button
                     type="submit"
-                    className="w-full"
+                    className="w-full rounded-none border border-[#477ca8] bg-[#337ab7] font-bold text-white hover:bg-[#286090] hover:text-white"
                     disabled={loginMutation.isPending}
                   >
                     {loginMutation.isPending ? "Logging in..." : "Login"}
@@ -197,7 +197,7 @@ export default function AuthPage() {
 
                   <Button
                     type="submit"
-                    className="w-full"
+                    className="w-full rounded-none border border-[#477ca8] bg-[#337ab7] font-bold text-white hover:bg-[#286090] hover:text-white"
                     disabled={registerMutation.isPending}
                   >
                     {registerMutation.isPending ? "Creating Account..." : "Create Account"}
