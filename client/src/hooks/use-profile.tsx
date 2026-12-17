@@ -9,6 +9,7 @@ export interface ProfileUpdateData {
   statusMessage?: string;
   aboutMe?: string;
   profileAccentColor?: string;
+  friendsListPublic?: boolean;
 }
 
 export interface AvatarUpdateData {
