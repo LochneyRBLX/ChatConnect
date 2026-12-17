@@ -72,7 +72,14 @@ export default function ThemeSelector() {
   const { toast } = useToast();
   const [theme, setTheme] = useState<ThemeOption>((user?.theme as ThemeOption) || THEME_OPTIONS.DEFAULT);
 
-  // Apply theme to the document
+  // Keep the picker in sync with the saved account preference.
+  useEffect(() => {
+    if (user?.theme && Object.values(THEME_OPTIONS).includes(user.theme as ThemeOption)) {
+      setTheme(user.theme as ThemeOption);
+    }
+  }, [user?.theme]);
+
+  // Apply theme globally so it remains active while navigating.
   useEffect(() => {
     if (!theme) return;
     
