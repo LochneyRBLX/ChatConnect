@@ -8,7 +8,6 @@ import { Loader2, ArrowLeft, Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import Sidebar from "@/components/sidebar";
 import UserAvatar from "@/components/user-avatar";
 import MessageItem from "@/components/message-item";
 import EmojiPicker from "@/components/emoji-picker";
@@ -207,24 +206,12 @@ export default function DirectMessagePage() {
         />
       )}
       
-      <div className="sidebar-content-layout">
-        {/* Sidebar for all screens */}
-        <div className="block">
-          <Sidebar
-            rooms={rooms}
-            onCreateRoom={() => {}}
-            onJoinRoom={() => {}}
-            currentUser={currentUser!}
-            onLogout={() => logoutMutation.mutate()}
-            activeDmUserId={userId ? parseInt(userId) : undefined}
-            onStartDirectMessage={() => setShowStartDmModal(true)}
-          />
-        </div>
-        
+      <div className="min-h-screen bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
         {/* Main content */}
-        <main className="content-area bg-gray-50 dark:bg-gray-900">
+        <main className="flex min-h-screen w-full flex-col bg-[#e7e7e7] dark:bg-[#17191d]">
+          <header className="sticky top-0 z-30 flex h-11 shrink-0 items-center justify-between border-b border-[#174f82] bg-[#286090] px-5 text-white shadow-sm"><div className="flex items-center gap-5"><button onClick={() => navigate("/")} className="text-lg font-black tracking-tight">CHATCONNECT</button><nav className="hidden items-center gap-4 text-xs font-bold sm:flex"><a href="/" className="opacity-80 hover:opacity-100">HOME</a><a href="/friends" className="opacity-80 hover:opacity-100">FRIENDS</a><a href="/profile" className="opacity-80 hover:opacity-100">PROFILE</a></nav></div><span className="text-xs">COMMUNITY</span></header>
           {/* Header */}
-          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 flex items-center flex-shrink-0">
+          <header className="bg-white dark:bg-[#22262d] border-b border-[#c4c4c4] dark:border-[#343b44] py-2 px-4 flex items-center flex-shrink-0">
             <Button 
               variant="ghost" 
               size="icon" 
@@ -254,7 +241,7 @@ export default function DirectMessagePage() {
                 </div>
                 <div>
                   <p className="font-medium">{otherUser?.displayName}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-[#777] dark:text-[#aaa]">
                     {otherUser?.statusMessage || (
                       <>
                         <span className={`inline-block w-2 h-2 ${
