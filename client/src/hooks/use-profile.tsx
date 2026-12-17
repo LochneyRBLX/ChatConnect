@@ -8,6 +8,7 @@ export interface ProfileUpdateData {
   status?: UserStatus;
   statusMessage?: string;
   aboutMe?: string;
+  profileAccentColor?: string;
 }
 
 export interface AvatarUpdateData {
