@@ -2,7 +2,6 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Sun, Moon } from "lucide-react";
 import { Link } from "wouter";
-import ThemeSelector from "@/components/theme-selector";
 
 export default function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -41,7 +40,6 @@ export function SiteHeader({ userName, onLogout }: SiteHeaderProps) {
       <div className="flex shrink-0 items-center gap-1.5 text-xs">
         {userName && <span className="hidden lg:inline">Welcome, {userName}</span>}
         <ThemeToggle />
-        <ThemeSelector />
         {onLogout && <button onClick={onLogout} className="border border-white/50 bg-white/10 px-2 py-1 font-bold hover:bg-white/20 sm:px-3">Sign Out</button>}
       </div>
     </header>
