@@ -621,3 +621,48 @@ main .shadow,main .shadow-sm {box-shadow:0 1px 3px rgba(15,23,42,.06)}
  .chat-messages {padding:14px 10px}
  .chat-input {padding:10px}
 }
+
+
+/* Shared classic-style navigation and live accent theming */
+.site-topbar {
+  background: hsl(var(--primary));
+  border-bottom: 1px solid hsl(var(--ring));
+  color: hsl(var(--primary-foreground));
+}
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  opacity: .86;
+  transition: opacity .12s ease, border-color .12s ease;
+}
+.site-nav-link:hover,
+.site-nav-link:focus-visible {
+  opacity: 1;
+  border-bottom-color: currentColor;
+}
+.site-topbar button {
+  color: inherit;
+}
+.site-topbar button:hover {
+  background: rgba(255,255,255,.16);
+}
+main .site-panel-heading {
+  background: hsl(var(--accent)) !important;
+  color: hsl(var(--accent-foreground)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+main .site-primary-button {
+  background: hsl(var(--primary)) !important;
+  border-color: hsl(var(--ring)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+main .site-primary-button:hover {
+  filter: brightness(.94);
+}
+main a.text-\\[\\#286090\\],
+main a.text-\\[\\#245780\\],
+main button.text-\\[\\#286090\\] {
+  color: hsl(var(--primary)) !important;
+}
