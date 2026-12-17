@@ -5,25 +5,19 @@ import { Sun, Moon } from "lucide-react";
 import { Link } from "wouter";
 
 export default function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(
+    () => localStorage.getItem("chatconnect-theme") === "dark"
+  );
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("chatconnect-theme");
-    const initialDark = savedTheme === "dark";
-    setIsDark(initialDark);
-    document.documentElement.classList.toggle("dark", initialDark);
-    document.documentElement.style.colorScheme = initialDark ? "dark" : "light";
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark);
-    document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+    const root = document.documentElement;
+    root.classList.toggle("dark", isDark);
+    root.style.colorScheme = isDark ? "dark" : "light";
+    localStorage.setItem("chatconnect-theme", isDark ? "dark" : "light");
   }, [isDark]);
 
   function toggleTheme() {
-    const nextTheme = !isDark;
-    localStorage.setItem("chatconnect-theme", nextTheme ? "dark" : "light");
-    setIsDark(nextTheme);
+    setIsDark((current) => !current);
   }
 
   return (
