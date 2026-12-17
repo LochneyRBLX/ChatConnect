@@ -542,3 +542,84 @@ button, [role="button"] {
 ::selection {
   background: hsl(var(--primary) / 0.2);
 }
+
+
+/* ChatConnect interface refresh: compact classic-web workspace */
+:root {
+  --background:210 24% 97%; --foreground:215 28% 17%;
+  --card:0 0% 100%; --card-foreground:215 28% 17%;
+  --popover:0 0% 100%; --popover-foreground:215 28% 17%;
+  --muted:210 20% 93%; --muted-foreground:215 12% 46%;
+  --secondary:210 22% 93%; --secondary-foreground:215 28% 20%;
+  --border:214 20% 85%; --input:214 20% 82%; --radius:.45rem;
+}
+.dark {
+  --background:222 22% 10%; --foreground:214 22% 91%;
+  --card:222 20% 13%; --card-foreground:214 22% 91%;
+  --popover:222 20% 13%; --popover-foreground:214 22% 91%;
+  --muted:220 17% 17%; --muted-foreground:215 12% 65%;
+  --secondary:220 17% 18%; --secondary-foreground:214 22% 91%;
+  --border:220 16% 23%; --input:220 16% 25%;
+}
+html,body,#root {font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body {letter-spacing:-.01em}
+button,input,textarea,select {font:inherit;-webkit-tap-highlight-color:transparent}
+a {color:inherit;text-decoration:none}
+:focus-visible {outline:2px solid hsl(var(--ring));outline-offset:2px}
+.app-container,.sidebar-content-layout {background:hsl(var(--background))}
+.sidebar-content-layout>.block {flex:0 0 272px;min-width:0}
+.sidebar-content-layout>.block>div,.w-64.flex.flex-col.h-full {
+ width:272px;background:hsl(var(--card));color:hsl(var(--card-foreground));
+ border-right:1px solid hsl(var(--border));box-shadow:1px 0 0 rgba(15,23,42,.025)
+}
+.sidebar-content-layout>.block>div>div:first-child,.w-64.flex.flex-col.h-full>div:first-child {
+ min-height:64px;padding:13px 16px;
+ background:linear-gradient(180deg,hsl(var(--card)),hsl(var(--muted)) 180%);
+ border-bottom:1px solid hsl(var(--border))
+}
+.sidebar-content-layout>.block>div>div:first-child h1,.w-64.flex.flex-col.h-full>div:first-child h1 {
+ font-size:16px;font-weight:750;letter-spacing:-.035em
+}
+.sidebar-content-layout>.block a,.w-64.flex.flex-col.h-full a {border-radius:5px}
+.sidebar-content-layout>.block a:hover,.w-64.flex.flex-col.h-full a:hover {background:hsl(var(--accent)/.72)}
+.sidebar-content-layout>.block .border-b,.w-64.flex.flex-col.h-full .border-b {border-color:hsl(var(--border))}
+.sidebar-content-layout>.block button,.w-64.flex.flex-col.h-full button {border-radius:5px}
+.content-area,main.bg-gray-50,main.dark\\:bg-gray-900 {background:hsl(var(--background))!important}
+.content-area>header,main>header,main>div.bg-white,main>div.dark\\:bg-gray-800 {
+ background:hsl(var(--card))!important;border-color:hsl(var(--border))!important
+}
+.content-area>header {min-height:66px;padding:12px 20px;box-shadow:0 1px 0 rgba(15,23,42,.025)}
+.content-area h2 {letter-spacing:-.025em}
+.content-area .chat-container {background:hsl(var(--background))}
+.chat-messages {padding:22px clamp(16px,3vw,38px);gap:14px}
+.chat-messages-inner {max-width:1050px;margin:0 auto;gap:14px}
+.chat-input {padding:14px clamp(16px,3vw,38px) 18px;background:hsl(var(--card));border-top:1px solid hsl(var(--border))}
+.chat-input>* {max-width:1050px;margin-left:auto;margin-right:auto}
+.chat-messages .rounded-2xl,.chat-messages .rounded-xl {border-radius:7px!important}
+.chat-messages .shadow-sm {box-shadow:0 1px 2px rgba(15,23,42,.045)}
+.chat-messages .bg-white {background:hsl(var(--card))}
+.dark .chat-messages .dark\\:bg-gray-800 {background:hsl(var(--card))}
+.chat-messages .border-gray-200,.chat-messages .dark\\:border-gray-700 {border-color:hsl(var(--border))}
+.chat-messages .text-gray-500,.chat-messages .dark\\:text-gray-400 {color:hsl(var(--muted-foreground))}
+[role="dialog"] {border-color:hsl(var(--border));box-shadow:0 18px 55px rgba(15,23,42,.18)}
+input,textarea,select {border-color:hsl(var(--input));border-radius:5px}
+input:focus,textarea:focus,select:focus {box-shadow:0 0 0 3px hsl(var(--ring)/.13)}
+button {border-radius:5px;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s}
+main .border-dashed {border-color:hsl(var(--border))}
+main .bg-gray-50,main .dark\\:bg-gray-900 {background-color:hsl(var(--background))}
+main .bg-white,main .dark\\:bg-gray-800 {background-color:hsl(var(--card))}
+main .border-gray-200,main .dark\\:border-gray-700 {border-color:hsl(var(--border))}
+main .text-gray-600,main .text-gray-500,main .dark\\:text-gray-400 {color:hsl(var(--muted-foreground))}
+main .rounded-lg {border-radius:6px}
+main .shadow,main .shadow-sm {box-shadow:0 1px 3px rgba(15,23,42,.06)}
+* {scrollbar-color:hsl(var(--muted-foreground)/.35) transparent;scrollbar-width:thin}
+.custom-scrollbar::-webkit-scrollbar {width:7px;height:7px}
+.custom-scrollbar::-webkit-scrollbar-thumb {background:hsl(var(--muted-foreground)/.32);border-radius:8px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+@media(max-width:767px){
+ .sidebar-content-layout>.block {flex-basis:76px}
+ .sidebar-content-layout>.block>div,.w-64.flex.flex-col.h-full {width:76px}
+ .content-area>header {padding:10px 12px}
+ .chat-messages {padding:14px 10px}
+ .chat-input {padding:10px}
+}
