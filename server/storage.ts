@@ -213,7 +213,7 @@ export class MemStorage implements IStorage {
       status: insertUser.status || USER_STATUS.ONLINE,
       statusMessage: insertUser.statusMessage || null,
       aboutMe: insertUser.aboutMe || null,
-      theme: insertUser.theme || 'light',
+      theme: insertUser.theme || 'dark',
       avatarUrl: insertUser.avatarUrl || null
     };
     this.users.set(id, user);
@@ -1303,7 +1303,7 @@ export class DatabaseStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const result = await db.insert(users)
-      .values(insertUser)
+      .values({ ...insertUser, theme: insertUser.theme || 'dark' })
       .returning();
     return result[0];
   }
