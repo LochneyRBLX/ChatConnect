@@ -59,7 +59,7 @@ export const users = pgTable("users", {
   status: text("status").default(USER_STATUS.OFFLINE).notNull(),
   statusMessage: text("status_message"),
   aboutMe: text("about_me"),
-  theme: text("theme").default(THEME_OPTIONS.DEFAULT).notNull(),
+  theme: text("theme").default(THEME_OPTIONS.DARK).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
