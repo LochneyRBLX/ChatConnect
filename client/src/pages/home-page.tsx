@@ -56,10 +56,9 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Sidebar for all screens */}
-      <div className="block">
-        <Sidebar 
+    <div className="flex h-screen overflow-hidden bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
+      <div className="block shrink-0">
+        <Sidebar
           rooms={rooms}
           onCreateRoom={() => setShowCreateModal(true)}
           onJoinRoom={() => setShowJoinModal(true)}
@@ -69,159 +68,108 @@ export default function HomePage() {
         />
       </div>
 
-      {/* Main content */}
-      <main className="flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
-        {/* Mobile header */}
-        <header className="md:hidden bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <div className="w-7 h-7 bg-primary-500 rounded-md flex items-center justify-center text-white">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-              </svg>
-            </div>
-            <h1 className="text-lg font-semibold">ChillZone</h1>
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        <div className="sticky top-0 z-20 flex h-11 items-center justify-between border-b border-[#174f82] bg-[#286090] px-5 text-white shadow-sm">
+          <div className="flex items-center gap-5">
+            <span className="text-lg font-black tracking-tight">CHATCONNECT</span>
+            <nav className="hidden items-center gap-4 text-xs font-bold sm:flex">
+              <Link href="/" className="border-b-2 border-white py-3">HOME</Link>
+              <Link href="/friends" className="py-3 opacity-80 hover:opacity-100">FRIENDS</Link>
+              <Link href="/profile" className="py-3 opacity-80 hover:opacity-100">PROFILE</Link>
+            </nav>
           </div>
-          
-          <div className="flex items-center space-x-2">
-            <ThemeToggle />
-            <Button variant="ghost" size="icon" onClick={handleLogout}>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <polyline points="16 17 21 12 16 7"/>
-                <line x1="21" y1="12" x2="9" y2="12"/>
-              </svg>
-            </Button>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="hidden sm:inline">Welcome, {user?.displayName}</span>
+            <button onClick={handleLogout} className="border border-white/50 bg-white/10 px-3 py-1 font-bold hover:bg-white/20">Sign Out</button>
           </div>
-        </header>
-        
-        {/* Welcome header */}
-        <div className="bg-white dark:bg-gray-800 p-6 border-b border-gray-200 dark:border-gray-700">
-          <h1 className="text-2xl font-bold mb-2">Welcome, {user?.displayName}!</h1>
-          <p className="text-gray-600 dark:text-gray-400">Join a room or create a new one to start chatting.</p>
         </div>
-        
-        {/* Room list */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-32">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <span className="ml-2">Loading your rooms...</span>
+
+        <div className="mx-auto max-w-[1180px] p-4 md:p-6">
+          <div className="mb-4 border border-[#b7c9d8] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
+            <div className="border-b border-[#b7c9d8] bg-[#dceaf5] px-4 py-2 dark:border-[#343b44] dark:bg-[#2b3b4b]">
+              <h1 className="text-base font-bold text-[#245780] dark:text-[#b9d8f2]">Home</h1>
             </div>
-          ) : isError ? (
-            <div className="text-center text-red-500 p-4">
-              Failed to load rooms. Please try again.
-            </div>
-          ) : rooms.length === 0 ? (
-            <div className="text-center p-8 border border-dashed border-gray-300 dark:border-gray-700 rounded-lg">
-              <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full mx-auto flex items-center justify-center mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
+            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-xl font-bold">Welcome back, {user?.displayName}.</h2>
+                <p className="mt-1 text-sm text-[#666] dark:text-[#aaa]">Your conversations, rooms, and people—all in one place.</p>
               </div>
-              <h3 className="text-lg font-medium mb-2">No Rooms Yet</h3>
-              <p className="text-gray-500 dark:text-gray-400 mb-4">
-                Create a new room or join an existing one with an invite code.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2 justify-center">
-                <Button onClick={() => setShowCreateModal(true)}>
-                  <Plus className="mr-2 h-4 w-4" /> Create Room
-                </Button>
-                <Button variant="outline" onClick={() => setShowJoinModal(true)}>
-                  <LinkIcon className="mr-2 h-4 w-4" /> Join via Invite
-                </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setShowCreateModal(true)} className="h-9 rounded-sm border border-[#1b5689] bg-[#337ab7] px-4 text-sm font-bold text-white shadow-sm hover:bg-[#286090]"><Plus className="mr-2 h-4 w-4" /> Create Room</Button>
+                <Button variant="outline" onClick={() => setShowJoinModal(true)} className="h-9 rounded-sm border-[#aaa] bg-[#f7f7f7] px-4 text-sm font-bold text-[#333] hover:bg-[#eee] dark:border-[#555] dark:bg-[#30343b] dark:text-white"><LinkIcon className="mr-2 h-4 w-4" /> Join Room</Button>
+                <Button variant="outline" onClick={() => setShowStartDmModal(true)} className="h-9 rounded-sm border-[#aaa] bg-[#f7f7f7] px-4 text-sm font-bold text-[#333] hover:bg-[#eee] dark:border-[#555] dark:bg-[#30343b] dark:text-white"><MessageSquare className="mr-2 h-4 w-4" /> Message</Button>
               </div>
             </div>
-          ) : (
-            <>
-              <h2 className="text-lg font-semibold px-2 mb-2">Your Rooms</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {rooms.map((room) => (
-                  <Link key={room.id} href={`/room/${room.id}`}>
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md transition-shadow cursor-pointer">
-                      <div className="flex justify-between items-start mb-3">
-                        <h3 className="font-medium text-lg truncate">{room.name}</h3>
-                        {room.unreadCount > 0 && (
-                          <div className="bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-xs font-medium px-2 py-1 rounded-full">
-                            {room.unreadCount}
-                          </div>
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center text-sm text-gray-500 dark:text-gray-400 mb-4">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                          <circle cx="9" cy="7" r="4"/>
-                          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                        <span>{room.memberCount} members</span>
-                      </div>
-                      
-                      <Separator className="mb-3" />
-                      
-                      {room.lastMessage ? (
-                        <div className="flex justify-between items-start">
-                          <div className="flex items-start space-x-2 overflow-hidden">
-                            <UserAvatar username={room.lastMessage.username} size="small" />
-                            <div className="overflow-hidden">
-                              <p className="text-xs font-medium">{room.lastMessage.username}</p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                                {room.lastMessage.content}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="text-xs text-gray-400 flex-shrink-0 mt-1">
-                            {formatTime(new Date(room.lastMessage.createdAt))}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-sm text-gray-400">No messages yet</div>
-                      )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
+            <section className="border border-[#c4c4c4] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
+              <div className="flex items-center justify-between border-b border-[#c4c4c4] bg-[#f1f1f1] px-4 py-2 dark:border-[#343b44] dark:bg-[#2b3038]">
+                <h2 className="text-sm font-bold">Your Rooms</h2>
+                <span className="text-xs text-[#777] dark:text-[#aaa]">{rooms.length} total</span>
+              </div>
+              <div className="p-3">
+                {isLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#777]"><Loader2 className="h-5 w-5 animate-spin" /> Loading rooms...</div>
+                ) : isError ? (
+                  <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">Could not load your rooms. Please try again.</div>
+                ) : rooms.length === 0 ? (
+                  <div className="border border-dashed border-[#bbb] bg-[#fafafa] px-4 py-10 text-center dark:border-[#555] dark:bg-[#1c2026]">
+                    <MessageSquare className="mx-auto mb-3 h-8 w-8 text-[#888]" />
+                    <h3 className="font-bold">No rooms yet</h3>
+                    <p className="mt-1 text-sm text-[#777] dark:text-[#aaa]">Create a room or join one with an invite code to get started.</p>
+                    <div className="mt-4 flex justify-center gap-2">
+                      <Button onClick={() => setShowCreateModal(true)} className="rounded-sm bg-[#337ab7] font-bold text-white hover:bg-[#286090]"><Plus className="mr-2 h-4 w-4" /> Create Room</Button>
+                      <Button variant="outline" onClick={() => setShowJoinModal(true)} className="rounded-sm">Join via Invite</Button>
                     </div>
-                  </Link>
-                ))}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#e5e5e5] dark:divide-[#3a3f47]">
+                    {rooms.map((room) => (
+                      <Link key={room.id} href={`/room/${room.id}`}>
+                        <div className="group flex cursor-pointer items-center gap-3 px-2 py-3 hover:bg-[#f2f7fb] dark:hover:bg-[#2b3540]">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#b9c9d6] bg-[#e5f0f8] text-[#286090] dark:border-[#43566a] dark:bg-[#293b4c] dark:text-[#b9d8f2]"><MessageSquare className="h-5 w-5" /></div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <h3 className="truncate text-sm font-bold text-[#245780] group-hover:underline dark:text-[#b9d8f2]">{room.name}</h3>
+                              {room.unreadCount > 0 && <span className="border border-[#c65a50] bg-[#d9534f] px-1.5 py-0.5 text-[10px] font-bold text-white">{room.unreadCount} NEW</span>}
+                            </div>
+                            <p className="mt-0.5 text-xs text-[#777] dark:text-[#aaa]">{room.memberCount} members · {room.lastMessage ? `${room.lastMessage.username}: ${room.lastMessage.content}` : "No messages yet"}</p>
+                          </div>
+                          <span className="hidden shrink-0 text-[11px] text-[#999] sm:block">{room.lastMessage ? formatTime(new Date(room.lastMessage.createdAt)) : ""}</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
-            </>
-          )}
-        </div>
-        
-        {/* Mobile action buttons */}
-        <div className="md:hidden sticky bottom-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-4 flex gap-2">
-          <Button className="flex-1" onClick={() => setShowCreateModal(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Create Room
-          </Button>
-          <Button variant="outline" className="flex-1" onClick={() => setShowJoinModal(true)}>
-            <LinkIcon className="mr-2 h-4 w-4" /> Join Room
-          </Button>
-          <Button variant="secondary" className="flex-1" onClick={() => setShowStartDmModal(true)}>
-            <MessageSquare className="mr-2 h-4 w-4" /> Message
-          </Button>
+            </section>
+
+            <aside className="space-y-4">
+              <section className="border border-[#c4c4c4] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
+                <h2 className="border-b border-[#c4c4c4] bg-[#f1f1f1] px-4 py-2 text-sm font-bold dark:border-[#343b44] dark:bg-[#2b3038]">Quick Links</h2>
+                <div className="divide-y divide-[#e5e5e5] text-sm dark:divide-[#3a3f47]">
+                  <Link href="/friends" className="block px-4 py-3 font-semibold text-[#286090] hover:bg-[#f2f7fb] hover:underline dark:text-[#b9d8f2] dark:hover:bg-[#2b3540]">Find and manage friends →</Link>
+                  <Link href="/profile" className="block px-4 py-3 font-semibold text-[#286090] hover:bg-[#f2f7fb] hover:underline dark:text-[#b9d8f2] dark:hover:bg-[#2b3540]">Edit your profile →</Link>
+                  <button onClick={() => setShowStartDmModal(true)} className="block w-full px-4 py-3 text-left font-semibold text-[#286090] hover:bg-[#f2f7fb] hover:underline dark:text-[#b9d8f2] dark:hover:bg-[#2b3540]">Start a conversation →</button>
+                </div>
+              </section>
+              <section className="border border-[#c4c4c4] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
+                <h2 className="border-b border-[#c4c4c4] bg-[#f1f1f1] px-4 py-2 text-sm font-bold dark:border-[#343b44] dark:bg-[#2b3038]">Site Notice</h2>
+                <div className="p-4 text-xs leading-5 text-[#666] dark:text-[#aaa]">
+                  <p className="font-bold text-[#444] dark:text-[#ddd]">Keep it simple.</p>
+                  <p className="mt-1">ChatConnect is your place to keep up with rooms and conversations. Be respectful, and keep private information private.</p>
+                </div>
+              </section>
+              <div className="px-1 text-[11px] text-[#888]">CHATCONNECT // COMMUNITY</div>
+            </aside>
+          </div>
         </div>
       </main>
 
-      {showCreateModal && (
-        <CreateRoomModal
-          onClose={() => setShowCreateModal(false)}
-          onSuccess={handleCreateRoomSuccess}
-        />
-      )}
-
-      {showJoinModal && (
-        <JoinRoomModal
-          onClose={() => setShowJoinModal(false)}
-          onSuccess={handleJoinRoomSuccess}
-        />
-      )}
-      
-      {showStartDmModal && (
-        <StartDmModal
-          onClose={() => setShowStartDmModal(false)}
-          onSuccess={(userId) => {
-            setShowStartDmModal(false);
-            navigate(`/dm/${userId}`);
-          }}
-        />
-      )}
+      {showCreateModal && <CreateRoomModal onClose={() => setShowCreateModal(false)} onSuccess={handleCreateRoomSuccess} />}
+      {showJoinModal && <JoinRoomModal onClose={() => setShowJoinModal(false)} onSuccess={handleJoinRoomSuccess} />}
+      {showStartDmModal && <StartDmModal onClose={() => setShowStartDmModal(false)} onSuccess={(userId) => { setShowStartDmModal(false); navigate(`/dm/${userId}`); }} />}
     </div>
   );
 }
