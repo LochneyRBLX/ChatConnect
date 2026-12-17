@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { RoomWithDetails } from "@shared/schema";
+import { RoomWithDetails, DirectConversation } from "@shared/schema";
 import { Link, useLocation } from "wouter";
 import { Loader2, Plus, Link as LinkIcon, MessageSquare } from "lucide-react";
 import { format, isToday, isYesterday } from "date-fns";
@@ -10,9 +10,10 @@ import { Separator } from "@/components/ui/separator";
 import CreateRoomModal from "@/components/create-room-modal";
 import JoinRoomModal from "@/components/join-room-modal";
 import StartDmModal from "@/components/start-dm-modal";
-import Sidebar from "@/components/sidebar";
-import UserAvatar from "@/components/user-avatar";
 import ThemeToggle from "@/components/theme-toggle";
+import ThemeSelector from "@/components/theme-selector";
+import StatusSelector from "@/components/status-selector";
+import UserAvatar from "@/components/user-avatar";
 
 export default function HomePage() {
   const { user, logoutMutation } = useAuth();
@@ -29,6 +30,8 @@ export default function HomePage() {
   } = useQuery<RoomWithDetails[]>({
     queryKey: ["/api/rooms"],
   });
+
+  const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<DirectConversation[]>({ queryKey: ["/api/direct-messages/conversations"] });
 
   const handleLogout = () => {
     logoutMutation.mutate();
@@ -57,17 +60,6 @@ export default function HomePage() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
-      <div className="block shrink-0">
-        <Sidebar
-          rooms={rooms}
-          onCreateRoom={() => setShowCreateModal(true)}
-          onJoinRoom={() => setShowJoinModal(true)}
-          currentUser={user!}
-          onLogout={handleLogout}
-          onStartDirectMessage={() => setShowStartDmModal(true)}
-        />
-      </div>
-
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className="sticky top-0 z-20 flex h-11 items-center justify-between border-b border-[#174f82] bg-[#286090] px-5 text-white shadow-sm">
           <div className="flex items-center gap-5">
@@ -76,15 +68,22 @@ export default function HomePage() {
               <Link href="/" className="border-b-2 border-white py-3">HOME</Link>
               <Link href="/friends" className="py-3 opacity-80 hover:opacity-100">FRIENDS</Link>
               <Link href="/profile" className="py-3 opacity-80 hover:opacity-100">PROFILE</Link>
+              <button onClick={() => setShowStartDmModal(true)} className="py-3 opacity-80 hover:opacity-100">MESSAGES</button>
             </nav>
           </div>
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex items-center gap-2 text-xs">
             <span className="hidden sm:inline">Welcome, {user?.displayName}</span>
+            <ThemeToggle />
+            <ThemeSelector />
             <button onClick={handleLogout} className="border border-white/50 bg-white/10 px-3 py-1 font-bold hover:bg-white/20">Sign Out</button>
           </div>
         </div>
 
         <div className="mx-auto max-w-[1180px] p-4 md:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-[#c4c4c4] bg-white px-3 py-2 dark:border-[#343b44] dark:bg-[#22262d]">
+            <div className="flex items-center gap-2"><UserAvatar username={user?.displayName || "User"} avatarUrl={user?.avatarUrl} size="small" /><div><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[11px] text-[#777] dark:text-[#aaa]">Account & presence</p></div></div>
+            <StatusSelector />
+          </div>
           <div className="mb-4 border border-[#b7c9d8] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
             <div className="border-b border-[#b7c9d8] bg-[#dceaf5] px-4 py-2 dark:border-[#343b44] dark:bg-[#2b3b4b]">
               <h1 className="text-base font-bold text-[#245780] dark:text-[#b9d8f2]">Home</h1>
@@ -142,6 +141,28 @@ export default function HomePage() {
                     ))}
                   </div>
                 )}
+              </div>
+            </section>
+
+            <section className="border border-[#c4c4c4] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
+              <div className="flex items-center justify-between border-b border-[#c4c4c4] bg-[#f1f1f1] px-4 py-2 dark:border-[#343b44] dark:bg-[#2b3038]">
+                <h2 className="text-sm font-bold">Recent Messages</h2>
+                <button onClick={() => setShowStartDmModal(true)} className="text-xs font-bold text-[#286090] hover:underline dark:text-[#b9d8f2]">+ New message</button>
+              </div>
+              <div className="p-2">
+                {isLoadingConversations ? <div className="py-5 text-center text-xs text-[#888]">Loading conversations...</div> : conversations.length === 0 ? (
+                  <div className="px-3 py-6 text-center text-xs text-[#777] dark:text-[#aaa]">No direct messages yet. Start a conversation with someone.</div>
+                ) : <div className="divide-y divide-[#e5e5e5] dark:divide-[#3a3f47]">
+                  {conversations.slice(0, 8).map((conversation) => (
+                    <Link key={conversation.userId} href={"/dm/" + conversation.userId}>
+                      <div className="flex cursor-pointer items-center gap-2 px-2 py-2 hover:bg-[#f2f7fb] dark:hover:bg-[#2b3540]">
+                        <UserAvatar username={conversation.username} size="small" />
+                        <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-[#245780] dark:text-[#b9d8f2]">{conversation.displayName}</p><p className="truncate text-[11px] text-[#777] dark:text-[#aaa]">{conversation.lastMessage ? (conversation.lastMessage.senderId === user?.id ? "You: " : "") + conversation.lastMessage.content : "No messages yet"}</p></div>
+                        {conversation.unreadCount > 0 && <span className="bg-[#d9534f] px-1.5 py-0.5 text-[10px] font-bold text-white">{conversation.unreadCount}</span>}
+                      </div>
+                    </Link>
+                  ))}
+                </div>}
               </div>
             </section>
 
