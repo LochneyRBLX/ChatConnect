@@ -66,18 +66,18 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row overflow-auto bg-background">
+    <div className="min-h-screen w-full flex flex-col md:flex-row overflow-auto bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
       {/* Hero section */}
-      <div className="w-full md:w-1/2 bg-card text-card-foreground p-8 flex items-center justify-center min-h-screen">
+      <div className="w-full md:w-1/2 border-b border-[#b7c9d8] bg-[#dceaf5] p-8 flex items-center justify-center min-h-screen dark:border-[#343b44] dark:bg-[#26394a]">
         <div className="max-w-md mx-auto text-center py-8">
-          <div className="mb-6 inline-block p-4 bg-primary/10 rounded-full text-primary">
+          <div className="mb-6 inline-block border border-[#9bb8cf] bg-white p-4 text-[#286090] dark:border-[#43566a] dark:bg-[#22262d] dark:text-[#b9d8f2]">
             <MessageSquareText className="h-12 w-12" />
           </div>
-          <h1 className="text-4xl font-bold mb-4">ChillZone</h1>
+          <h1 className="text-3xl font-black mb-4 text-[#245780] dark:text-[#b9d8f2]">ChatConnect</h1>
           <p className="text-xl mb-6">
             Connect with friends and colleagues in private chatrooms. Create your own room or join existing ones with invite codes.
           </p>
-          <div className="space-y-4 text-left bg-muted/50 p-6 rounded-lg">
+          <div className="space-y-4 text-left border border-[#b7c9d8] bg-white p-5 dark:border-[#43566a] dark:bg-[#22262d]">
             <h3 className="text-lg font-medium">Features:</h3>
             <ul className="space-y-2">
               <li className="flex items-center gap-2">
@@ -102,17 +102,17 @@ export default function AuthPage() {
       </div>
 
       {/* Auth forms */}
-      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen bg-background">
-        <Card className="w-full max-w-md">
+      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen bg-[#e7e7e7] dark:bg-[#17191d]">
+        <Card className="w-full max-w-md rounded-none border border-[#b7c9d8] bg-white shadow-sm dark:border-[#343b44] dark:bg-[#22262d]">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center">Welcome to ChillZone</CardTitle>
+            <CardTitle className="text-xl font-bold text-center text-[#245780] dark:text-[#b9d8f2]">Welcome to ChillZone</CardTitle>
             <CardDescription className="text-center">
               Sign in or create an account to get started
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-6">
+            <Tabs defaultValue="login" className="w-full rounded-sm bg-[#337ab7] font-bold text-white hover:bg-[#286090]">
+              <TabsList className="grid w-full grid-cols-2 mb-6 rounded-none bg-[#eee] dark:bg-[#30343b]">
                 <TabsTrigger value="login">Login</TabsTrigger>
                 <TabsTrigger value="register">Register</TabsTrigger>
               </TabsList>
