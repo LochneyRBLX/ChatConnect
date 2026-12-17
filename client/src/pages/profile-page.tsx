@@ -135,7 +135,7 @@ export default function ProfilePage() {
       displayName: user?.displayName || "",
       status: user?.status || "ONLINE",
       statusMessage: user?.statusMessage || "",
-      theme: user?.theme || "DEFAULT",
+      theme: user?.theme || THEME_OPTIONS.DEFAULT,
       avatarUrl: user?.avatarUrl || "",
     },
   });
@@ -471,9 +471,11 @@ export default function ProfilePage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="DEFAULT">Default</SelectItem>
-                              <SelectItem value="DARK">Dark</SelectItem>
-                              <SelectItem value="LIGHT">Light</SelectItem>
+                              {Object.entries(THEME_OPTIONS).map(([key, value]) => (
+                                <SelectItem key={value} value={value}>
+                                  {value === "default" ? "Default" : value === "dark" ? "Dark neutral" : value === "light" ? "Light neutral" : value.charAt(0).toUpperCase() + value.slice(1)}
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
