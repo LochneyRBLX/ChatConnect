@@ -33,6 +33,7 @@ export interface IStorage {
     statusMessage?: string;
     aboutMe?: string;
     theme?: ThemeOption;
+    profileAccentColor?: string;
   }): Promise<User>;
   updateUserAvatar(userId: number, avatarUrl: string): Promise<User>;
   updateUserStatus(userId: number, status?: UserStatus, statusMessage?: string): Promise<User>;
@@ -169,6 +170,8 @@ export class MemStorage implements IStorage {
     status?: UserStatus;
     statusMessage?: string;
     theme?: ThemeOption;
+    aboutMe?: string;
+    profileAccentColor?: string;
   }): Promise<User> {
     const user = this.users.get(userId);
     if (!user) {
@@ -181,7 +184,8 @@ export class MemStorage implements IStorage {
       status: profile.status !== undefined ? profile.status : user.status,
       statusMessage: profile.statusMessage !== undefined ? profile.statusMessage : user.statusMessage,
       aboutMe: profile.aboutMe !== undefined ? profile.aboutMe : user.aboutMe,
-      theme: profile.theme !== undefined ? profile.theme : user.theme
+      theme: profile.theme !== undefined ? profile.theme : user.theme,
+      profileAccentColor: profile.profileAccentColor !== undefined ? profile.profileAccentColor : user.profileAccentColor
     };
     
     this.users.set(userId, updatedUser);
@@ -213,6 +217,7 @@ export class MemStorage implements IStorage {
       status: insertUser.status || USER_STATUS.ONLINE,
       statusMessage: insertUser.statusMessage || null,
       aboutMe: insertUser.aboutMe || null,
+      profileAccentColor: insertUser.profileAccentColor || "#337ab7",
       theme: insertUser.theme || 'dark',
       avatarUrl: insertUser.avatarUrl || null
     };
@@ -1078,6 +1083,8 @@ export class DatabaseStorage implements IStorage {
     status?: UserStatus;
     statusMessage?: string;
     theme?: ThemeOption;
+    aboutMe?: string;
+    profileAccentColor?: string;
   }): Promise<User> {
     const updateData: Partial<User> = { displayName: profile.displayName };
     
@@ -1091,6 +1098,12 @@ export class DatabaseStorage implements IStorage {
     
     if (profile.theme !== undefined) {
       updateData.theme = profile.theme;
+    }
+    if (profile.aboutMe !== undefined) {
+      updateData.aboutMe = profile.aboutMe;
+    }
+    if (profile.profileAccentColor !== undefined) {
+      updateData.profileAccentColor = profile.profileAccentColor;
     }
     
     const [updatedUser] = await db
