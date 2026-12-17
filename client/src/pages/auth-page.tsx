@@ -66,18 +66,18 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row overflow-auto bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
+    <div className="dark min-h-screen w-full flex flex-col md:flex-row overflow-auto bg-[#11151b] text-[#dce5ef]">
       {/* Hero section */}
-      <div className="w-full md:w-1/2 border-b border-[#b7c9d8] bg-[#dceaf5] p-8 flex items-center justify-center min-h-screen dark:border-[#343b44] dark:bg-[#26394a]">
+      <div className="w-full md:w-1/2 border-b border-[#344455] bg-[#17212c] p-8 flex items-center justify-center min-h-screen">
         <div className="max-w-md mx-auto text-center py-8">
-          <div className="mb-6 inline-block border border-[#9bb8cf] bg-white p-4 text-[#286090] dark:border-[#43566a] dark:bg-[#22262d] dark:text-[#b9d8f2]">
+          <div className="mb-6 inline-block border border-[#40566c] bg-[#202d3a] p-4 text-[#8bbce8]">
             <MessageSquareText className="h-12 w-12" />
           </div>
-          <h1 className="text-3xl font-black mb-4 text-[#245780] dark:text-[#b9d8f2]">ChatConnect</h1>
+          <h1 className="text-3xl font-black mb-4 text-[#dceaff]">ChatConnect</h1>
           <p className="text-xl mb-6">
             Connect with friends and colleagues in private chatrooms. Create your own room or join existing ones with invite codes.
           </p>
-          <div className="space-y-4 text-left border border-[#b7c9d8] bg-white p-5 dark:border-[#43566a] dark:bg-[#22262d]">
+          <div className="space-y-4 text-left border border-[#344455] bg-[#202a35] p-5">
             <h3 className="text-lg font-medium">Features:</h3>
             <ul className="space-y-2">
               <li className="flex items-center gap-2">
@@ -102,17 +102,17 @@ export default function AuthPage() {
       </div>
 
       {/* Auth forms */}
-      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen bg-[#e7e7e7] dark:bg-[#17191d]">
-        <Card className="w-full max-w-md rounded-none border border-[#b7c9d8] bg-white shadow-sm dark:border-[#343b44] dark:bg-[#22262d]">
+      <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen bg-[#11151b]">
+        <Card className="w-full max-w-md rounded-none border border-[#344455] bg-[#1b242e] text-[#dce5ef] shadow-lg shadow-black/20">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-xl font-bold text-center text-[#245780] dark:text-[#b9d8f2]">Welcome to ChillZone</CardTitle>
+            <CardTitle className="text-xl font-bold text-center text-[#dceaff]">Welcome to ChillZone</CardTitle>
             <CardDescription className="text-center">
               Sign in or create an account to get started
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="login" className="w-full rounded-sm bg-[#337ab7] font-bold text-white hover:bg-[#286090]">
-              <TabsList className="grid w-full grid-cols-2 mb-6 rounded-none bg-[#eee] dark:bg-[#30343b]">
+            <Tabs defaultValue="login" className="w-full font-bold text-white">
+              <TabsList className="grid w-full grid-cols-2 mb-6 rounded-none border border-[#3a4b5c] bg-[#141b23] p-1">
                 <TabsTrigger value="login">Login</TabsTrigger>
                 <TabsTrigger value="register">Register</TabsTrigger>
               </TabsList>
