@@ -48,6 +48,7 @@ const profileFormSchema = z.object({
   statusMessage: z.string().max(100).optional().nullable(),
   aboutMe: z.string().max(500, { message: "About Me must be 500 characters or fewer." }).optional(),
   profileAccentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Choose a valid color."),
+  friendsListPublic: z.boolean(),
   avatarUrl: z.string().optional().nullable(),
 });
 
@@ -75,16 +76,17 @@ export default function ProfilePage() {
   } = useQuery({
     queryKey: ['/api/users', userId],
     queryFn: async () => {
-      if (!userId || isOwnProfile) return user;
-      const res = await fetch(`/api/users/${userId}`);
+      const profileId = userId || user?.id;
+      if (!profileId) return user;
+      const res = await fetch(`/api/users/${profileId}`);
       if (!res.ok) throw new Error('Failed to load user profile');
       return await res.json();
     },
-    enabled: !!user && !!userId
+    enabled: !!user
   });
   
   // Use the appropriate user data
-  const displayedUser = isOwnProfile ? user : profileUser;
+  const displayedUser = profileUser || user;
   
   // Set avatar preview when user data changes
   useEffect(() => {
@@ -138,6 +140,7 @@ export default function ProfilePage() {
       statusMessage: user?.statusMessage || "",
       aboutMe: (user as any)?.aboutMe || "",
       profileAccentColor: (user as any)?.profileAccentColor || "#337ab7",
+      friendsListPublic: (user as any)?.friendsListPublic ?? true,
       avatarUrl: user?.avatarUrl || "",
     },
   });
@@ -150,6 +153,7 @@ export default function ProfilePage() {
       statusMessage: values.statusMessage || undefined,
       aboutMe: values.aboutMe || "",
       profileAccentColor: values.profileAccentColor,
+      friendsListPublic: values.friendsListPublic,
     };
 
     profileMutation.mutate(profileData);
@@ -485,6 +489,14 @@ export default function ProfilePage() {
                       )}
                     />
 
+                    <div className="rounded border border-border p-3">
+                      <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                        <input type="checkbox" className="h-4 w-4" {...form.register("friendsListPublic")} />
+                        Show my friends list on my profile
+                      </label>
+                      <p className="mt-1 text-xs text-muted-foreground">Turn this off to hide your friends list from other users. You can still see it.</p>
+                    </div>
+
                     <FormField
                       control={form.control}
                       name="aboutMe"
@@ -549,6 +561,40 @@ export default function ProfilePage() {
                     </div>
                   </div>
                   
+                  {(displayedUser as any)?.lastActiveAt && (
+                    <div>
+                      <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Recently Active</h3>
+                      <p className="text-sm">{new Date((displayedUser as any).lastActiveAt).toLocaleString()}</p>
+                    </div>
+                  )}
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-medium text-gray-500 dark:text-gray-400">Badges & Achievements</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {(((displayedUser as any)?.badges || []) as Array<{id:string;name:string;description:string}>).map((badge) => (
+                        <span key={badge.id} title={badge.description} className="rounded border px-2 py-1 text-xs font-semibold" style={{ borderColor: displayedUser?.profileAccentColor || "#337ab7" }}>
+                          {badge.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-medium text-gray-500 dark:text-gray-400">Friends</h3>
+                    {(displayedUser as any)?.friendsHidden ? (
+                      <p className="text-sm text-muted-foreground">This user's friends list is private.</p>
+                    ) : Array.isArray((displayedUser as any)?.friends) ? (
+                      <div className="flex flex-wrap gap-2">
+                        {((displayedUser as any).friends as Array<{id:number;displayName:string}>).map((friend) => (
+                          <Link key={friend.id} href={`/profile/${friend.id}`}>
+                            <span className="cursor-pointer text-sm hover:underline" style={{ color: displayedUser?.profileAccentColor || "#337ab7" }}>{friend.displayName}</span>
+                          </Link>
+                        ))}
+                        {((displayedUser as any).friends as unknown[]).length === 0 && <span className="text-sm text-muted-foreground">No friends to show yet.</span>}
+                      </div>
+                    ) : <p className="text-sm text-muted-foreground">Friends list unavailable.</p>}
+                  </div>
+
                   {displayedUser?.statusMessage && (
                     <div>
                       <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Status Message</h3>
