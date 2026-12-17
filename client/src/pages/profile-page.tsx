@@ -175,7 +175,7 @@ export default function ProfilePage() {
   // Handle user not found
   if (userId && !isOwnProfile && !profileUser) {
     return (
-      <div className="container max-w-2xl py-10">
+      <div className="mx-auto max-w-2xl bg-[#e7e7e7] px-4 py-10 dark:bg-[#17191d]">
         <div className="mb-6">
           <Link href="/">
             <Button variant="ghost" className="mb-4">
@@ -192,7 +192,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="container mx-auto py-6 px-4 max-w-4xl">
+    <div className="mx-auto min-h-screen max-w-[1180px] bg-[#e7e7e7] px-4 py-6 text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
       {/* Header section with back button */}
       <div className="mb-8">
         <Link href="/">
@@ -313,7 +313,7 @@ export default function ProfilePage() {
                   <h3 className="text-sm font-medium text-center mb-2">Change Avatar</h3>
                   
                   {/* File Upload */}
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-4 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-none p-4 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                     <Input 
                       type="file" 
                       id="avatar-upload" 
@@ -504,7 +504,7 @@ export default function ProfilePage() {
               ) : (
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Username</h3>
+                    <h3 className="text-sm font-medium text-[#777] dark:text-[#aaa] mb-1">Username</h3>
                     <p>@{displayedUser?.username}</p>
                   </div>
                   <div>
