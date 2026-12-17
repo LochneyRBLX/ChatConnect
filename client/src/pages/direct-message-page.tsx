@@ -3,7 +3,7 @@ import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useSocket } from "@/hooks/use-socket";
-import { DirectMessageWithUser, User, RoomWithDetails } from "@shared/schema";
+import { DirectMessageWithUser, User } from "@shared/schema";
 import { Loader2, ArrowLeft, Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +18,7 @@ import { format } from "date-fns";
 export default function DirectMessagePage() {
   const { userId } = useParams();
   const [, navigate] = useLocation();
-  const { user: currentUser, logoutMutation } = useAuth();
+  const { user: currentUser } = useAuth();
   const { 
     socket, 
     connected, 
@@ -44,14 +44,6 @@ export default function DirectMessagePage() {
   const [showFileUploader, setShowFileUploader] = useState(false);
   const [showStartDmModal, setShowStartDmModal] = useState(false);
   const [attachmentId, setAttachmentId] = useState<number | null>(null);
-  
-  // Fetch rooms for the sidebar
-  const {
-    data: rooms = [] as RoomWithDetails[],
-    refetch: refetchRooms
-  } = useQuery<RoomWithDetails[]>({
-    queryKey: ["/api/rooms"],
-  });
   
   // Fetch the other user's details
   const {
