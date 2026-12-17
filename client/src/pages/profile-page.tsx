@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/card";
 import { ArrowLeft, Camera, Loader2, Upload, MessageSquare, UserPlus } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
+import { SiteHeader } from "@/components/theme-toggle";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -192,7 +193,9 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-[1180px] bg-[#e7e7e7] px-4 py-6 text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
+    <div className="min-h-screen bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
+      <SiteHeader userName={user?.displayName} />
+      <main className="mx-auto w-full max-w-[1180px] px-4 py-6">
       {/* Header section with back button */}
       <div className="mb-8">
         <Link href="/">
@@ -555,6 +558,7 @@ export default function ProfilePage() {
           </Card>
         </div>
       </div>
+      </main>
     </div>
   );
 }
