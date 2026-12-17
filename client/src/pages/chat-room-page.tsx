@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { useSocket } from "@/hooks/use-socket";
 import { useAuth } from "@/hooks/use-auth";
 import ChatWindow from "@/components/chat-window";
-import Sidebar from "@/components/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import UserAvatar from "@/components/user-avatar";
@@ -95,23 +94,12 @@ export default function ChatRoomPage() {
 
   return (
     <div className="app-container">
-      <div className="sidebar-content-layout">
-        {/* Sidebar for all screens */}
-        <div className="block">
-          <Sidebar 
-            rooms={rooms}
-            onCreateRoom={() => {}}
-            onJoinRoom={() => {}}
-            currentUser={user as Omit<User, "password">}
-            onLogout={handleLogout}
-            activeRoomId={roomId}
-          />
-        </div>
-
+      <div className="min-h-screen bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
         {/* Main content */}
-        <main className="content-area bg-gray-50 dark:bg-gray-900">
+        <main className="flex min-h-screen w-full flex-col bg-[#e7e7e7] dark:bg-[#17191d]">
+          <header className="sticky top-0 z-30 flex h-11 shrink-0 items-center justify-between border-b border-[#174f82] bg-[#286090] px-5 text-white shadow-sm"><div className="flex items-center gap-5"><button onClick={() => navigate("/")} className="text-lg font-black tracking-tight">CHATCONNECT</button><nav className="hidden items-center gap-4 text-xs font-bold sm:flex"><a href="/" className="opacity-80 hover:opacity-100">HOME</a><a href="/friends" className="opacity-80 hover:opacity-100">FRIENDS</a><a href="/profile" className="opacity-80 hover:opacity-100">PROFILE</a></nav></div><span className="text-xs">COMMUNITY</span></header>
           {/* Room header */}
-          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between flex-shrink-0">
+          <header className="bg-white dark:bg-[#22262d] border-b border-[#c4c4c4] dark:border-[#343b44] px-4 py-3 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center space-x-3">
               <div className="flex items-center space-x-2">
                 <Button variant="ghost" size="icon" onClick={handleBackToRooms} title="Back to Home">
@@ -140,7 +128,7 @@ export default function ChatRoomPage() {
                   </Badge>
                 </h2>
                 {room.description && (
-                  <p className="text-sm text-gray-500 dark:text-gray-400 hidden sm:block">
+                  <p className="text-sm text-[#777] dark:text-[#aaa] hidden sm:block">
                     {room.description}
                   </p>
                 )}
