@@ -105,7 +105,7 @@ export default function AuthPage() {
       <div className="w-full md:w-1/2 p-8 flex flex-col items-center justify-center relative min-h-screen bg-[#11151b]">
         <Card className="w-full max-w-md rounded-none border border-[#344455] bg-[#1b242e] text-[#dce5ef] shadow-lg shadow-black/20">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-xl font-bold text-center text-[#dceaff]">Welcome to ChillZone</CardTitle>
+            <CardTitle className="text-xl font-bold text-center text-[#dceaff]">Welcome to ChatConnect</CardTitle>
             <CardDescription className="text-center">
               Sign in or create an account to get started
             </CardDescription>
