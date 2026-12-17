@@ -1092,8 +1092,9 @@ export class DatabaseStorage implements IStorage {
     theme?: ThemeOption;
     aboutMe?: string;
     profileAccentColor?: string;
+    friendsListPublic?: boolean;
   }): Promise<User> {
-    const updateData: Partial<User> = { displayName: profile.displayName };
+    const updateData: Partial<User> = { displayName: profile.displayName, lastActiveAt: new Date() };
     
     if (profile.status !== undefined) {
       updateData.status = profile.status;
@@ -1111,6 +1112,9 @@ export class DatabaseStorage implements IStorage {
     }
     if (profile.profileAccentColor !== undefined) {
       updateData.profileAccentColor = profile.profileAccentColor;
+    }
+    if (profile.friendsListPublic !== undefined) {
+      updateData.friendsListPublic = profile.friendsListPublic;
     }
     
     const [updatedUser] = await db
