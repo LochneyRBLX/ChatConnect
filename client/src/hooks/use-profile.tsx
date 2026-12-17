@@ -25,6 +25,7 @@ export function useProfileUpdate() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(["/api/user"], data);
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({
         title: "Profile updated",
         description: "Your profile has been updated successfully.",
