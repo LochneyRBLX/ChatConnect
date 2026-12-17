@@ -3,13 +3,19 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfileUpdate } from "@/hooks/use-profile";
 import { Redirect, Link, useParams } from "wouter";
 import { ProfileUpdateData } from "@/hooks/use-profile";
-import { USER_STATUS } from "@shared/schema";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Form,
   FormControl,
