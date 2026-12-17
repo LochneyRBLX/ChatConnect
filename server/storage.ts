@@ -34,6 +34,7 @@ export interface IStorage {
     aboutMe?: string;
     theme?: ThemeOption;
     profileAccentColor?: string;
+    friendsListPublic?: boolean;
   }): Promise<User>;
   updateUserAvatar(userId: number, avatarUrl: string): Promise<User>;
   updateUserStatus(userId: number, status?: UserStatus, statusMessage?: string): Promise<User>;
@@ -185,7 +186,9 @@ export class MemStorage implements IStorage {
       statusMessage: profile.statusMessage !== undefined ? profile.statusMessage : user.statusMessage,
       aboutMe: profile.aboutMe !== undefined ? profile.aboutMe : user.aboutMe,
       theme: profile.theme !== undefined ? profile.theme : user.theme,
-      profileAccentColor: profile.profileAccentColor !== undefined ? profile.profileAccentColor : user.profileAccentColor
+      profileAccentColor: profile.profileAccentColor !== undefined ? profile.profileAccentColor : user.profileAccentColor,
+      friendsListPublic: profile.friendsListPublic !== undefined ? profile.friendsListPublic : user.friendsListPublic,
+      lastActiveAt: new Date()
     };
     
     this.users.set(userId, updatedUser);
@@ -218,6 +221,8 @@ export class MemStorage implements IStorage {
       statusMessage: insertUser.statusMessage || null,
       aboutMe: insertUser.aboutMe || null,
       profileAccentColor: insertUser.profileAccentColor || "#337ab7",
+      friendsListPublic: insertUser.friendsListPublic ?? true,
+      lastActiveAt: new Date(),
       theme: insertUser.theme || 'dark',
       avatarUrl: insertUser.avatarUrl || null
     };
@@ -234,7 +239,8 @@ export class MemStorage implements IStorage {
     const updatedUser: User = {
       ...user,
       status: status || user.status,
-      statusMessage: statusMessage !== undefined ? statusMessage : user.statusMessage
+      statusMessage: statusMessage !== undefined ? statusMessage : user.statusMessage,
+      lastActiveAt: new Date()
     };
     
     this.users.set(userId, updatedUser);
