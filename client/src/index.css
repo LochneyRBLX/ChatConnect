@@ -666,3 +666,34 @@ main a.text-\\[\\#245780\\],
 main button.text-\\[\\#286090\\] {
   color: hsl(var(--primary)) !important;
 }
+
+
+/* Make the selected accent theme recolor the existing legacy utility-based UI too. */
+main [class*="bg-[#dceaf5]"],
+main [class*="bg-[#f1f1f1]"] {
+  background-color: hsl(var(--accent)) !important;
+}
+main [class*="text-[#245780]"],
+main [class*="text-[#286090]"] {
+  color: hsl(var(--primary)) !important;
+}
+main [class*="border-[#b7c9d8]"],
+main [class*="border-[#c4c4c4]"] {
+  border-color: hsl(var(--border)) !important;
+}
+main [class*="bg-[#337ab7]"] {
+  background-color: hsl(var(--primary)) !important;
+  border-color: hsl(var(--ring)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+.site-topbar .site-nav-link:hover {
+  background: rgba(255,255,255,.12);
+}
+@media (max-width: 520px) {
+  .site-topbar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .site-topbar > div:first-child { gap: 8px; }
+  .site-topbar nav { gap: 7px; font-size: 9px; }
+  .site-topbar > div:first-child > a { font-size: 13px; }
+  .site-topbar > div:last-child { gap: 2px; }
+  .site-topbar > div:last-child > button { width: 28px; height: 28px; }
+}
