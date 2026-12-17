@@ -10,8 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import CreateRoomModal from "@/components/create-room-modal";
 import JoinRoomModal from "@/components/join-room-modal";
 import StartDmModal from "@/components/start-dm-modal";
-import ThemeToggle from "@/components/theme-toggle";
-import ThemeSelector from "@/components/theme-selector";
+import { SiteHeader } from "@/components/theme-toggle";
 import StatusSelector from "@/components/status-selector";
 import UserAvatar from "@/components/user-avatar";
 
@@ -61,23 +60,7 @@ export default function HomePage() {
   return (
     <div className="flex h-screen overflow-hidden bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
       <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="sticky top-0 z-20 flex h-11 items-center justify-between border-b border-[#174f82] bg-[#286090] px-5 text-white shadow-sm">
-          <div className="flex items-center gap-5">
-            <span className="text-lg font-black tracking-tight">CHATCONNECT</span>
-            <nav className="hidden items-center gap-4 text-xs font-bold sm:flex">
-              <Link href="/" className="border-b-2 border-white py-3">HOME</Link>
-              <Link href="/friends" className="py-3 opacity-80 hover:opacity-100">FRIENDS</Link>
-              <Link href="/profile" className="py-3 opacity-80 hover:opacity-100">PROFILE</Link>
-              <button onClick={() => setShowStartDmModal(true)} className="py-3 opacity-80 hover:opacity-100">MESSAGES</button>
-            </nav>
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <span className="hidden sm:inline">Welcome, {user?.displayName}</span>
-            <ThemeToggle />
-            <ThemeSelector />
-            <button onClick={handleLogout} className="border border-white/50 bg-white/10 px-3 py-1 font-bold hover:bg-white/20">Sign Out</button>
-          </div>
-        </div>
+        <SiteHeader userName={user?.displayName} onLogout={handleLogout} />
 
         <div className="mx-auto max-w-[1180px] p-4 md:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-[#c4c4c4] bg-white px-3 py-2 dark:border-[#343b44] dark:bg-[#22262d]">
@@ -144,7 +127,7 @@ export default function HomePage() {
               </div>
             </section>
 
-            <section className="border border-[#c4c4c4] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
+            <section id="recent-messages" className="border border-[#c4c4c4] bg-white dark:border-[#343b44] dark:bg-[#22262d]">
               <div className="flex items-center justify-between border-b border-[#c4c4c4] bg-[#f1f1f1] px-4 py-2 dark:border-[#343b44] dark:bg-[#2b3038]">
                 <h2 className="text-sm font-bold">Recent Messages</h2>
                 <button onClick={() => setShowStartDmModal(true)} className="text-xs font-bold text-[#286090] hover:underline dark:text-[#b9d8f2]">+ New message</button>
