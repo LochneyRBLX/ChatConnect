@@ -1,6 +1,8 @@
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Sun, Moon } from "lucide-react";
+import { Link } from "wouter";
+import ThemeSelector from "@/components/theme-selector";
 
 export default function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -18,9 +20,6 @@ export default function ThemeToggle() {
     </Button>
   );
 }
-
-import { Link } from "wouter";
-import ThemeSelector from "@/components/theme-selector";
 
 interface SiteHeaderProps {
   userName?: string;
