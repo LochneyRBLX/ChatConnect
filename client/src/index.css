@@ -714,3 +714,13 @@ html[data-corners="soft"] { --radius: .65rem; }
 html[data-corners="soft"] button,
 html[data-corners="soft"] input,
 html[data-corners="soft"] textarea { border-radius: .5rem; }
+
+
+/* Keep every shared navigation destination visible on narrow screens. */
+@media (max-width: 640px) {
+  .site-topbar { align-items: center; }
+  .site-topbar > div:first-child { flex: 1 1 100%; width: 100%; }
+  .site-topbar nav { flex: 1 1 auto; justify-content: flex-start; overflow: visible; }
+  .site-topbar > div:last-child { margin-left: auto; }
+  .site-nav-link { min-height: 32px; }
+}
