@@ -113,6 +113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log(`Authentication check for ${req.method} ${req.path}`);
     if (req.isAuthenticated()) {
       console.log(`User authenticated: ${req.user.id} (${req.user.username})`);
+      storage.updateUserStatus(req.user.id).catch((error) => console.error("Failed to update last-active timestamp:", error));
       return next();
     }
     console.log(`Authentication failed for ${req.method} ${req.path}`);
