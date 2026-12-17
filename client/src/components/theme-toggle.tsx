@@ -1,4 +1,3 @@
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import ThemeSelector from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
@@ -6,10 +5,12 @@ import { Sun, Moon } from "lucide-react";
 import { Link } from "wouter";
 
 export default function ThemeToggle() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const [isDark, setIsDark] = useState(() => localStorage.getItem("chatconnect-theme") === "dark");
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+  }, [isDark]);
 
   return (
     <Button 
@@ -17,15 +18,14 @@ export default function ThemeToggle() {
       size="icon" 
       className="h-8 w-8"
       type="button"
-      aria-label={mounted && resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => {
-        const nextTheme = (resolvedTheme || theme) === "dark" ? "light" : "dark";
-        setTheme(nextTheme);
-        document.documentElement.classList.toggle("dark", nextTheme === "dark");
-        document.documentElement.style.colorScheme = nextTheme;
+        const nextTheme = !isDark;
+        localStorage.setItem("chatconnect-theme", nextTheme ? "dark" : "light");
+        setIsDark(nextTheme);
       }}
     >
-      {mounted && resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4 />}
       <span className="sr-only">Toggle theme</span>
     </Button>
   );
