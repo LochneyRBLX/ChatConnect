@@ -15,6 +15,7 @@ import RoomAdminPanel from "@/components/room-admin-panel";
 import OnlineUsers from "@/components/online-users";
 import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { SiteHeader } from "@/components/theme-toggle";
 
 export default function ChatRoomPage() {
   const { id } = useParams<{ id: string }>();
@@ -80,7 +81,7 @@ export default function ChatRoomPage() {
       <div className="min-h-screen bg-[#e7e7e7] text-[#333] dark:bg-[#17191d] dark:text-[#ddd]">
         {/* Main content */}
         <main className="flex min-h-screen w-full flex-col bg-[#e7e7e7] dark:bg-[#17191d]">
-          <header className="sticky top-0 z-30 flex h-11 shrink-0 items-center justify-between border-b border-[#174f82] bg-[#286090] px-5 text-white shadow-sm"><div className="flex items-center gap-5"><button onClick={() => navigate("/")} className="text-lg font-black tracking-tight">CHATCONNECT</button><nav className="hidden items-center gap-4 text-xs font-bold sm:flex"><a href="/" className="opacity-80 hover:opacity-100">HOME</a><a href="/friends" className="opacity-80 hover:opacity-100">FRIENDS</a><a href="/profile" className="opacity-80 hover:opacity-100">PROFILE</a></nav></div><span className="text-xs">COMMUNITY</span></header>
+<SiteHeader userName={user?.displayName} />
           {/* Room header */}
           <header className="bg-white dark:bg-[#22262d] border-b border-[#c4c4c4] dark:border-[#343b44] px-4 py-3 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center space-x-3">
