@@ -617,8 +617,6 @@ main .shadow,main .shadow-sm {box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .custom-scrollbar::-webkit-scrollbar-thumb {background:hsl(var(--muted-foreground)/.32);border-radius:8px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media(max-width:767px){
- .sidebar-content-layout>.block {flex-basis:76px}
- .sidebar-content-layout>.block>div,.w-64.flex.flex-col.h-full {width:76px}
  .content-area>header {padding:10px 12px}
  .chat-messages {padding:14px 10px}
  .chat-input {padding:10px}
