@@ -31,6 +31,7 @@ export interface IStorage {
     displayName: string;
     status?: UserStatus;
     statusMessage?: string;
+    aboutMe?: string;
     theme?: ThemeOption;
   }): Promise<User>;
   updateUserAvatar(userId: number, avatarUrl: string): Promise<User>;
@@ -179,6 +180,7 @@ export class MemStorage implements IStorage {
       displayName: profile.displayName,
       status: profile.status !== undefined ? profile.status : user.status,
       statusMessage: profile.statusMessage !== undefined ? profile.statusMessage : user.statusMessage,
+      aboutMe: profile.aboutMe !== undefined ? profile.aboutMe : user.aboutMe,
       theme: profile.theme !== undefined ? profile.theme : user.theme
     };
     
@@ -210,6 +212,7 @@ export class MemStorage implements IStorage {
       createdAt,
       status: insertUser.status || USER_STATUS.ONLINE,
       statusMessage: insertUser.statusMessage || null,
+      aboutMe: insertUser.aboutMe || null,
       theme: insertUser.theme || 'light',
       avatarUrl: insertUser.avatarUrl || null
     };
